@@ -171,7 +171,7 @@ class WisprImeService : InputMethodService() {
             return
         }
         recording = true
-        if (store.bool("sounds")) Beep.start()
+        Beep.play(this, true)
         micBtn?.text = "✓ Done (Tap to Type)"
         cancelBtn?.visibility = View.VISIBLE
         statusView?.text = "Listening… speak clearly"
@@ -188,7 +188,7 @@ class WisprImeService : InputMethodService() {
         if (!recording) return
         recording = false
         val file = recorder.stop()
-        if (store.bool("sounds")) Beep.stop()
+        Beep.play(this, false)
         cancelBtn?.visibility = View.INVISIBLE
         if (file == null) {
             resetUi("Too short — hold/speak a bit longer.")
