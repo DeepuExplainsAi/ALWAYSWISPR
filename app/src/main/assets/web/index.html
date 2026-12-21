@@ -763,7 +763,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   const _origModelsChanged = window.WisprModelsChanged;
   window.WisprModelsChanged = (msg) => {
     if (_origModelsChanged) _origModelsChanged();
-    else if (typeof loadModels === "function") loadModels();
+    else fillModels();
     const note = $("refreshModelsNote"), btn = $("refreshModelsBtn");
     if (btn) btn.disabled = false;
     if (note && msg) note.textContent = msg;

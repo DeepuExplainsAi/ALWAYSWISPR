@@ -9,6 +9,7 @@
     @android.webkit.JavascriptInterface <methods>;
 }
 -keep class com.deepugupta.wispr.BubbleService
+-keep class com.deepugupta.wispr.WisprImeService
 -keep class com.deepugupta.wispr.RetryReceiver
 -keep class com.deepugupta.wispr.UpdateReceiver
 -renamesourcefileattribute WisprByDeepuGupta

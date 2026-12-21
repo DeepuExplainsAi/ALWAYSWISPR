@@ -1,4 +1,12 @@
-## Wispr v5.0.1 (Android, Windows, macOS, Linux)
+## Wispr v5.0.2 (Android, Windows, macOS, Linux)
+
+### Fixed
+- **Allow status (Android)**: Keyboard and bubble now show "On" as soon as Android reports them enabled (checked via the system managers, not only Settings strings). The keyboard no longer needs to be the default to count as On, so you can keep Gboard and switch when needed.
+- **Floating bubble**: restored window tracking (`flagRetrieveInteractiveWindows`, `typeWindowsChanged`) so the bubble can find the open keyboard and sit above it. Payment apps stay protected by PaymentShield.
+- ProGuard keeps `WisprImeService` so the voice keyboard survives release minification.
+- Settings model list loads correctly on Android and Desktop.
+
+## Wispr v5.0.1 (previous) (Android, Windows, macOS, Linux)
 
 ### Fixed — Allow buttons (Android)
 - **Wispr Voice Keyboard**: "Allow" now opens Keyboard settings to switch it on, then, on the next tap, opens the keyboard picker so you can actually select it. It shows "On" only when the keyboard is enabled and selected.
