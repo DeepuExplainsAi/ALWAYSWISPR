@@ -1,0 +1,299 @@
+/*
+ * Wispr by Deepu Gupta
+ * Copyright 2026 Deepu Gupta
+ * Licensed under the Apache License, Version 2.0 (see LICENSE).
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package com.deepugupta.wispr
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.Normalizer
+
+/**
+ * Transcript post-processing and hallucination filter:
+ *  - Verbose JSON Whisper parsing with segment-level no_speech_prob hallucination filtering
+ *  - Curated 12+ language subtitle-credit matcher (Amara, ZDF, QTSS, etc.)
+ *  - Post-processing output sanitizer (EMPTY sentinel, quote stripping)
+ *  - Distrust-EMPTY guard for real dictations (>= 60 alphanumeric chars)
+ *  - 12-word sliding-window prompt-echo detector
+ *  - Instruction-execution guard (stops LLM from answering/executing dictated instructions)
+ */
+object TranscriptCore {
+
+    private const val HALLUCINATION_NO_SPEECH_THRESHOLD = 0.1
+    const val MIN_CHARS_TO_DISTRUST_EMPTY = 60
+
+    private val HALLUCINATION_PHRASES = setOf(
+        "thank you",
+        "thank you for watching",
+        "thank you very much",
+        "thank you so much",
+        "thanks for watching",
+        "please subscribe",
+        "like and subscribe",
+        "subtitles by",
+        "subtitles by the amara.org community",
+        "you"
+    )
+
+    private val KNOWN_SUBTITLE_CREDITS = listOf(
+        // English
+        "Subtitles by the Amara.org community",
+        "Subtitles made by the community of Amara.org",
+        "Subtitles created by the Amara.org community",
+        // German
+        "Untertitel im Auftrag des ZDF",
+        "Untertitel im Auftrag des ZDF für funk",
+        "Untertitelung im Auftrag des ZDF",
+        "Untertitelung im Auftrag des ZDF für funk",
+        "Untertitelung des ZDF",
+        "Untertitelung des ZDF für funk",
+        "Untertitel der Amara.org-Community",
+        "Untertitelung aufgrund der Amara.org-Community",
+        // French
+        "Sous-titres réalisés par la communauté d'Amara.org",
+        "Sous-titres réalisés para la communauté d'Amara.org",
+        "Sous-titrage Société Radio-Canada",
+        "Sous-titrage ST' 501",
+        // Spanish
+        "Subtítulos realizados por la comunidad de Amara.org",
+        "Subtítulos por la comunidad de Amara.org",
+        "Subtitulado por la comunidad de Amara.org",
+        // Italian
+        "Sottotitoli creati dalla comunità Amara.org",
+        "Sottotitoli e revisione a cura di QTSS",
+        "Sottotitoli a cura di QTSS",
+        // Portuguese
+        "Legendas pela comunidade Amara.org",
+        // Dutch
+        "Ondertitels ingediend door de Amara.org gemeenschap",
+        "Ondertiteld door de Amara.org gemeenschap",
+        "Ondertiteling door de Amara.org gemeenschap",
+        // Polish
+        "Napisy stworzone przez społeczność Amara.org",
+        "Napisy wykonane przez społeczność Amara.org",
+        // Norwegian / Danish
+        "Undertekster av Ai-Media",
+        "Undertekster af Ai-Media",
+        // Turkish
+        "Altyazı M.K.",
+        // Russian
+        "Субтитры сделал DimaTorzok",
+        "Субтитры создавал DimaTorzok",
+        "Субтитры подготовлены сообществом Amara.org",
+        "Редактор субтитров А.Синецкая Корректор А.Егорова",
+        // Chinese
+        "字幕by索兰娅",
+        "字幕由Amara.org社区提供",
+        "字幕志愿者 杨茜茜",
+        // Arabic
+        "ترجمة نانسي قنقر"
+    )
+
+    private val NORMALIZED_CREDITS: Set<String> = KNOWN_SUBTITLE_CREDITS.map { normalizeCredit(it) }.toSet()
+
+    private val INSTRUCTION_MARKERS = setOf(
+        "ask", "answer", "compose", "create", "draft", "email", "generate", "make",
+        "message", "prompt", "reply", "respond", "response", "summarize", "tell",
+        "translate", "write", "claude", "chatgpt", "ai", "llm",
+        "likho", "banao", "bhejo", "batao"
+    )
+
+    private val STOP_WORDS = setOf(
+        "a", "an", "and", "are", "as", "at", "be", "but", "by", "can", "could",
+        "for", "from", "had", "has", "have", "he", "her", "him", "his", "i", "if",
+        "in", "into", "is", "it", "its", "just", "me", "my", "of", "on", "or", "our",
+        "please", "she", "so", "that", "the", "their", "them", "then", "there", "this",
+        "to", "um", "uh", "was", "we", "were", "what", "when", "where", "who", "with",
+        "would", "you", "your"
+    )
+
+    private val ASSISTANT_PREAMBLE = Regex(
+        "(?i)^\\s*(sure|certainly|absolutely|here(?:'s| is)|i(?:'d| would) be happy to|i can)\\b"
+    )
+
+    private val MODELS_SUPPORTING_VERBOSE_JSON = setOf(
+        "whisper-1",
+        "whisper-large-v3",
+        "whisper-large-v3-turbo"
+    )
+
+    fun responseFormat(model: String): String =
+        if (model.trim().lowercase() in MODELS_SUPPORTING_VERBOSE_JSON) "verbose_json" else "json"
+
+    /**
+     * Parses Whisper JSON / verbose_json response. Returns "" if silence/hallucination is detected.
+     */
+    fun parseTranscriptionResponse(body: String): String {
+        val json = runCatching { JSONObject(body) }.getOrNull()
+        if (json != null && json.has("text")) {
+            val text = json.optString("text", "").trim()
+            if (text.isEmpty()) return ""
+            if (isHallucination(text, json.optJSONArray("segments"))) return ""
+            return text
+        }
+        return body.lines().joinToString(" ").trim()
+    }
+
+    fun isHallucination(text: String, segments: JSONArray?): Boolean {
+        val normalized = text.lowercase().trim { it.isWhitespace() || !it.isLetterOrDigit() }
+        val matchesKnown = normalized in HALLUCINATION_PHRASES || isSubtitleCredit(text)
+        if (!matchesKnown) return false
+
+        // When verbose_json segments exist, require no_speech_prob >= 0.1 in every segment
+        // so genuine short dictations like "Thank you" are preserved.
+        if (segments != null && segments.length() > 0) {
+            for (i in 0 until segments.length()) {
+                val seg = segments.optJSONObject(i) ?: return false
+                val rawVal = seg.opt("no_speech_prob")
+                if (rawVal !is Number) return false
+                val prob = rawVal.toDouble()
+                if (prob < HALLUCINATION_NO_SPEECH_THRESHOLD || prob > 1.0) return false
+            }
+            return true
+        }
+        // Fallback when provider returned plain JSON without segments: only suppress exact subtitle credits
+        // or classic YouTube outro hallucinations ("thanks for watching", "please subscribe").
+        return isSubtitleCredit(text) || normalized in setOf(
+            "thanks for watching", "thank you for watching", "please subscribe", "like and subscribe"
+        )
+    }
+
+    fun isSubtitleCredit(text: String): Boolean {
+        val norm = normalizeCredit(text)
+        if (norm.isEmpty()) return false
+        if (norm in NORMALIZED_CREDITS) return true
+        val lastSpace = norm.lastIndexOf(' ')
+        if (lastSpace <= 0) return false
+        val tail = norm.substring(lastSpace + 1)
+        if (tail.length == 4 && tail.all { it in '0'..'9' } && (tail.startsWith("19") || tail.startsWith("20"))) {
+            return norm.substring(0, lastSpace) in NORMALIZED_CREDITS
+        }
+        return false
+    }
+
+    internal fun normalizeCredit(text: String): String {
+        val decomposed = Normalizer.normalize(text, Normalizer.Form.NFKD)
+        val stripped = decomposed.replace(Regex("\\p{M}+"), "").lowercase()
+        val sb = StringBuilder()
+        var pendingSpace = false
+        for (ch in stripped) {
+            if (ch.isLetterOrDigit()) {
+                if (pendingSpace && sb.isNotEmpty()) sb.append(' ')
+                pendingSpace = false
+                sb.append(ch)
+            } else {
+                pendingSpace = true
+            }
+        }
+        return sb.toString()
+    }
+
+    /** Strips <dictation> wrappers and surrounding quotes; returns "" if EMPTY sentinel. */
+    fun sanitizePostProcessed(value: String, rawTranscript: String): String {
+        var result = value.replace(Regex("</?dictation>"), "").trim()
+        if (result.isEmpty()) return ""
+        val quoted = result.length > 1 &&
+            (result.first() == '"' || result.first() == '“') &&
+            (result.last() == '"' || result.last() == '”')
+        if (quoted && !(rawTranscript.startsWith("\"") || rawTranscript.startsWith("“"))) {
+            result = result.substring(1, result.length - 1).trim()
+        }
+        if (result == "EMPTY") return ""
+        return result
+    }
+
+    fun shouldDistrustEmptyCleanup(rawTranscript: String): Boolean =
+        rawTranscript.count { it.isLetterOrDigit() } >= MIN_CHARS_TO_DISTRUST_EMPTY
+
+    /**
+     * 12-word sliding-window detector: flags when the LLM echoes chunks of the system prompt
+     * that were not spoken in the raw transcript.
+     */
+    fun echoesPrompt(output: String, rawTranscript: String, promptParts: List<String>): Boolean {
+        fun passages(value: String): Set<String> {
+            val tokens = value.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+            val width = 12
+            if (tokens.size < width) return emptySet()
+            val out = HashSet<String>()
+            for (i in 0..(tokens.size - width)) {
+                out += tokens.subList(i, i + width).joinToString(" ")
+            }
+            return out
+        }
+        val unspoken = passages(output) - passages(rawTranscript)
+        if (unspoken.isEmpty()) return false
+        return promptParts.any { part ->
+            val p = passages(part)
+            unspoken.any { it in p }
+        }
+    }
+
+    /**
+     * Detects when the cleanup LLM answered or executed a dictated instruction instead of cleaning it.
+     */
+    fun appearsToHaveExecutedInstruction(
+        rawTranscript: String,
+        cleanedTranscript: String,
+        isTranslateMode: Boolean = false
+    ): Boolean {
+        if (isTranslateMode) return false
+        val rawTokens = significantTokens(rawTranscript)
+        val cleanedTokens = significantTokens(cleanedTranscript)
+        if (rawTokens.isEmpty() || cleanedTokens.isEmpty()) return false
+
+        val rawMarkers = rawTokens.intersect(INSTRUCTION_MARKERS)
+        if (rawMarkers.isEmpty()) return false
+
+        val preservedMarkers = rawMarkers.intersect(cleanedTokens)
+        val overlap = rawTokens.intersect(cleanedTokens)
+        val overlapRatio = overlap.size.toDouble() / maxOf(rawTokens.size, 1).toDouble()
+
+        val cleanedHasPreamble = ASSISTANT_PREAMBLE.containsMatchIn(cleanedTranscript)
+        val rawHasPreamble = ASSISTANT_PREAMBLE.containsMatchIn(rawTranscript)
+
+        return (cleanedHasPreamble && !rawHasPreamble) ||
+            (preservedMarkers.isEmpty() && overlapRatio < 0.35)
+    }
+
+    private fun significantTokens(text: String): Set<String> =
+        text.lowercase()
+            .split(Regex("[^\\p{L}\\p{N}]+"))
+            .filter { it.length > 1 && it !in STOP_WORDS }
+            .toSet()
+
+    data class GuardedOutcome(
+        val text: String,
+        val isEmptyFiller: Boolean = false,
+        val rejectedReason: String? = null
+    )
+
+    /**
+     * Applies all post-processing guardrails in one pass.
+     * If a guardrail triggers (prompt echo, instruction execution, or distrusted EMPTY),
+     * safely falls back to the raw transcript instead of pasting garbage or losing speech.
+     */
+    fun applyPostProcessGuards(
+        rawTranscript: String,
+        llmOutput: String,
+        systemPrompt: String,
+        isTranslateMode: Boolean = false
+    ): GuardedOutcome {
+        val cleaned = sanitizePostProcessed(llmOutput, rawTranscript)
+        if (cleaned.isEmpty()) {
+            return if (shouldDistrustEmptyCleanup(rawTranscript)) {
+                GuardedOutcome(rawTranscript, isEmptyFiller = false, rejectedReason = "distrusted_empty")
+            } else {
+                GuardedOutcome("", isEmptyFiller = true)
+            }
+        }
+        if (echoesPrompt(cleaned, rawTranscript, listOf(systemPrompt))) {
+            return GuardedOutcome(rawTranscript, rejectedReason = "prompt_echo")
+        }
+        if (appearsToHaveExecutedInstruction(rawTranscript, cleaned, isTranslateMode)) {
+            return GuardedOutcome(rawTranscript, rejectedReason = "instruction_execution")
+        }
+        return GuardedOutcome(cleaned)
+    }
+}

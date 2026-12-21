@@ -10,12 +10,11 @@ const UI = path.join(__dirname, "../ui");
 
 const PERMS = `const PERMS = [
     ["mic","Microphone","So Wispr can hear you"],
-    ["paste","Type into other apps","macOS: allow Accessibility so Wispr can paste your words into the app you are using"],
-    ["screen","Understand screen","macOS: allow Screen Recording so Wispr can read your screen when you ask"]
+    ["paste","Type into other apps","macOS: allow Accessibility so Wispr can paste your words into the app you are using"]
   ];`;
 
 const SHORTCUT_ROWS = `<div class="row"><label for="hotkeyIn">Dictation shortcut<small id="hotkeyNote">Press it to start talking, press it again to type. Esc cancels.</small></label><input class="field" id="hotkeyIn" readonly style="width:11rem;text-align:center"></div>
-      <div class="row"><label for="panelKeyIn">Mini window shortcut<small>Modes, AI chat, Understand screen</small></label><input class="field" id="panelKeyIn" readonly style="width:11rem;text-align:center"></div>
+      <div class="row"><label for="panelKeyIn">Mini window shortcut<small>Modes, Edit text, AI chat</small></label><input class="field" id="panelKeyIn" readonly style="width:11rem;text-align:center"></div>
       <div class="row"><label for="autoSw">Start with the computer<small>Wispr waits quietly in the tray</small></label><input type="checkbox" class="switch" id="autoSw"></div>`;
 
 /** Replaces exactly one thing, or throws. `from` is a string or a RegExp. */

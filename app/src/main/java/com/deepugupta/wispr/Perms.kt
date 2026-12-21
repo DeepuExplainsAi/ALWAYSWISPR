@@ -28,10 +28,15 @@ object Perms {
         return s.split(':').any { ComponentName.unflattenFromString(it) == me }
     }
 
+    fun ime(ctx: Context): Boolean {
+        val s = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_INPUT_METHODS) ?: return false
+        return s.contains(ctx.packageName) && s.contains("WisprImeService")
+    }
+
     fun battery(ctx: Context): Boolean =
         ctx.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) ?: true
 
     fun json(ctx: Context): String = JSONObject()
-        .put("mic", mic(ctx)).put("notif", notif(ctx)).put("a11y", a11y(ctx)).put("battery", battery(ctx))
+        .put("mic", mic(ctx)).put("notif", notif(ctx)).put("ime", ime(ctx)).put("a11y", a11y(ctx)).put("battery", battery(ctx))
         .toString()
 }

@@ -383,16 +383,18 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
         <select class="sel" id="llmModel"></select></div>
       <div class="row"><label for="chatModel">AI chat<small>Compound models can search the web</small></label>
         <select class="sel" id="chatModel"></select></div>
-      <div class="row"><label for="visionModel">Screen scan (OCR)<small>Reads text inside pictures</small></label>
-        <select class="sel" id="visionModel"></select></div>
-      <p class="legal">Every model here is on Groq's free plan. "Preview" ones may be removed by Groq; Wispr then switches back by itself.</p>
+      <div class="row"><label for="baseUrl">Custom API URL (optional)<small>Leave blank for Groq, or enter Ollama / LM Studio / OpenAI URL</small></label>
+        <input class="field" id="baseUrl" type="url" placeholder="https://api.groq.com/openai/v1" style="width:14rem"></div>
+      <div class="row"><label for="refreshModelsBtn">Live Groq models<small id="refreshModelsNote">Fetch new models or remove deprecated ones anytime</small></label>
+        <button class="btn" id="refreshModelsBtn" type="button">↻ Refresh</button></div>
+      <p class="legal">Every model here is on Groq's free plan. If Groq adds or removes a model, tap Refresh to fetch the latest list automatically.</p>
     </div>
 
     <div class="group">
       <span class="eyebrow">Look &amp; bubble</span>
       <div class="row"><label for="darkSw">Dark mode</label><input type="checkbox" class="switch" id="darkSw"></div>
       <div class="row"><label for="bubbleSw">Bubble over keyboard<small>Shows up with any keyboard. Tap the orb and talk, then ✓ types it into the box you tapped (✕ cancels). It only adds text, never deletes.</small></label><input type="checkbox" class="switch" id="bubbleSw"></div>
-      <div class="row"><label for="holdSel">Hold the bubble<small>Mini window: modes, Hindi toggle, AI models, AI chat, Understand screen</small></label>
+      <div class="row"><label for="holdSel">Hold the bubble<small>Mini window: modes, Hindi toggle, Edit text, AI models, AI chat</small></label>
         <select class="sel" id="holdSel"><option value="panel">Mini window</option><option value="talk">Push-to-talk</option></select></div>
     </div>
 
@@ -522,7 +524,8 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   /* ---------- permissions ---------- */
   const PERMS = [
     ["mic","Microphone","So Wispr can hear you"],
-    ["a11y","Wispr bubble on every keyboard","Pops up with any keyboard, types your words into the box you picked, and powers Understand screen"],
+    ["ime","Wispr Voice Keyboard (Recommended)","Dictate in any app directly from the keyboard — no Accessibility needed"],
+    ["a11y","Floating bubble (optional)","Pops up over any keyboard; auto-hides on payment and banking apps"],
     ["notif","Notifications","Tells you if something fails, with a Retry button"],
     ["battery","Run in background","Keeps the bubble ready, so the phone doesn't kill it"]
   ];
@@ -744,12 +747,28 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
     put("sttModel", M.filter(m => m.kind === "stt"), "stt");
     put("llmModel", text.filter(m => !m.web), "llm");
     put("chatModel", text, "chatModel");
-    put("visionModel", text.filter(m => m.vision), "visionModel");
   }
   $("sttModel").onchange = e => set("stt", e.target.value);
   $("llmModel").onchange = e => set("llm", e.target.value);
   $("chatModel").onchange = e => set("chatModel", e.target.value);
-  $("visionModel").onchange = e => set("visionModel", e.target.value);
+  $("baseUrl").value = S.baseUrl || "";
+  $("baseUrl").onchange = e => set("baseUrl", e.target.value.trim());
+  $("refreshModelsBtn").onclick = () => {
+    const note = $("refreshModelsNote"), btn = $("refreshModelsBtn");
+    if (!N.refreshModels) return;
+    btn.disabled = true; note.textContent = "Fetching live models…";
+    N.refreshModels();
+    setTimeout(() => { btn.disabled = false; }, 1200);
+  };
+  const _origModelsChanged = window.WisprModelsChanged;
+  window.WisprModelsChanged = (msg) => {
+    if (_origModelsChanged) _origModelsChanged();
+    else if (typeof loadModels === "function") loadModels();
+    const note = $("refreshModelsNote"), btn = $("refreshModelsBtn");
+    if (btn) btn.disabled = false;
+    if (note && msg) note.textContent = msg;
+    else if (note) note.textContent = "Updated from Groq ✓";
+  };
   $("holdSel").onchange = e => set("hold", e.target.value);
   $("fixWrite").onchange = e => set("fixWrite", e.target.checked);
   $("autoCopy").onchange = e => set("autoCopy", e.target.checked);

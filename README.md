@@ -32,6 +32,8 @@ https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 ## Download
 
+**Latest: v5.0.0** (Android, Windows, macOS, Linux): voice keyboard for payment apps, smarter Whisper hallucination filter, better cleanup prompts, rate-limit fallback, Edit mode, custom OpenAI-compatible URL; OCR and screen capture removed. See [release notes](RELEASE_NOTES.md).
+
 All downloads are on one page: **[Latest release](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest)**. Pick the file for your device.
 
 | Your device | File to download | Notes |
@@ -75,7 +77,7 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 **Install**
 1. Open the dmg and drag **Wispr** to Applications. First start: right-click → **Open**.
 2. Paste your free Groq key and tap **Verify**.
-3. System Settings → Privacy & Security: allow **Microphone**, **Accessibility** (needed to paste into other apps) and **Screen Recording** (only for Understand screen).
+3. System Settings → Privacy & Security: allow **Microphone**, **Accessibility** (needed to paste into other apps).
 
 **How to use (shortcuts)**
 
@@ -137,7 +139,7 @@ Wispr is a free alternative to Wispr Flow, Superwhisper and paid dictation apps.
 - **Fast and accurate.** Whisper large-v3 on Groq for speech, then an AI pass that fixes punctuation, removes filler words and keeps your meaning.
 - **Private by design.** No Wispr server, no account, no tracking. Audio goes straight from your device to Groq over HTTPS with your own key, which is stored encrypted in the system keychain.
 - **Free.** Groq's free plan is enough for daily use. The app, the source code and updates cost nothing.
-- **More than dictation.** AI chat in a mini window, Understand screen (reads and explains anything on your screen, with OCR for images and PDFs), custom spellings, history with one-tap retry.
+- **More than dictation.** AI chat in a mini window, Edit mode (change text by voice command), custom spellings, history with one-tap retry.
 - **Open source.** Apache-2.0. Read it, fork it, audit it.
 
 | | Wispr | Typical paid dictation apps |
@@ -171,7 +173,7 @@ Auto-paste works on X11. On Wayland the text is copied and you press `Ctrl+V`.
 </details>
 
 <details><summary><b>macOS asks for permissions.</b></summary>
-Allow Microphone, Accessibility (to paste into other apps) and Screen Recording (only for Understand screen) in System Settings → Privacy & Security.
+Allow Microphone, Accessibility (to paste into other apps) in System Settings → Privacy & Security.
 </details>
 
 <sub>Keywords: Wispr Flow alternative, free voice typing, speech to text, dictation app, Hinglish voice typing, Hindi voice typing, Whisper, Groq, Windows, macOS, Linux, Android, open source.</sub>
@@ -184,7 +186,7 @@ Allow Microphone, Accessibility (to paste into other apps) and Screen Recording 
 - **Bubble over every keyboard.** Tap the orange orb, talk, tap ✓. Text is typed where your cursor is (✕ cancels).
 - **Never deletes your notes.** Wispr only *adds* text. It never replaces what's already in Notes, Keep, Docs or Word.
 - **Hold the bubble: mini window.** Write / Polish / Translate, target language, Hindi ⇄ Hinglish, AI models, **AI chat**, **Understand screen**.
-- **Understand any screen in one tap.** Reads the text on screen in any language and explains or translates it. **Scan picture (OCR)** reads text inside images, videos and PDFs (Android 11+). Works from any app via Android's Accessibility button/shortcut.
+- **Wispr Voice Keyboard (v5).** A built-in voice keyboard that needs no Accessibility, so payment and banking apps (PhonePe, Paytm, BHIM, CRED) keep working. The floating bubble hides itself in those apps.
 - **AI chat anywhere.** Type or speak; tap **Insert** to drop the answer into the box you were in.
 - **Hinglish by default.** Hindi toggle OFF = always Roman Hinglish ("kal meeting hai"). ON = Devanagari.
 - **Your own free Groq key.** Stored with Android Keystore (AES-256-GCM). No Wispr server, no account, no tracking.
@@ -193,14 +195,13 @@ Allow Microphone, Accessibility (to paste into other apps) and Screen Recording 
 | --- | --- | --- |
 | Speech | `whisper-large-v3` (default), `whisper-large-v3-turbo` | 20 req/min, 2,000/day, 8 h audio/day |
 | Polish / translate / chat | `openai/gpt-oss-120b` (default), `openai/gpt-oss-20b` | 30 req/min, 1,000/day |
-| Chat + screen OCR (vision) | `qwen/qwen3.8-27b`, `qwen/qwen3.6-27b` | Preview |
 | Chat with live web search | `groq/compound`, `groq/compound-mini` | 250/day |
 
 "Check what's live on Groq" in the mini window's **Models** tab lists every model your key can use, including new ones. Add a model permanently with one line in `Models.kt`.
 
 ## Requirements
 
-- Android **8.0 (API 26)** or newer. OCR screen scan needs Android 11+.
+- Android **8.0 (API 26)** or newer.
 - Build: AGP 9.4.0, Gradle 9.6.0, JDK 21, compileSdk/targetSdk **37**, Kotlin 2.4.10 (built into AGP 9).
 
 ## Build and release (GitHub Actions)
@@ -246,7 +247,7 @@ Every installed Wispr checks this repo's latest GitHub Release (app open: every 
 | `Inserter.kt` | Safe typing into other apps (paste only, never overwrites) |
 | `Panel.kt` + `assets/web/panel.html` | Floating mini window |
 | `Assistant.kt` | AI chat, Understand screen, voice-to-chat |
-| `ScreenReader.kt` | On-screen text + screenshot for OCR |
+| `WisprImeService.kt`, `PaymentShield.kt` | Voice keyboard (no Accessibility) and payment-app protection |
 | `Engine.kt` | Dictation pipeline: record → Whisper → Hinglish / Polish / Translate, auto-retry |
 | `Groq.kt`, `Models.kt`, `Prompts.kt` | Groq API client, model catalog, prompts |
 | `Store.kt`, `Crypto.kt` | Encrypted settings + history |

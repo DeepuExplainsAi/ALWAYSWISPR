@@ -197,6 +197,12 @@ class BubbleService : AccessibilityService() {
 
     // ---------- when to show ----------
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        val pkg = event?.packageName?.toString()
+        if (PaymentShield.isProtected(pkg)) {
+            h.removeCallbacks(evalRun)
+            if (st == St.IDLE || st == St.PASTE) hide()
+            return
+        }
         h.removeCallbacks(evalRun)
         h.postDelayed(evalRun, 90)
     }
@@ -225,9 +231,11 @@ class BubbleService : AccessibilityService() {
             hide()
             return
         }
+        val activePkg = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
+        if (PaymentShield.isProtected(activePkg)) { hide(); return }
         val focus = inserter.focusedEditable()
-        if (focus != null && (focus.packageName?.toString() == packageName || focus.isPassword || numeric(focus))) { hide(); return }
-        if (focus == null && rootInActiveWindow?.packageName?.toString() == packageName) { hide(); return }
+        if (focus != null && (focus.packageName?.toString() == packageName || PaymentShield.isProtected(focus.packageName?.toString()) || focus.isPassword || numeric(focus))) { hide(); return }
+        if (focus == null && activePkg == packageName) { hide(); return }
         show()
     }
 
@@ -243,7 +251,7 @@ class BubbleService : AccessibilityService() {
         val v = view ?: return
         if (!shown) Updater.maybeCheck(this, background = true) // cheap: network at most every 12 h
         if (!dragging) {
-            val size = dp(68f)
+            val size = dp(48f)
             val base = if (imeTop > 0) imeTop else screenH() - dp(320f)
             val off = if (yOff == Int.MIN_VALUE || st == St.REC) -size - dp(6f) else yOff
             lp.y = (base + off).coerceIn(dp(40f), maxOf(dp(40f), screenH() - size))

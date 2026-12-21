@@ -167,3 +167,85 @@ test("mac updater picks the zip for this CPU from latest-mac.yml", () => {
   assert.strictEqual(pickZip(yml, "x64").sha512, "AAA");
   assert.strictEqual(pickZip("files: []", "arm64"), null);
 });
+
+const TranscriptCore = require("../main/transcript_core");
+const Cooldown = require("../main/cooldown");
+
+test("TranscriptCore: verbose_json hallucination filter preserves genuine speech and drops silence hallucinations", () => {
+  // Genuine short "Thank you." (low no_speech_prob) must be kept
+  const realSpeech = JSON.stringify({ text: "Thank you.", segments: [{ no_speech_prob: 0.02 }] });
+  assert.strictEqual(TranscriptCore.parseTranscriptionResponse(realSpeech), "Thank you.");
+
+  // Silence hallucination "Thank you." (no_speech_prob >= 0.1) must be dropped
+  const fakeSilence = JSON.stringify({ text: "Thank you.", segments: [{ no_speech_prob: 0.45 }] });
+  assert.strictEqual(TranscriptCore.parseTranscriptionResponse(fakeSilence), "");
+
+  // Multilingual subtitle credit with trailing year must be dropped
+  const zdfCredit = JSON.stringify({ text: "Untertitel im Auftrag des ZDF, 2017", segments: [{ no_speech_prob: 0.8 }] });
+  assert.strictEqual(TranscriptCore.parseTranscriptionResponse(zdfCredit), "");
+});
+
+test("TranscriptCore: EMPTY sentinel, Distrust-EMPTY guard, Prompt-Echo guard, and Instruction-Execution guard", () => {
+  // Short filler-only -> EMPTY sentinel triggers emptyFiller
+  const filler = TranscriptCore.applyPostProcessGuards("um uh so yeah", "EMPTY", "system prompt");
+  assert.strictEqual(filler.isEmptyFiller, true);
+  assert.strictEqual(filler.text, "");
+
+  // Long real speech (>= 60 alnum chars) returning EMPTY -> distrusted, falls back to raw
+  const longSpeech = "We should definitely move the deployment deadline to next Friday afternoon after QA finishes testing.";
+  const distrusted = TranscriptCore.applyPostProcessGuards(longSpeech, "EMPTY", "system prompt");
+  assert.strictEqual(distrusted.isEmptyFiller, false);
+  assert.strictEqual(distrusted.rejectedReason, "distrusted_empty");
+  assert.strictEqual(distrusted.text, longSpeech);
+
+  // Prompt-echo guard catches 12+ word leaked system prompt
+  const sys = "You are a literal dictation cleanup layer make the minimum edits needed for clean ready to type text";
+  const echoed = TranscriptCore.applyPostProcessGuards("hello world", "You are a literal dictation cleanup layer make the minimum edits needed for clean ready to type text", sys);
+  assert.strictEqual(echoed.rejectedReason, "prompt_echo");
+  assert.strictEqual(echoed.text, "hello world");
+
+  // Instruction-execution guard catches LLM answering a dictated instruction instead of cleaning it
+  const execGuard = TranscriptCore.applyPostProcessGuards(
+    "write a poem about the moon",
+    "Sure, here is a poem about the glowing silver moon in the quiet night sky.",
+    sys
+  );
+  assert.strictEqual(execGuard.rejectedReason, "instruction_execution");
+  assert.strictEqual(execGuard.text, "write a poem about the moon");
+});
+
+test("CooldownManager: parses RPD/TPM headers and skips cooled-down models", () => {
+  Cooldown.clear();
+  const rlDaily = Cooldown.parseRateLimit({
+    "x-ratelimit-remaining-requests": "0",
+    "x-ratelimit-reset-requests": "2h30m",
+    "retry-after": "5",
+  });
+  assert.strictEqual(rlDaily.isDaily, true);
+  assert.strictEqual(rlDaily.ms, 2 * 3600000 + 30 * 60000);
+
+  Cooldown.setCooldown("openai/gpt-oss-120b", 60000, false, 1000);
+  const healthy = Cooldown.preferHealthy(["openai/gpt-oss-120b", "openai/gpt-oss-20b"], 2000);
+  assert.deepStrictEqual(healthy, ["openai/gpt-oss-20b"]);
+  Cooldown.clear();
+});
+
+test("Edit Mode: Engine.editText transforms selected text with voice command", async () => {
+  Engine.env.delays = [1, 1, 1, 1, 1];
+  const s = newStore();
+  script = () => ({ code: 200, body: { choices: [{ message: { content: "Short and crisp." } }] } });
+  const r = await Engine.editText(s, "This is a very long and wordy sentence that needs to be much shorter.", "make this shorter");
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.text, "Short and crisp.");
+});
+
+test("OpenAI-compatible custom baseUrl works when WISPR_GROQ_BASE is unset", () => {
+  const prev = process.env.WISPR_GROQ_BASE;
+  delete process.env.WISPR_GROQ_BASE;
+  try {
+    assert.strictEqual(Groq.resolveBase(""), "https://api.groq.com/openai/v1/");
+    assert.strictEqual(Groq.resolveBase("http://localhost:11434/v1"), "http://localhost:11434/v1/");
+  } finally {
+    if (prev !== undefined) process.env.WISPR_GROQ_BASE = prev;
+  }
+});

@@ -88,9 +88,9 @@ if (kind === "bubble") {
   ipcRenderer.on("js", (_e, code) => run(code));
 
   const SYNC = {
-    main: ["getSettings", "setSetting", "models", "perms", "requestPerm", "notice", "getHistory", "clearHistory", "copy", "share",
+    main: ["getSettings", "setSetting", "models", "refreshModels", "perms", "requestPerm", "notice", "getHistory", "clearHistory", "copy", "share",
       "removeKey", "updateState", "checkUpdate", "startUpdate", "cancelUpdate", "skipUpdate", "openReleasePage"],
-    panel: ["getSettings", "setSetting", "models", "canScan", "hasTarget", "close", "keyboard", "dictate", "insert", "copy",
+    panel: ["getSettings", "setSetting", "models", "hasTarget", "close", "keyboard", "dictate", "insert", "copy",
       "chatHistory", "chatReset", "openApp"],
   }[kind];
   const ASYNC = { main: ["verifyKey", "retry"], panel: ["refreshModels", "chat", "understand"] }[kind];

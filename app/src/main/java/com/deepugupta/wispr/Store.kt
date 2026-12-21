@@ -36,9 +36,6 @@ class Store private constructor(private val app: Context) {
                 if (settings.optString(k) in Models.DEAD) { settings.put(k, Models.DEFAULT_LLM); changed = true }
             }
             if (settings.optString("stt") in Models.DEAD) { settings.put("stt", Models.DEFAULT_STT); changed = true }
-            if (settings.has("visionModel") && !Models.isVision(settings.optString("visionModel"))) {
-                settings.put("visionModel", Models.DEFAULT_VISION); changed = true
-            }
             if (settings.optInt("schema", 0) < 3) {
                 // v2 "Hindi + roman" meant Hinglish; v2 "Hindi + as spoken" meant Devanagari.
                 if (settings.optString("lang") == "hi") {
@@ -213,7 +210,7 @@ class Store private constructor(private val app: Context) {
         val DEF: Map<String, Any> = linkedMapOf<String, Any>(
             "key" to "", "mode" to "polish", "lang" to "hinglish", "deva" to false, "target" to "en",
             "stt" to Models.DEFAULT_STT, "llm" to Models.DEFAULT_LLM,
-            "chatModel" to Models.DEFAULT_LLM, "visionModel" to Models.DEFAULT_VISION,
+            "chatModel" to Models.DEFAULT_LLM, "baseUrl" to "",
             "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to true,
             "autoCopy" to true, "keepHist" to true, "sounds" to false, "spell" to "",
             "dark" to false, "bubble" to true,

@@ -148,7 +148,7 @@ button{background:none;border:0;cursor:pointer}
       </div>
       <button class="big go" id="dictate" style="margin-top:6px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg><span id="dictLbl">Speak into the text box</span></button>
       <div class="two">
-        <button class="big soft" data-go="screen" data-run="1">🌐 Understand screen</button>
+        <button class="big soft" data-go="edit">✏️ Edit text</button>
         <button class="big soft" data-go="chat">✨ Ask AI</button>
       </div>
       <p class="note">Wispr only adds text where your cursor is. It never deletes what's already in your note.</p>
@@ -165,19 +165,17 @@ button{background:none;border:0;cursor:pointer}
       </div>
     </section>
 
-    <!-- SCREEN -->
-    <section id="t-screen" class="hidden">
-      <div class="lbl">Explain in</div>
-      <div class="chips" id="explainChips"></div>
-      <div class="two">
-        <button class="big go" id="scrAuto">🌐 Understand</button>
-        <button class="big soft" id="scrOcr">📷 Scan picture (OCR)</button>
+    <!-- EDIT MODE -->
+    <section id="t-edit" class="hidden">
+      <div class="lbl">Text to transform</div>
+      <textarea id="editSrc" rows="4" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit" placeholder="Paste or type text here…"></textarea>
+      <div class="lbl" style="margin-top:10px">Edit command (e.g. “make this shorter”, “fix grammar”, “convert to bullets”)</div>
+      <input id="editCmd" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit" placeholder="Make it shorter and more professional">
+      <button class="big go" id="editRun" style="margin-top:10px">✏️ Transform text</button>
+      <div class="result wait" id="editOut" style="margin-top:10px">Transformed text will appear here.</div>
+      <div class="acts hidden" id="editActs">
+        <button data-eact="copy">Copy</button><button data-eact="insert">Insert</button>
       </div>
-      <div class="result wait" id="scrOut">Tap Understand: Wispr reads this screen in any language and explains it. Scan picture reads text inside images, videos and PDFs.</div>
-      <div class="acts hidden" id="scrActs">
-        <button data-act="copy">Copy</button><button data-act="insert">Insert</button><button data-act="ask">Ask AI about it</button>
-      </div>
-      <p class="note" id="scrNote">Only when you tap. Screen text is sent over HTTPS to Groq with your key, nothing is saved.</p>
     </section>
 
     <!-- MODELS -->
@@ -186,7 +184,6 @@ button{background:none;border:0;cursor:pointer}
       <div class="lbl">Speech to text</div><div class="mlist" id="mStt"></div>
       <div class="lbl">Polish &amp; translate</div><div class="mlist" id="mLlm"></div>
       <div class="lbl">AI chat</div><div class="mlist" id="mChat"></div>
-      <div class="lbl">Screen scan (reads images)</div><div class="mlist" id="mVision"></div>
       <button class="big soft" id="refresh" style="margin-top:14px">↻ Check what's live on Groq</button>
       <p class="note" id="refreshNote"></p>
     </section>
@@ -244,13 +241,13 @@ button{background:none;border:0;cursor:pointer}
   document.querySelector(".tabs").onclick = e => { const b = e.target.closest("button"); if (b) go(b.dataset.tab); };
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-go]"); if (!b) return;
-    go(b.dataset.go); if (b.dataset.run) understand("auto");
+    go(b.dataset.go);
   });
   $("close").onclick = () => N.close();
   $("sizeBtn").onclick = () => { if (!N.sizePreset) return; const n = N.sizePreset("cycle"); toast((n || "New") + " size · drag the corner to resize, the top bar to move"); };
   $("openApp").onclick = () => N.openApp();
   window.WisprBack = () => { if (vOn) { stopVoice(true); return true; } if (tab !== "home") { go("home"); return true; } return false; };
-  window.WisprPanelTab = (t, run) => { go(t); if (run) understand("auto"); };
+  window.WisprPanelTab = (t) => { go(t); };
 
   /* ---------- dictate ---------- */
   function renderHome(){
@@ -347,29 +344,28 @@ button{background:none;border:0;cursor:pointer}
     finally { q.placeholder = "Ask anything… (type or tap the mic)"; }
   }
 
-  /* ---------- screen ---------- */
-  let scrBusy = false, scrText = "";
-  chips($("explainChips"), TARGETS, S.explainIn || "hinglish", v => set("explainIn", v));
-  if (!N.canScan()) { $("scrOcr").disabled = true; $("scrNote").textContent = "Scan picture (OCR) is off so Google Pay and banking apps keep working. Understand still reads on-screen text."; }
-  $("scrAuto").onclick = () => understand("auto");
-  $("scrOcr").onclick = () => understand("ocr");
-  async function understand(mode){
-    if (scrBusy) return;
-    scrBusy = true; const out = $("scrOut");
-    out.className = "result wait"; out.textContent = mode === "ocr" ? "Scanning the screen…" : "Reading the screen…";
-    $("scrActs").classList.add("hidden"); $("scrAuto").disabled = $("scrOcr").disabled = true;
+  /* ---------- edit mode ---------- */
+  let editBusy = false, editLast = "";
+  $("editRun").onclick = async () => {
+    if (editBusy) return;
+    const src = $("editSrc").value.trim();
+    const cmd = $("editCmd").value.trim();
+    if (!src || !cmd) { toast("Enter both text and an edit command."); return; }
+    editBusy = true;
+    const out = $("editOut");
+    out.className = "result wait"; out.textContent = "Transforming text…";
+    $("editActs").classList.add("hidden"); $("editRun").disabled = true;
     try {
-      scrText = await call(id => N.understand(mode, id), m => { out.textContent = m; });
-      out.className = "result"; out.textContent = scrText; lastScreen = scrText.slice(0, 3000);
-      $("scrActs").classList.remove("hidden");
-    } catch (e) { out.className = "result err"; out.textContent = e.message; }
-    finally { scrBusy = false; $("scrAuto").disabled = false; $("scrOcr").disabled = !N.canScan(); }
-  }
-  $("scrActs").onclick = e => {
-    const b = e.target.closest("[data-act]"); if (!b || !scrText) return;
-    if (b.dataset.act === "copy") { N.copy(scrText); toast("Copied"); }
-    else if (b.dataset.act === "insert") N.insert(scrText);
-    else { go("chat"); q.value = "About this screen:\n" + scrText.slice(0, 2500) + "\n\nMy question: "; syncSend(); q.focus(); }
+      editLast = await call((id) => N.editText(src, cmd, id), (m) => { out.textContent = m; });
+      out.className = "result"; out.textContent = editLast;
+      $("editActs").classList.remove("hidden");
+    } catch (e) { out.className = "result wait"; out.textContent = String(e.message || e); }
+    finally { editBusy = false; $("editRun").disabled = false; }
+  };
+  $("editActs").onclick = (e) => {
+    const a = e.target.dataset.eact; if (!a || !editLast) return;
+    if (a === "copy") { N.copy(editLast); toast("Copied"); }
+    if (a === "insert") { N.insert(editLast); }
   };
 
   /* ---------- models ---------- */
@@ -385,7 +381,6 @@ button{background:none;border:0;cursor:pointer}
     mlist($("mStt"), stt, "stt");
     mlist($("mLlm"), text.filter(m => !m.web), "llm");      // web-search models are chat-only
     mlist($("mChat"), text, "chatModel");
-    mlist($("mVision"), text.filter(m => m.vision), "visionModel");
   }
   $("refresh").onclick = async () => {
     const n = $("refreshNote"); n.textContent = "Asking Groq…";
@@ -398,7 +393,6 @@ button{background:none;border:0;cursor:pointer}
   const h = new URLSearchParams(location.hash.slice(1));
   const t0 = h.get("tab");
   go(["home","chat","screen","models"].includes(t0) ? t0 : "home");
-  if (h.get("auto") === "1") understand("auto");
 })();
 </script>
 </body>

@@ -40,6 +40,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Zero-Accessibility Voice Keyboard (IME): Payment & Banking App Safe -->
+        <service
+            android:name=".WisprImeService"
+            android:exported="true"
+            android:label="Wispr Voice Keyboard"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/method" />
+        </service>
+
+        <!-- Optional Floating Bubble Accessibility Service (hardened + PaymentShield, zero OCR) -->
         <service
             android:name=".BubbleService"
             android:exported="true"

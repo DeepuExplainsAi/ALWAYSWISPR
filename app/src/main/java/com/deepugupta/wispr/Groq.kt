@@ -19,9 +19,10 @@ import java.util.concurrent.TimeUnit
 /**
  * @param retryable    network / rate limit / server busy: worth trying again
  * @param auth         the key itself was refused
- * @param modelGone    the model id no longer exists on Groq
- * @param badParam     Groq refused an optional request field; retry without it
- * @param retryAfterMs how long Groq asked us to wait (429), 0 if unknown
+ * @param modelGone    the model id no longer exists on the provider
+ * @param badParam     provider refused an optional request field; retry without it
+ * @param retryAfterMs how long the provider asked us to wait (429), 0 if unknown
+ * @param isDailyLimit true if daily RPD quota is exhausted
  */
 class GroqError(
     message: String,
@@ -30,12 +31,16 @@ class GroqError(
     val modelGone: Boolean = false,
     val badParam: Boolean = false,
     val code: Int = 0,
-    val retryAfterMs: Long = 0
+    val retryAfterMs: Long = 0,
+    val isDailyLimit: Boolean = false
 ) : Exception(message)
 
-/** Talks to Groq over HTTPS only. The key is sent in a header and is never logged. */
+/**
+ * Talks to Groq (default) or any OpenAI-compatible provider (OpenAI, Ollama, LM Studio) over HTTPS.
+ * Includes verbose_json transcription parsing and rate-limit header cooldown parsing.
+ */
 object Groq {
-    private const val BASE = "https://api.groq.com/openai/v1/"
+    const val DEFAULT_BASE = "https://api.groq.com/openai/v1/"
     private val JSON_TYPE = "application/json".toMediaType()
 
     private val http: OkHttpClient = OkHttpClient.Builder()
@@ -45,6 +50,12 @@ object Groq {
         .callTimeout(180, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
+
+    fun normalizeBase(baseUrl: String?): String {
+        val t = baseUrl?.trim().orEmpty()
+        if (t.isEmpty()) return DEFAULT_BASE
+        return if (t.endsWith("/")) t else "$t/"
+    }
 
     /**
      * Cleans whatever the user pasted: spaces/new lines in the middle, zero-width characters,
@@ -59,27 +70,25 @@ object Groq {
         return k.filter { it.code in 33..126 }
     }
 
-    /** "2", "1.5", "7m2.5s", "300ms" -> milliseconds (Groq uses all of these). */
-    private fun parseWait(v: String?): Long {
-        if (v.isNullOrBlank()) return 0
-        v.trim().toDoubleOrNull()?.let { return (it * 1000).toLong() }
-        var ms = 0.0
-        Regex("([0-9.]+)(ms|h|m|s)").findAll(v).forEach { m ->
-            val n = m.groupValues[1].toDoubleOrNull() ?: 0.0
-            ms += when (m.groupValues[2]) { "ms" -> n; "s" -> n * 1000; "m" -> n * 60_000; else -> n * 3_600_000 }
-        }
-        return ms.toLong()
-    }
-
     private fun exec(req: Request): String {
-        var wait = 0L
+        var waitMs = 0L
+        var isDaily = false
         val (code, body) = try {
             http.newCall(req).execute().use { r ->
-                wait = parseWait(r.header("retry-after"))
+                if (r.code == 429) {
+                    val rl = CooldownManager.parseRateLimit(
+                        r.header("x-ratelimit-remaining-requests"),
+                        r.header("x-ratelimit-reset-requests"),
+                        r.header("retry-after"),
+                        r.header("x-ratelimit-reset-tokens")
+                    )
+                    waitMs = rl.first
+                    isDaily = rl.second
+                }
                 r.code to r.body.string()
             }
         } catch (e: IOException) {
-            throw GroqError("Couldn't reach Groq. Check your internet.", true)
+            throw GroqError("Couldn't reach AI provider. Check your internet.", true)
         }
         if (code in 200..299) return body
         val err = runCatching { JSONObject(body).getJSONObject("error") }.getOrNull()
@@ -89,33 +98,34 @@ object Groq {
         val modelIssue = apiCode.contains("model") || (low.contains("model") &&
             (low.contains("decommission") || low.contains("does not exist") || low.contains("not found") ||
                 low.contains("no longer") || low.contains("not have access") || low.contains("not supported")))
+        val dailyFlag = isDaily || low.contains("per day") || low.contains("tpd") || low.contains("rpd")
         throw when {
-            code == 401 -> GroqError("Groq didn't accept this key (401). ${apiMsg ?: "It may be deleted or mistyped."} Create a new one at console.groq.com/keys.", false, auth = true, code = code)
-            code == 403 -> GroqError("Groq blocked the request (403). ${apiMsg ?: "Your account or network may be restricted."} Turn off VPN / try mobile data.", false, auth = true, code = code)
-            code == 429 && (low.contains("per day") || low.contains("tpd") || low.contains("rpd")) ->
-                GroqError("Today's free Groq limit for this model is used up. Pick another model (AI models) or try tomorrow.", false, code = code, retryAfterMs = wait)
-            code == 429 -> GroqError("Groq free-plan limit hit, waiting a moment…", true, code = code, retryAfterMs = wait)
-            code == 413 -> GroqError("Too big for Groq. Try a shorter recording / smaller text.", false, code = code)
-            code == 408 || code in 500..599 -> GroqError("Groq is busy right now.", true, code = code)
-            (code == 404 || code == 400) && modelIssue -> GroqError(apiMsg ?: "Model not available on Groq.", false, modelGone = true, code = code)
+            code == 401 -> GroqError("Provider didn't accept this key (401). ${apiMsg ?: "It may be deleted or mistyped."}", false, auth = true, code = code)
+            code == 403 -> GroqError("Provider blocked the request (403). ${apiMsg ?: "Your account or network may be restricted."} Turn off VPN / try mobile data.", false, auth = true, code = code)
+            code == 429 && dailyFlag ->
+                GroqError("Today's free limit for this model is used up. Switching to fallback model…", false, code = code, retryAfterMs = waitMs, isDailyLimit = true)
+            code == 429 -> GroqError("Free-plan rate limit hit, cooling down…", true, code = code, retryAfterMs = waitMs, isDailyLimit = false)
+            code == 413 -> GroqError("Too big for provider. Try a shorter recording / smaller text.", false, code = code)
+            code == 408 || code in 500..599 -> GroqError("Provider is busy right now.", true, code = code)
+            (code == 404 || code == 400) && modelIssue -> GroqError(apiMsg ?: "Model not available.", false, modelGone = true, code = code)
             code == 400 && (low.contains("reasoning") || low.contains("property") || low.contains("unsupported") || low.contains("unknown")) ->
-                GroqError(apiMsg ?: "Groq rejected an option.", false, badParam = true, code = code)
-            else -> GroqError(apiMsg ?: "Groq error $code", false, code = code)
+                GroqError(apiMsg ?: "Provider rejected an option.", false, badParam = true, code = code)
+            else -> GroqError(apiMsg ?: "Provider error $code", false, code = code)
         }
     }
 
-    private fun get(key: String, path: String): String =
-        exec(Request.Builder().url(BASE + path).header("Authorization", "Bearer $key").get().build())
+    private fun get(key: String, path: String, baseUrl: String = DEFAULT_BASE): String =
+        exec(Request.Builder().url(normalizeBase(baseUrl) + path).header("Authorization", "Bearer $key").get().build())
 
-    private fun postJson(key: String, path: String, body: JSONObject): String =
-        exec(Request.Builder().url(BASE + path).header("Authorization", "Bearer $key").post(body.toString().toRequestBody(JSON_TYPE)).build())
+    private fun postJson(key: String, path: String, body: JSONObject, baseUrl: String = DEFAULT_BASE): String =
+        exec(Request.Builder().url(normalizeBase(baseUrl) + path).header("Authorization", "Bearer $key").post(body.toString().toRequestBody(JSON_TYPE)).build())
 
-    fun verify(key: String) { get(key, "models") }
+    fun verify(key: String, baseUrl: String = DEFAULT_BASE) { get(key, "models", baseUrl) }
 
     /** Ids of every model this key can use right now. */
-    fun listModels(key: String): Set<String> {
-        val data = runCatching { JSONObject(get(key, "models")).getJSONArray("data") }.getOrNull()
-            ?: throw GroqError("Groq sent a bad model list.", true)
+    fun listModels(key: String, baseUrl: String = DEFAULT_BASE): Set<String> {
+        val data = runCatching { JSONObject(get(key, "models", baseUrl)).getJSONArray("data") }.getOrNull()
+            ?: throw GroqError("Provider sent a bad model list.", true)
         val out = HashSet<String>()
         for (i in 0 until data.length()) {
             val o = data.optJSONObject(i) ?: continue
@@ -124,70 +134,71 @@ object Groq {
         return out
     }
 
-    fun transcribe(key: String, audio: ByteArray, model: String, lang: String, prompt: String?): String {
+    /**
+     * Transcribes audio using verbose_json (for Whisper models) so TranscriptCore can inspect
+     * segment-level no_speech_prob and filter silence hallucinations accurately.
+     */
+    fun transcribe(key: String, audio: ByteArray, model: String, lang: String, prompt: String?, baseUrl: String = DEFAULT_BASE): String {
+        val fmt = TranscriptCore.responseFormat(model)
         val b = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("file", "speech.m4a", audio.toRequestBody("audio/mp4".toMediaType()))
             .addFormDataPart("model", model)
-            .addFormDataPart("response_format", "json")
+            .addFormDataPart("response_format", fmt)
             .addFormDataPart("temperature", "0")
-        // Hindi, Hinglish, English and Auto are NOT forced to one language: a forced language makes Whisper write the other
-        // language's words in it (English turned into Devanagari, Hindi turned into English). Whisper hears each phrase as spoken;
-        // the mixed-language prompt keeps it that way, and the polish step only fixes the script. Other languages keep their code.
         val wl = when (lang) { "auto", "or", "en", "hi", "hinglish" -> null; else -> lang }
         if (wl != null) b.addFormDataPart("language", wl)
         if (!prompt.isNullOrBlank()) b.addFormDataPart("prompt", prompt)
-        val req = Request.Builder().url(BASE + "audio/transcriptions")
+        val req = Request.Builder().url(normalizeBase(baseUrl) + "audio/transcriptions")
             .header("Authorization", "Bearer $key").post(b.build()).build()
         val body = exec(req)
-        return try { JSONObject(body).optString("text").trim() } catch (e: Exception) { throw GroqError("Groq sent a bad reply.", true) }
+        return try {
+            TranscriptCore.parseTranscriptionResponse(body)
+        } catch (e: Exception) {
+            throw GroqError("Provider sent a bad transcription reply.", true)
+        }
     }
 
     /** Dictation clean-up / translation: one system prompt + the dictated text. */
-    fun chat(key: String, model: String, system: String, text: String): String {
+    fun chat(key: String, model: String, system: String, text: String, baseUrl: String = DEFAULT_BASE): String {
         val msgs = JSONArray()
             .put(JSONObject().put("role", "system").put("content", system))
             .put(JSONObject().put("role", "user").put("content", "<dictation>\n$text\n</dictation>"))
-        // Free plan = 8K tokens/min: never reserve more output than this text can need.
         val maxOut = (text.length * 2 + 512).coerceIn(512, 4096)
-        var out = complete(key, model, msgs, 0.2, maxOut)
-        out = out.replace(Regex("</?dictation>"), "").trim()
-        val quoted = out.length > 1 && (out.first() == '"' || out.first() == '“') && (out.last() == '"' || out.last() == '”')
-        if (quoted && !(text.startsWith("\"") || text.startsWith("“"))) out = out.substring(1, out.length - 1).trim()
-        if (out.isEmpty()) throw GroqError("Groq sent an empty reply.", true)
-        return out
+        return complete(key, model, msgs, 0.1, maxOut, baseUrl)
+    }
+
+    /** Edit Mode: transform selected text with a spoken voice command. */
+    fun commandTransform(key: String, model: String, selectedText: String, voiceCommand: String, baseUrl: String = DEFAULT_BASE): String {
+        val userMsg = "SELECTED_TEXT:\n$selectedText\n\nVOICE_COMMAND:\n$voiceCommand"
+        val msgs = JSONArray()
+            .put(JSONObject().put("role", "system").put("content", Prompts.COMMAND_MODE))
+            .put(JSONObject().put("role", "user").put("content", userMsg))
+        val maxOut = (selectedText.length * 2 + 768).coerceIn(512, 4096)
+        return complete(key, model, msgs, 0.2, maxOut, baseUrl)
     }
 
     /**
-     * Any chat/completions call (AI chat, screen explain, vision).
-     * Sends the "think briefly" options first and retries without them if a model refuses them.
+     * Any chat/completions call. Sends optional reasoning params first and retries without them if refused.
      */
-    fun complete(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int): String = try {
-        completeOnce(key, model, messages, temperature, maxTokens, extras = true)
+    fun complete(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, baseUrl: String = DEFAULT_BASE): String = try {
+        completeOnce(key, model, messages, temperature, maxTokens, extras = true, baseUrl = baseUrl)
     } catch (e: GroqError) {
-        if (e.badParam) completeOnce(key, model, messages, temperature, maxTokens, extras = false) else throw e
+        if (e.badParam) completeOnce(key, model, messages, temperature, maxTokens, extras = false, baseUrl = baseUrl) else throw e
     }
 
-    private fun completeOnce(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, extras: Boolean): String {
+    private fun completeOnce(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, extras: Boolean, baseUrl: String): String {
         val p = JSONObject().put("model", model).put("messages", messages)
             .put("temperature", temperature).put("max_completion_tokens", maxTokens)
         if (extras) {
-            // gpt-oss "thinks" first: keep it short so replies feel instant. Qwen: hide its <think> block.
             if (model.startsWith("openai/gpt-oss")) p.put("reasoning_effort", "low")
             if (model.startsWith("qwen/")) p.put("reasoning_format", "hidden")
         }
-        val body = postJson(key, "chat/completions", p)
+        val body = postJson(key, "chat/completions", p, baseUrl)
         val out = try {
             JSONObject(body).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content")
-        } catch (e: Exception) { throw GroqError("Groq sent a bad reply.", true) }
+        } catch (e: Exception) { throw GroqError("Provider sent a bad reply.", true) }
         val clean = out.replace(Regex("<think>[\\s\\S]*?</think>"), "").trim()
-        if (clean.isEmpty()) throw GroqError("Groq sent an empty reply.", true)
+        if (clean.isEmpty()) throw GroqError("Provider sent an empty reply.", true)
         return clean
     }
-
-    /** Message with one image (JPEG, base64) for the vision models. */
-    fun imageMessage(prompt: String, jpegBase64: String): JSONObject = JSONObject().put("role", "user").put(
-        "content", JSONArray()
-            .put(JSONObject().put("type", "text").put("text", prompt))
-            .put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$jpegBase64")))
-    )
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wispr by Deepu Gupta. SPDX-License-Identifier: Apache-2.0 -->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.deepugupta.wispr.MainActivity"
+    android:supportsSwitchingToNextInputMethod="true">
+    <subtype
+        android:label="Wispr Voice"
+        android:imeSubtypeMode="voice"
+        android:imeSubtypeLocale="en_IN" />
+</input-method>

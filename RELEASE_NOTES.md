@@ -1,28 +1,19 @@
-## Wispr v4.1.12
+## Wispr v5.0.0 (Android, Windows, macOS, Linux)
 
-**Fixed**
-- Android: the accessibility service is now declared as an accessibility tool (`isAccessibilityTool`), the flag Android and payment apps use to tell assistive services from risky ones. Google Pay should no longer show "Payments blocked" because of Wispr. If it still does: turn Wispr's accessibility off, restart the phone once to clear the block.
-- PC: pressing the shortcut no longer flickers the pill. It keeps one size from "Starting mic…" to recording and is not resized or re-shown when it is already visible.
+### Fixed — Payment & Banking App Compatibility (Android)
+- **Zero-Accessibility Voice Keyboard (`WisprImeService`)**: Added a native Android InputMethodService voice keyboard (`Wispr Voice Keyboard`). Turn Accessibility completely OFF and use Wispr Voice Keyboard so , PhonePe, Paytm, and banking apps **never** block payments.
+- **Hardened Floating Bubble + `PaymentShield`**: Removed `flagRetrieveInteractiveWindows` and minimized Accessibility event types in `accessibility_config.xml`. Added `PaymentShield.kt` so `BubbleService` immediately hides and skips all window/node inspection whenever , PhonePe, Paytm, BHIM, CRED, or Indian banking apps are in the foreground.
 
-## Wispr v4.1.11
+### Removed — Complete OCR & Screen Capture Removal
+- Completely removed all OCR, screenshot, and screen-reading code across Android and Desktop (`ScreenReader.kt`, `takeScreenshot`, `desktopCapturer`, `understandImage`, `understandText`, `visionModel`, `Screen Recording` permission).
 
-**Fixed**
-- PC: if the microphone cannot start, the error shows at once (no stuck "Starting mic…"), and ✕ works while it starts.
-- PC: dragging the orb no longer jumps or resizes it.
-- Android: clearer message when a screen has no readable text.
-
-## Wispr v4.1.10
-
-**Fixed**
-- **Google Pay / banking apps no longer block payments.** The Android accessibility service no longer asks for the screenshot permission or click events, which payment apps treat as a risk. "Understand screen" still reads on-screen text; picture scan (OCR) is off.
-- **Mixed Hindi + English:** English sentences stay English (never turned into Hindi), Hindi stays Hindi, in Polish and Write modes on phone and PC.
-- **PC: first words were missed.** The pill now shows "Starting mic…" and switches to recording only when the microphone is really open.
-- **PC: ✓ and ✕ buttons did not click.** Dragging the orb no longer swallows button clicks.
-
-## Wispr v4.1.9
-
-**Fixed**
-- **Mixed languages are written as you speak them.** Speak Hindi and switch to English in the middle: the Hindi part is written as Hindi, the English part as English (in Hinglish mode both in Roman letters, in Hindi mode Hindi in Devanagari and English in English letters). Before, the speech model was forced to the language you picked, so the other language got twisted into it. Phone and PC.
-- **Dark mode: the language list was unreadable** (white text on a white list). Every drop-down now uses the dark colours.
-
-(v4.1.8: models follow Groq, update bar + in-app update on PC, draggable orb, latest toolchain.)
+### Added — Core Voice & Pipeline Upgrades (Android + Desktop)
+- **Smart Whisper Hallucination Filter (`TranscriptCore.kt` & `transcript_core.js`)**: Requests `verbose_json` from Whisper models and checks segment-level `no_speech_prob >= 0.1` against curated hallucination phrases and 30+ multilingual subtitle credits (Amara, ZDF, QTSS, etc.), eliminating silence hallucinations without dropping genuine short dictations.
+- **Upgraded Cleanup Prompts (`Prompts.kt` → `prompts.generated.js`)**: Strict filler/hesitation/duplicate-start removal, `EMPTY` sentinel for filler-only speech, strict multi-language self-corrections (*"no actually"*, *"nahi nahi"*, *"matlab"*), developer syntax (*"underscore"* → `_`, *"dash dash fix"* → `--fix`), email greeting/closing formatting, and full Hinglish-first preservation.
+- **Post-Processing Safety Guardrails**:
+  - **Distrust-EMPTY Guard**: Never silently discards real dictations (`>= 60` alphanumeric characters) if the LLM erroneously returns `EMPTY`.
+  - **Prompt-Echo Guard**: 12-word sliding-window detector rejects leaked system-prompt text.
+  - **Instruction-Execution Guard**: Detects and rejects when the LLM tries to answer or execute a dictated instruction instead of cleaning it.
+- **Rate-Limit Cooldown Manager (`CooldownManager.kt` & `cooldown.js`)**: Parses `x-ratelimit-remaining-requests`, `x-ratelimit-reset-requests`, `retry-after`, and `x-ratelimit-reset-tokens` headers to cool down rate-limited models and immediately route to healthy fallback models.
+- **Edit Mode (`COMMAND_MODE`)**: Transform pasted/selected text with a voice or text command (e.g. *"make this shorter"*, *"fix grammar"*, *"convert to bullets"*) in the mini window on both Android and Desktop.
+- **Custom OpenAI-Compatible API URL**: Leave blank for Groq (default), or point Wispr to Ollama, LM Studio, or OpenAI.

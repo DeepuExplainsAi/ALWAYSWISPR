@@ -2,7 +2,7 @@
 //   main  = full app (index.html)      panel = mini window (panel.html)      bubble = floating pill while dictating
 // A global shortcut starts/stops dictation; the result is pasted into whatever app had focus.
 // Wispr by Deepu Gupta. Copyright 2026 Deepu Gupta. SPDX-License-Identifier: Apache-2.0
-const { app, BrowserWindow, Notification, Tray, Menu, ipcMain, globalShortcut, clipboard, shell, screen, desktopCapturer, systemPreferences, nativeImage, session, powerMonitor } = require("electron");
+const { app, BrowserWindow, Notification, Tray, Menu, ipcMain, globalShortcut, clipboard, shell, screen, systemPreferences, nativeImage, session, powerMonitor } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const crypto = require("./crypto");
@@ -258,42 +258,22 @@ function applyAutostart(on) {
 
 // ---------- permissions ----------
 const media = (t) => (MAC || process.platform === "win32") ? systemPreferences.getMediaAccessStatus(t) === "granted" : true;
-const perms = () => ({ mic: media("microphone"), paste: MAC ? systemPreferences.isTrustedAccessibilityClient(false) : true, screen: MAC ? media("screen") : true });
+const perms = () => ({ mic: media("microphone"), paste: MAC ? systemPreferences.isTrustedAccessibilityClient(false) : true });
 
 function requestPerm(name) {
   if (name === "mic" && MAC) systemPreferences.askForMediaAccess("microphone");
   else if (name === "paste" && MAC) systemPreferences.isTrustedAccessibilityClient(true);
-  const pane = { mic: "Privacy_Microphone", paste: "Privacy_Accessibility", screen: "Privacy_ScreenCapture" }[name];
+  const pane = { mic: "Privacy_Microphone", paste: "Privacy_Accessibility" }[name];
   if (MAC && pane) shell.openExternal(`x-apple.systempreferences:com.apple.preference.security?${pane}`);
   else if (process.platform === "win32" && name === "mic") shell.openExternal("ms-settings:privacy-microphone");
 }
 
-// ---------- screen ----------
-async function screenshotB64() {
-  const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-  const size = { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) };
-  const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: size });
-  const src = sources.find((s) => s.display_id === String(d.id)) || sources[0];
-  if (!src || src.thumbnail.isEmpty()) return null;
-  const { width, height } = src.thumbnail.getSize();
-  const k = 1600 / Math.max(width, height);
-  const img = k < 1 ? src.thumbnail.resize({ width: Math.round(width * k), height: Math.round(height * k) }) : src.thumbnail;
-  return img.toJPEG(80).toString("base64");
-}
-
-async function understand(wc, id) {
+// ---------- Edit Mode ----------
+async function editText(wc, selected, cmd, id) {
   const say = (m) => wc.send("status", id, m);
   const done = (ok, t) => wc.send("cb", id, ok, t);
-  say("Scanning the screen…");
-  panelWin.busy = true;
-  panelWin.hide();
-  await new Promise((r) => setTimeout(r, 300));
-  let b64 = null;
-  try { b64 = await screenshotB64(); } catch {}
-  panelWin.show(); panelWin.busy = false;
-  if (!b64) return done(false, MAC ? "Couldn't capture the screen. Allow Screen Recording for Wispr in System Settings." : "Couldn't capture the screen.");
-  say("Reading the text in the picture…");
-  const r = await Assistant.understandImage(st, b64, say);
+  say("Transforming text…");
+  const r = await Engine.editText(st, selected, cmd, say);
   done(r.ok, r.text);
 }
 
@@ -386,11 +366,11 @@ async function checkUpdate(manual) {
 async function syncModels() {
   if (!st.apiKey) return null;
   try {
-    live = await Groq.listModels(st.apiKey);
+    live = await Groq.listModels(st.apiKey, st.str("baseUrl"));
     Models.setLive(live);
     // a saved pick that Groq no longer serves moves to the default of its kind
     const fix = (k, def) => { const v = st.str(k); if (live.size && !live.has(v) && live.has(def)) st.put(k, def); };
-    fix("stt", Models.DEFAULT_STT); fix("llm", Models.DEFAULT_LLM); fix("chatModel", Models.DEFAULT_LLM); fix("visionModel", Models.DEFAULT_VISION);
+    fix("stt", Models.DEFAULT_STT); fix("llm", Models.DEFAULT_LLM); fix("chatModel", Models.DEFAULT_LLM); 
     for (const w of [mainWin, panelWin]) w?.webContents.send("js", "window.WisprModelsChanged&&WisprModelsChanged()");
   } catch {}
   return live;
@@ -451,7 +431,6 @@ const bridge = {
   },
   panel: {
     ...common,
-    canScan: () => true,
     hasTarget: () => true,
     close: () => panelWin.hide(),
     keyboard: () => {},
@@ -463,7 +442,7 @@ const bridge = {
     async refreshModels(id, wc) {
       const done = reply(wc, id);
       if (!st.apiKey) return done(false, "Add your Groq key in the Wispr app first.");
-      try { live = await Groq.listModels(st.apiKey); Models.setLive(live); done(true, Models.json(live)); } catch (e) { done(false, e.message || "Couldn't load models"); }
+      try { live = await Groq.listModels(st.apiKey, st.str("baseUrl")); Models.setLive(live); done(true, Models.json(live)); } catch (e) { done(false, e.message || "Couldn't load models"); }
     },
     async chat(text, id, wc) {
       const r = await Assistant.chat(st, text, status(wc, id));

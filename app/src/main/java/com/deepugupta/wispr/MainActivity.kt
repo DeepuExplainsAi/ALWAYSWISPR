@@ -227,6 +227,10 @@ class MainActivity : Activity() {
         when (name) {
             "mic" -> askRuntime(Manifest.permission.RECORD_AUDIO)
             "notif" -> if (Build.VERSION.SDK_INT >= 33) askRuntime(Manifest.permission.POST_NOTIFICATIONS) else openAppInfo()
+            "ime" -> {
+                Toast.makeText(this, "Turn on Wispr Voice Keyboard in Keyboard Settings", Toast.LENGTH_LONG).show()
+                safeStart(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+            }
             "a11y" -> {
                 Toast.makeText(this, "Open Wispr bubble (maybe under Installed / Downloaded apps) and turn it on", Toast.LENGTH_LONG).show()
                 safeStart(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -297,7 +301,7 @@ class MainActivity : Activity() {
             }
             Engine.io {
                 try {
-                    Groq.verify(key)
+                    Groq.verify(key, store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE })
                     store.apiKey = key
                     cb(id, true, "ok")
                 } catch (e: GroqError) {
@@ -379,6 +383,26 @@ class MainActivity : Activity() {
         /** Model catalog (all Groq free-plan models) for the Settings pickers. */
         @JavascriptInterface
         fun models(): String = Models.json(Models.liveIds)
+
+        @JavascriptInterface
+        fun refreshModels() {
+            Engine.io {
+                try {
+                    val key = store.apiKey
+                    if (key.isBlank()) {
+                        js("window.WisprModelsChanged&&WisprModelsChanged('Add your API key first.')")
+                        return@io
+                    }
+                    val baseUrl = store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
+                    val ids = Groq.listModels(key, baseUrl)
+                    Models.setLive(ids)
+                    js("window.WisprModelsChanged&&WisprModelsChanged('Synced " + ids.size + " live models ✓')")
+                } catch (e: Exception) {
+                    val m = (e.message ?: "Couldn't load models").replace("'", "")
+                    js("window.WisprModelsChanged&&WisprModelsChanged('$m')")
+                }
+            }
+        }
 
         // ---------- in-app updates (GitHub Releases) ----------
         @JavascriptInterface

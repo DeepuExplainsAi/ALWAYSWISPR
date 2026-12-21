@@ -175,35 +175,10 @@ class Panel(private val svc: BubbleService) {
         svc.onPanelClosed()
     }
 
-    // ---------- screen ----------
-    private fun understand(mode: String, id: String) {
-        if (mode != "ocr") {
-            status(id, "Reading the screen…")
-            val txt = ScreenReader.text(svc)
-            if (txt.length >= 40) {
-                Assistant.understandText(svc, txt, { m -> status(id, m) }) { ok, t -> cb(id, ok, t) }
-                return
-            }
-        }
-        if (!ScreenReader.canScreenshot()) {
-            cb(id, false, "Hardly any readable text on this screen. Picture scan (OCR) is off so Google Pay and banking apps keep working.")
-            return
-        }
-        status(id, "Scanning the screen…")
-        lp.alpha = 0f // keep the panel itself out of the screenshot
-        relayout()
-        h.postDelayed({
-            ScreenReader.screenshot(svc) { b64 ->
-                lp.alpha = 1f
-                relayout()
-                if (b64 == null) {
-                    cb(id, false, "Couldn't capture this screen (some apps like banking block screenshots).")
-                } else {
-                    status(id, "Reading the text in the picture…")
-                    Assistant.understandImage(svc, b64, { m -> status(id, m) }) { ok, t -> cb(id, ok, t) }
-                }
-            }
-        }, 280)
+    // ---------- Edit Mode ----------
+    private fun editText(selected: String, cmd: String, id: String) {
+        status(id, "Transforming text…")
+        Engine.editText(svc, selected, cmd, { m -> status(id, m) }) { ok, t -> cb(id, ok, t) }
     }
 
     // ---------- JS helpers ----------
@@ -233,7 +208,7 @@ class Panel(private val svc: BubbleService) {
                 try {
                     val key = store.apiKey
                     if (key.isBlank()) throw GroqError("Add your Groq key in the Wispr app first.", false, auth = true)
-                    val ids = Groq.listModels(key)
+                    val ids = Groq.listModels(key, store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE })
                     live = ids
                     Models.setLive(ids)
                     cb(id, true, Models.json(ids))
@@ -244,7 +219,6 @@ class Panel(private val svc: BubbleService) {
         }
 
         @JavascriptInterface fun sdk(): Int = Build.VERSION.SDK_INT
-        @JavascriptInterface fun canScan(): Boolean = ScreenReader.canScreenshot()
         @JavascriptInterface fun hasTarget(): Boolean = svc.hasInsertTarget()
         @JavascriptInterface fun close() { h.post { this@Panel.close() } }
         @JavascriptInterface fun keyboard(on: Boolean) { h.post { setFocusable(on) } }
@@ -300,7 +274,7 @@ class Panel(private val svc: BubbleService) {
             h.post { svc.micForeground(false) }
         }
 
-        @JavascriptInterface fun understand(mode: String, id: String) { h.post { understand(mode, id) } }
+        @JavascriptInterface fun editText(selected: String, cmd: String, id: String) { h.post { this@Panel.editText(selected, cmd, id) } }
 
         @JavascriptInterface fun openApp() { h.post { this@Panel.close(); svc.openApp(null) } }
     }

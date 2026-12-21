@@ -1,6 +1,5 @@
-// Port of Engine.kt. Record -> encrypt audio on disk -> transcribe -> polish/translate.
-// Every network step retries on its own (5 times, backing off, waiting for internet).
-// If everything still fails, the encrypted audio stays saved so the user can tap Retry later.
+// Port of Engine.kt.
+// Record -> encrypt audio -> Whisper (verbose_json + hallucination filter) -> Guarded LLM cleanup + Cooldown fallback -> custom spellings.
 // Wispr by Deepu Gupta. Copyright 2026 Deepu Gupta. SPDX-License-Identifier: Apache-2.0
 const fs = require("node:fs");
 const { randomUUID } = require("node:crypto");
@@ -10,6 +9,8 @@ const { GroqError } = Groq;
 const Models = require("./models");
 const P = require("./prompts");
 const Translit = require("./translit");
+const TranscriptCore = require("./transcript_core");
+const Cooldown = require("./cooldown");
 
 const DELAYS = [1500, 3000, 6000, 10000, 15000];
 const HINDI_SCRIPT = /[\u0900-\u097F]/;
@@ -23,13 +24,7 @@ const env = { online: () => true, delays: DELAYS };
 
 const hasHindiScript = (t) => HINDI_SCRIPT.test(t) || Translit.hasArabic(t);
 
-/** Whisper's classic hallucinations on silence. */
-function isWhisperNoise(t) {
-  const x = t.trim().toLowerCase().replace(/[.! ]+$/, "");
-  return ["thanks for watching", "thank you for watching", "you", "subtitles by the amara.org community", "please subscribe"].includes(x);
-}
-
-/** Retries network hiccups and free-plan rate limits (waits as long as Groq asks, max 20 s per try). */
+/** Retries network hiccups and rate limits (waits as long as provider asks, max 20 s per try). */
 async function withRetry(onStatus, block) {
   for (let i = 0; i < env.delays.length; i++) {
     try {
@@ -38,7 +33,7 @@ async function withRetry(onStatus, block) {
       if (!(e instanceof GroqError) || !e.retryable) throw e;
       const wait = Math.max(env.delays[i], Math.min(e.retryAfterMs, 20000));
       onStatus(e.code === 429
-        ? `Free-plan limit, waiting ${Math.round(wait / 1000)}s (${i + 1}/${env.delays.length})…`
+        ? `Rate limit, waiting ${Math.round(wait / 1000)}s (${i + 1}/${env.delays.length})…`
         : `Network hiccup, retrying ${i + 1}/${env.delays.length}…`);
       await sleep(wait);
       for (let n = 0; n < 30 && !env.online(); n++) await sleep(1000);
@@ -47,27 +42,29 @@ async function withRetry(onStatus, block) {
   return block();
 }
 
-/** Speech model with automatic fallback if Groq removes the chosen one. */
+/** Speech model with cooldown skipping and automatic fallback. */
 async function transcribeAny(st, key, audio, lang, prompt, mime) {
   const chosen = st.str("stt");
+  const baseUrl = st.str("baseUrl");
   let last = null;
-  for (const m of Models.sttChain(chosen)) {
+  for (const m of Cooldown.preferHealthy(Models.sttChain(chosen))) {
     try {
-      const t = await Groq.transcribe(key, audio, m, lang, prompt, mime);
-      if (m !== chosen) st.put("stt", m);
+      const t = await Groq.transcribe(key, audio, m, lang, prompt, mime, baseUrl);
+      if (m !== chosen && !baseUrl) st.put("stt", m);
       return t;
     } catch (e) {
+      if (e instanceof GroqError && e.code === 429) {
+        Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+        last = e;
+        continue;
+      }
       if (!(e instanceof GroqError) || !e.modelGone) throw e;
       last = e;
     }
   }
-  throw last || new GroqError("No speech model available on Groq.", false);
+  throw last || new GroqError("No speech model available.", false);
 }
 
-/**
- * Whisper "prompt": a style example in the chosen language + the user's own words from Spellings.
- * This is the biggest accuracy win for fast speech. Whisper reads max ~224 tokens.
- */
 function whisperPrompt(st, lang) {
   const style = { hinglish: P.HINGLISH_HINT, hi: P.HI_HINT, auto: P.AUTO_HINT, en: P.AUTO_HINT }[lang];
   const vocab = st.vocabulary().slice(0, 40).join(", ");
@@ -75,47 +72,54 @@ function whisperPrompt(st, lang) {
   return p.slice(0, 600) || null;
 }
 
-/** Text model with automatic fallback (Groq shut down Llama 3.x on 16 Aug 2026). */
-async function chatAny(st, key, system, text) {
+/** Text model with CooldownManager skipping + Post-Processing Guardrails. */
+async function chatAnyGuarded(st, key, system, rawText, isTranslateMode = false) {
   const chosen = st.str("llm");
+  const baseUrl = st.str("baseUrl");
   let last = null;
-  for (const m of Models.textChain(chosen)) {
+  const vocab = st.vocabulary().slice(0, 40).join(", ");
+  const enrichedSystem = vocab ? `${system}\nCustom vocabulary (preserve exact spelling when spoken): ${vocab}` : system;
+
+  for (const m of Cooldown.preferHealthy(Models.textChain(chosen))) {
     try {
-      const t = await Groq.chat(key, m, system, text);
-      if (m !== chosen) st.put("llm", m);
-      return t;
+      const llmOut = await Groq.chat(key, m, enrichedSystem, rawText, baseUrl);
+      const guarded = TranscriptCore.applyPostProcessGuards(rawText, llmOut, enrichedSystem, isTranslateMode);
+      if (m !== chosen && !baseUrl) st.put("llm", m);
+      return guarded;
     } catch (e) {
+      if (e instanceof GroqError && e.code === 429) {
+        Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+        last = e;
+        continue;
+      }
       if (!(e instanceof GroqError) || !e.modelGone) throw e;
       last = e;
     }
   }
-  throw last || new GroqError("No text model available on Groq.", false);
+  throw last || new GroqError("No text model available.", false);
 }
 
-/** Guarantees Latin-only output: second Groq pass, then the offline converter. */
+/** Guarantees Latin-only output: second LLM pass, then the offline converter. */
 async function forceRoman(st, key, text, onStatus) {
   if (!Translit.hasNonLatinIndic(text)) return text;
-  const second = await withRetry(onStatus, () => chatAny(st, key, P.ROMAN, text)).catch(() => text);
+  const second = await withRetry(onStatus, () => chatAnyGuarded(st, key, P.ROMAN, text)).then((r) => r.text || text).catch(() => text);
   return Translit.hasNonLatinIndic(second) ? Translit.toRoman(second) : second;
 }
 
-/**
- * Output script rules:
- * - "hinglish" (Hindi toggle OFF): always Roman letters. Groq first; second pass if Hindi script is left; offline Translit as last resort.
- * - "hi" (Hindi toggle ON): Devanagari as spoken (Urdu script is fixed to Devanagari).
- * - "auto": each sentence stays in the language it was spoken in; only Hindi/Urdu script is romanised unless the Hindi toggle is ON.
- * - "en": English, polished. Other languages: their own script. Translate mode: target language's script.
- */
 async function shape(st, key, raw, onStatus) {
   const mode = st.str("mode");
   const lang = st.str("lang");
   const deva = st.bool("deva");
-  const fix = st.bool("fixWrite"); // Write mode: repair misheard words only, never reword
-  const call = (system, text) => withRetry(onStatus, () => chatAny(st, key, system, text));
+  const fix = st.bool("fixWrite");
+  const call = async (system, text, isTranslate = false) => {
+    const res = await withRetry(onStatus, () => chatAnyGuarded(st, key, system, text, isTranslate));
+    return res.isEmptyFiller ? "" : res.text;
+  };
 
   if (mode === "translate") {
     const target = st.str("target");
-    const t = await call(P.translate(target), raw).catch(() => raw);
+    const t = await call(P.translate(target), raw, true).catch(() => raw);
+    if (!t) return "";
     return target === "hinglish" ? forceRoman(st, key, t, onStatus) : t;
   }
   const roman = lang === "hinglish" || ((lang === "auto" || lang === "en") && !deva);
@@ -129,7 +133,7 @@ async function shape(st, key, raw, onStatus) {
       else if (needs) first = await call(P.ROMAN, raw);
       else if (fix) first = await call(P.FIX_ONLY, raw);
     } catch { first = raw; }
-    // Auto: only Hindi/Urdu script gets romanised; Tamil, Bengali, etc. keep their own script.
+    if (!first) return "";
     if (auto && !hasHindiScript(first)) return first;
     return forceRoman(st, key, first, onStatus);
   }
@@ -138,6 +142,7 @@ async function shape(st, key, raw, onStatus) {
     if (mode !== "polish") t = fix ? await call(P.FIX_ONLY, raw) : raw;
     else t = await call(lang === "hi" ? P.POLISH_NATIVE : P.POLISH, raw);
   } catch { t = raw; }
+  if (!t) return "";
   if (lang === "hi" && Translit.hasArabic(t)) {
     const src = t;
     t = await call(P.TO_DEVANAGARI, src).catch(() => src);
@@ -147,13 +152,43 @@ async function shape(st, key, raw, onStatus) {
 
 const noop = () => {};
 
+/** Edit Mode: transform selected text using a voice command. */
+async function editText(st, selectedText, voiceCommand, onStatus = noop) {
+  try {
+    const key = st.apiKey;
+    if (!key) throw new GroqError("Add your Groq / API key in Wispr first.", false, { auth: true });
+    const baseUrl = st.str("baseUrl");
+    const out = await withRetry(onStatus, async () => {
+      let last = null;
+      for (const m of Cooldown.preferHealthy(Models.textChain(st.str("llm")))) {
+        try {
+          const res = await Groq.commandTransform(key, m, selectedText, voiceCommand, P.COMMAND_MODE, baseUrl);
+          return TranscriptCore.sanitizePostProcessed(res, selectedText);
+        } catch (e) {
+          if (e instanceof GroqError && e.code === 429) {
+            Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+            last = e;
+            continue;
+          }
+          if (!(e instanceof GroqError) || !e.modelGone) throw e;
+          last = e;
+        }
+      }
+      throw last || new GroqError("No text model available.", false);
+    });
+    return { ok: true, text: out || selectedText };
+  } catch (e) {
+    return { ok: false, text: e instanceof GroqError ? e.message : `Edit failed (${e.constructor.name}).` };
+  }
+}
+
 /** Transcribe + shape one saved recording. Resolves { ok, text, id }; never throws. */
 async function work(st, id, onStatus = noop) {
   if (running.has(id)) return { ok: false, text: "Already working on this one…", id };
   running.add(id);
   try {
     const key = st.apiKey;
-    if (!key) throw new GroqError("Add your Groq key in the Wispr app first.", false, { auth: true });
+    if (!key) throw new GroqError("Add your Groq / API key in the Wispr app first.", false, { auth: true });
     const item = st.item(id);
     if (!item) throw new GroqError("That recording is gone.", false);
     st.patchItem(id, (o) => { o.status = "pending"; delete o.err; });
@@ -165,10 +200,12 @@ async function work(st, id, onStatus = noop) {
       const lang = st.str("lang");
       const prompt = whisperPrompt(st, lang);
       raw = await withRetry(onStatus, () => transcribeAny(st, key, audio, lang, prompt, item.mime));
-      if (!raw.trim() || isWhisperNoise(raw)) throw new NoSpeech();
+      if (!raw.trim()) throw new NoSpeech();
       st.patchItem(id, (o) => { o.raw = raw; });
     }
-    const text = st.applySpell(await shape(st, key, raw, onStatus));
+    const shaped = await shape(st, key, raw, onStatus);
+    if (!shaped.trim()) throw new NoSpeech();
+    const text = st.applySpell(shaped);
     st.patchItem(id, (o) => { o.status = "ok"; o.text = text; delete o.raw; });
     fs.rmSync(st.audioPath(id), { force: true });
     if (!st.bool("keepHist")) st.removeItem(id);
@@ -176,6 +213,7 @@ async function work(st, id, onStatus = noop) {
   } catch (e) {
     if (e instanceof NoSpeech) {
       st.removeItem(id);
+      fs.rmSync(st.audioPath(id), { force: true });
       return { ok: false, text: "Didn't catch that. Try again a bit closer to the mic.", id: "" };
     }
     const base = e instanceof GroqError ? e.message : `Something went wrong (${e.constructor.name}).`;
@@ -187,7 +225,6 @@ async function work(st, id, onStatus = noop) {
   }
 }
 
-/** Save the recording encrypted, then work on it. */
 async function submit(st, audio, mime, onStatus = noop) {
   const id = randomUUID();
   try {
@@ -201,4 +238,4 @@ async function submit(st, audio, mime, onStatus = noop) {
 
 const retry = (st, id, onStatus = noop) => work(st, id, onStatus);
 
-module.exports = { env, submit, retry, withRetry, transcribeAny, chatAny, forceRoman, whisperPrompt, isWhisperNoise };
+module.exports = { env, submit, retry, editText, withRetry, transcribeAny, chatAnyGuarded, forceRoman, whisperPrompt };
