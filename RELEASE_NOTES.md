@@ -1,4 +1,12 @@
-## Wispr v5.0.0 (Android, Windows, macOS, Linux)
+## Wispr v5.0.1 (Android, Windows, macOS, Linux)
+
+### Fixed — Allow buttons (Android)
+- **Wispr Voice Keyboard**: "Allow" now opens Keyboard settings to switch it on, then, on the next tap, opens the keyboard picker so you can actually select it. It shows "On" only when the keyboard is enabled and selected.
+- **Floating bubble**: "Allow" opens Wispr's own Accessibility page directly (Android 14+), with a hint for "Restricted setting" (App info → ⋮ → Allow restricted settings).
+- If a Settings screen can't be opened, App info opens instead of nothing happening.
+- Removed the old "Understand screen" text from the Accessibility description.
+
+## Wispr v5.0.0 (previous) (Android, Windows, macOS, Linux)
 
 ### Fixed — Payment & Banking App Compatibility (Android)
 - **Zero-Accessibility Voice Keyboard (`WisprImeService`)**: Added a native Android InputMethodService voice keyboard (`Wispr Voice Keyboard`). Turn Accessibility completely OFF and use Wispr Voice Keyboard so , PhonePe, Paytm, and banking apps **never** block payments.

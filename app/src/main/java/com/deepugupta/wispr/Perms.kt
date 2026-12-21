@@ -28,10 +28,21 @@ object Perms {
         return s.split(':').any { ComponentName.unflattenFromString(it) == me }
     }
 
-    fun ime(ctx: Context): Boolean {
+    private fun imeId(ctx: Context) = ComponentName(ctx, WisprImeService::class.java)
+
+    /** Keyboard is switched on in Settings. */
+    fun imeEnabled(ctx: Context): Boolean {
         val s = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_INPUT_METHODS) ?: return false
-        return s.contains(ctx.packageName) && s.contains("WisprImeService")
+        return s.split(':').any { ComponentName.unflattenFromString(it.substringBefore(';')) == imeId(ctx) }
     }
+
+    /** Keyboard is the one currently in use. */
+    fun imeSelected(ctx: Context): Boolean {
+        val s = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD) ?: return false
+        return ComponentName.unflattenFromString(s) == imeId(ctx)
+    }
+
+    fun ime(ctx: Context): Boolean = imeEnabled(ctx) && imeSelected(ctx)
 
     fun battery(ctx: Context): Boolean =
         ctx.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) ?: true
