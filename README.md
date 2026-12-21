@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 ## Download
 
-**Latest: v5.0.2** (Allow status, bubble above keyboard). v5.0.0: (Android, Windows, macOS, Linux): voice keyboard for payment apps, smarter Whisper hallucination filter, better cleanup prompts, rate-limit fallback, Edit mode, custom OpenAI-compatible URL; OCR and screen capture removed. See [release notes](RELEASE_NOTES.md).
+**Latest: v5.1.0** (Android, Windows, macOS, Linux): Android is now keyboard-only. **Wispr Voice Keyboard** with a glowing orb and silk waveform, no Accessibility needed, so payment apps keep working. Smarter auto lists and paragraphs. See [release notes](RELEASE_NOTES.md).
 
 All downloads are on one page: **[Latest release](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest)**. Pick the file for your device.
 
@@ -115,9 +115,9 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 **Install**
 1. Open the APK. Android asks once to allow **Install unknown apps** for your browser or file manager.
 2. Open Wispr, paste your free Groq key and tap **Verify**.
-3. Allow the microphone and turn on the **Wispr bubble** (Accessibility). If Android says "Restricted setting": App info → ⋮ → **Allow restricted settings**, then turn it on again.
+3. Allow the microphone, then switch on **Wispr Voice Keyboard** (Allow → turn it on → Allow again → choose it). No Accessibility needed.
 
-**How to use (no keyboard shortcuts on a phone, you use the bubble)**
+**How to use (on a phone you use the Wispr Voice Keyboard)**
 
 | Action | Gesture |
 | --- | --- |
@@ -125,7 +125,6 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 | Type it into the box | Tap ✓ |
 | Cancel | Tap ✕ |
 | Open the mini window (modes, AI chat, Understand screen) | Hold the orb |
-| Understand screen from any app | Android Accessibility button / shortcut |
 
 Updates: the app shows an update card and installs the new version over the old one; your key and settings stay.
 
@@ -183,10 +182,8 @@ Allow Microphone, Accessibility (to paste into other apps) in System Settings �
 ## Features
 
 
-- **Bubble over every keyboard.** Tap the orange orb, talk, tap ✓. Text is typed where your cursor is (✕ cancels).
 - **Never deletes your notes.** Wispr only *adds* text. It never replaces what's already in Notes, Keep, Docs or Word.
-- **Hold the bubble: mini window.** Write / Polish / Translate, target language, Hindi ⇄ Hinglish, AI models, **AI chat**, **Understand screen**.
-- **Wispr Voice Keyboard (v5).** A built-in voice keyboard that needs no Accessibility, so payment and banking apps (PhonePe, Paytm, BHIM, CRED) keep working. The floating bubble hides itself in those apps.
+- **Wispr Voice Keyboard (v5).** A built-in voice keyboard that needs no Accessibility, so payment and banking apps (PhonePe, Paytm, BHIM, CRED) keep working.
 - **AI chat anywhere.** Type or speak; tap **Insert** to drop the answer into the box you were in.
 - **Hinglish by default.** Hindi toggle OFF = always Roman Hinglish ("kal meeting hai"). ON = Devanagari.
 - **Your own free Groq key.** Stored with Android Keystore (AES-256-GCM). No Wispr server, no account, no tracking.
@@ -242,12 +239,10 @@ Every installed Wispr checks this repo's latest GitHub Release (app open: every 
 
 | File | What it does |
 | --- | --- |
-| `BubbleService.kt` | Accessibility service: bubble, gestures, recording, Accessibility button |
-| `BubbleView.kt` | Orange orb + ✕ / waveform / ✓ pill (Canvas) |
 | `Inserter.kt` | Safe typing into other apps (paste only, never overwrites) |
 | `Panel.kt` + `assets/web/panel.html` | Floating mini window |
 | `Assistant.kt` | AI chat, Understand screen, voice-to-chat |
-| `WisprImeService.kt`, `PaymentShield.kt` | Voice keyboard (no Accessibility) and payment-app protection |
+| `WisprImeService.kt` | Voice keyboard (orb, waveform, no Accessibility) |
 | `Engine.kt` | Dictation pipeline: record → Whisper → Hinglish / Polish / Translate, auto-retry |
 | `Groq.kt`, `Models.kt`, `Prompts.kt` | Groq API client, model catalog, prompts |
 | `Store.kt`, `Crypto.kt` | Encrypted settings + history |

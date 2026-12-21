@@ -157,9 +157,9 @@ main{display:flex;flex-direction:column;min-height:0}
 }
 /* orb + recording pill (same look as the keyboard bubble) */
 .stage{position:relative;width:260px;height:96px;display:grid;place-items:center}
-.orb{position:relative;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;
+.orb{position:relative;width:116px;height:116px;border-radius:50%;display:grid;place-items:center;
   transition:opacity .28s var(--ease-out),transform .28s var(--ease-out)}
-.orb canvas{width:96px;height:96px;display:block;pointer-events:none}
+.orb canvas{width:116px;height:116px;display:block;pointer-events:none}
 .stage[data-state="idle"] .orb:active,.stage[data-state="err"] .orb:active{transform:scale(.97)}
 .rpill{position:absolute;inset:18px 0;border-radius:999px;background:#140a04;border:1px solid rgba(255,138,31,.45);
   display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:6px;padding:0 6px;
@@ -304,7 +304,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
           </div>
           <p class="status" id="keyStatus" role="status"></p>
         </div></li>
-        <li><div><h2>Allow permissions and talk</h2><p>Allow the mic and the Wispr bubble once. Then open any keyboard in any app, tap the bubble, speak, and your words get typed right there.</p></div></li>
+        <li><div><h2>Allow permissions and talk</h2><p>Allow the mic and turn on Wispr Voice Keyboard once. Then switch to Wispr Voice Keyboard in any app, tap the orb, speak, and your words get typed right there.</p></div></li>
       </ol>
       <p class="privacy">Your key is locked with Android Keystore encryption on this phone and never shown again. Audio goes straight from your phone to Groq over HTTPS. No Wispr server, no account, no tracking.</p>
     </section>
@@ -325,9 +325,8 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
       </section>
       <section class="perms hidden" id="perms" aria-label="Finish setup">
         <h2>Finish setup</h2>
-        <p>Allow these once. Wispr then works over every keyboard, in every app.</p>
+        <p>Allow these once. Wispr Voice Keyboard then works in every app.</p>
         <ul class="plist" id="permList"></ul>
-        <div class="tip hidden" id="restrictedTip">Android says <b>"Restricted setting"</b>? Tap <button class="link" data-perm="appinfo">Open App info</button>, then <b>&#8942;</b> (top right) &rarr; <b>Allow restricted settings</b>. Then come back and turn on the Wispr bubble.</div>
       </section>
       <div class="editor">
         <label for="out" class="sr">Your text</label>
@@ -391,11 +390,9 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
     </div>
 
     <div class="group">
-      <span class="eyebrow">Look &amp; bubble</span>
+      <span class="eyebrow">Appearance</span>
       <div class="row"><label for="darkSw">Dark mode</label><input type="checkbox" class="switch" id="darkSw"></div>
-      <div class="row"><label for="bubbleSw">Bubble over keyboard<small>Shows up with any keyboard. Tap the orb and talk, then ✓ types it into the box you tapped (✕ cancels). It only adds text, never deletes.</small></label><input type="checkbox" class="switch" id="bubbleSw"></div>
-      <div class="row"><label for="holdSel">Hold the bubble<small>Mini window: modes, Hindi toggle, Edit text, AI models, AI chat</small></label>
-        <select class="sel" id="holdSel"><option value="panel">Mini window</option><option value="talk">Push-to-talk</option></select></div>
+      <!-- DESKTOP_SETTINGS -->
     </div>
 
     <div class="group">
@@ -524,10 +521,9 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   /* ---------- permissions ---------- */
   const PERMS = [
     ["mic","Microphone","So Wispr can hear you"],
-    ["ime","Wispr Voice Keyboard (Recommended)","Dictate in any app directly from the keyboard — no Accessibility needed"],
-    ["a11y","Floating bubble (optional)","Pops up over any keyboard; auto-hides on payment and banking apps"],
+    ["ime","Wispr Voice Keyboard","Dictate directly into any app from the keyboard"],
     ["notif","Notifications","Tells you if something fails, with a Retry button"],
-    ["battery","Run in background","Keeps the bubble ready, so the phone doesn't kill it"]
+    ["battery","Run in background","Keeps Wispr ready so the phone doesn't stop it"]
   ];
   function renderPerms(){
     let p = {};
@@ -535,7 +531,6 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
     const html = PERMS.map(([k,t,d]) => `<li><div><b>${t}</b><small>${d}</small></div>${p[k] ? '<span class="ok-tag">On</span>' : `<button class="btn sm" data-perm="${k}">Allow</button>`}</li>`).join("");
     $("permList").innerHTML = html; $("permList2").innerHTML = html;
     $("perms").classList.toggle("hidden", PERMS.every(([k]) => p[k]));
-    $("restrictedTip").classList.toggle("hidden", !!p.a11y);
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-perm]"); if (b) N.requestPerm(b.dataset.perm); });
 
@@ -555,19 +550,56 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   }
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const SILK = [
+    { f: 2.4, s: 2.6, p: 0.0, sc: 1.00, c: "rgba(232,93,4,0.52)", lw: 2.0 },
+    { f: 3.2, s: -3.1, p: 1.1, sc: 0.86, c: "rgba(255,138,31,0.68)", lw: 2.0 },
+    { f: 4.1, s: 3.8, p: 2.3, sc: 0.72, c: "rgba(255,194,122,0.78)", lw: 1.8 },
+    { f: 2.9, s: -2.2, p: 3.7, sc: 0.94, c: "rgba(255,118,20,0.58)", lw: 1.8 },
+    { f: 5.0, s: 4.4, p: 4.9, sc: 0.58, c: "rgba(255,240,212,0.90)", lw: 2.2 }
+  ];
+  function silkY(u, t, f, s, p, amp){
+    const env = Math.pow(Math.sin(Math.PI * u), 1.35);
+    const w1 = Math.sin(u * Math.PI * f + t * s + p);
+    const w2 = 0.45 * Math.sin(u * Math.PI * (f * 1.8) - t * (s * 0.72) + p * 1.4);
+    const w3 = 0.22 * Math.cos(u * Math.PI * (f * 2.7) + t * (s * 1.25));
+    return env * amp * (w1 + w2 + w3) * 0.65;
+  }
   function drawWave(){
-    const w = wave.width, h = wave.height, n = 28, gap = w / n, t = performance.now() / 1000;
-    wctx.clearRect(0,0,w,h);
-    const g = wctx.createLinearGradient(0,0,0,h); g.addColorStop(0,"#ffc07a"); g.addColorStop(.5,"#ff8a1f"); g.addColorStop(1,"#e85d04");
-    wctx.fillStyle = g;
-    const lv = levels.slice(-n);
-    for (let i = 0; i < n; i++){
-      const c = 1 - Math.abs(i - (n-1)/2) / ((n-1)/2);          // centre-weighted like Flow
-      const idle = .10 + .06 * Math.sin(t*4 + i*.7);
-      const v = Math.max(idle, (lv[i] || 0)) * (.35 + .65 * c);
-      const bh = Math.max(6, v * h), bw = Math.max(4, gap * .42), x = i*gap + (gap-bw)/2, y = (h-bh)/2;
-      wctx.beginPath(); wctx.roundRect ? wctx.roundRect(x, y, bw, bh, bw/2) : wctx.rect(x, y, bw, bh); wctx.fill();
+    const w = wave.width, h = wave.height, cy = h / 2, t = performance.now() / 1000, steps = 60;
+    const recent = levels.slice(-6).reduce((a,b) => a + b, 0) / 6;
+    const energy = Math.max(0.18, Math.min(1, recent));
+    const maxAmp = (h * 0.44) * (0.28 + 0.72 * energy);
+    wctx.clearRect(0, 0, w, h);
+    wctx.strokeStyle = "rgba(255,168,72,0.24)";
+    wctx.lineWidth = 1.2;
+    wctx.beginPath();
+    for (let i = 1; i < steps; i += 2){
+      const u = i / steps, x = u * w;
+      const yA = cy + silkY(u, t, SILK[0].f, SILK[0].s, SILK[0].p, maxAmp);
+      const yB = cy - silkY(u, t, SILK[1].f, SILK[1].s, SILK[1].p, maxAmp * 0.9);
+      wctx.moveTo(x, yA); wctx.lineTo(x, yB);
     }
+    wctx.stroke();
+    for (const rb of SILK){
+      const amp = maxAmp * rb.sc;
+      wctx.strokeStyle = rb.c; wctx.lineWidth = rb.lw;
+      wctx.beginPath();
+      for (let i = 0; i <= steps; i++){ const u = i / steps, x = u * w, y = cy + silkY(u, t, rb.f, rb.s, rb.p, amp); i ? wctx.lineTo(x, y) : wctx.moveTo(x, y); }
+      wctx.stroke();
+      wctx.globalAlpha = 0.62;
+      wctx.beginPath();
+      for (let i = 0; i <= steps; i++){ const u = i / steps, x = u * w, y = cy - silkY(u, t, rb.f, rb.s, rb.p, amp * 0.85); i ? wctx.lineTo(x, y) : wctx.moveTo(x, y); }
+      wctx.stroke();
+      wctx.globalAlpha = 1;
+    }
+    const core = wctx.createLinearGradient(0, cy, w, cy);
+    core.addColorStop(0, "rgba(255,138,31,0)");
+    core.addColorStop(0.22, "rgba(255,165,65,0.68)");
+    core.addColorStop(0.5, "rgba(255,244,223,0.92)");
+    core.addColorStop(0.78, "rgba(255,165,65,0.68)");
+    core.addColorStop(1, "rgba(255,138,31,0)");
+    wctx.strokeStyle = core; wctx.lineWidth = 2.0;
+    wctx.beginPath(); wctx.moveTo(0, cy); wctx.lineTo(w, cy); wctx.stroke();
   }
   /* orb: glowing orange sphere with a particle ribbon (same as the keyboard bubble) */
   const orbC = $("orbC"), octx = orbC.getContext("2d");
@@ -727,9 +759,9 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
     S = JSON.parse(N.getSettings());
     $("keyEdit").value = ""; $("keyEdit").placeholder = S.keyHint || "gsk_…"; $("keyEditStatus").textContent = "";
     fillModels();
-    $("holdSel").value = S.hold || "panel"; $("fixWrite").checked = S.fixWrite !== false;
+    $("fixWrite").checked = S.fixWrite !== false;
     $("autoCopy").checked = S.autoCopy; $("keepHist").checked = S.keepHist; $("sounds").checked = S.sounds; $("spell").value = S.spell;
-    $("bubbleSw").checked = S.bubble; $("darkSw").checked = !!S.dark; $("ver").textContent = S.version;
+    $("darkSw").checked = !!S.dark; $("ver").textContent = S.version;
     $("hindiSw").checked = S.lang === "hi" || (!!S.deva && S.lang !== "hinglish"); writesIn();
     renderPerms();
     dlg.showModal();
@@ -769,12 +801,10 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
     if (note && msg) note.textContent = msg;
     else if (note) note.textContent = "Updated from Groq ✓";
   };
-  $("holdSel").onchange = e => set("hold", e.target.value);
   $("fixWrite").onchange = e => set("fixWrite", e.target.checked);
   $("autoCopy").onchange = e => set("autoCopy", e.target.checked);
   $("keepHist").onchange = e => { set("keepHist", e.target.checked); renderH(); };
   $("sounds").onchange = e => set("sounds", e.target.checked);
-  $("bubbleSw").onchange = e => set("bubble", e.target.checked);
   $("hindiSw").onchange = e => {
     const on = e.target.checked; set("deva", on);
     if (on && S.lang === "hinglish") set("lang", "hi");

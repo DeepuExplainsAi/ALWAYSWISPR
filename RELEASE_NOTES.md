@@ -1,3 +1,13 @@
+## Wispr v5.1.0 (Android, Windows, macOS, Linux)
+
+### Changed — Android is keyboard-only
+- **Wispr Voice Keyboard** is the one way to dictate on Android: glowing orange particle orb mic, luminous silk-ribbon waveform driven by an adaptive noise-floor, compact recording pill. No Accessibility needed, so payment and banking apps are never affected.
+- Removed the floating bubble, its Accessibility service, the mini window and PaymentShield (nothing left to block payments).
+- Keyboard permission row and update handling simplified accordingly.
+
+### Improved — Cleanup prompts (Android + Desktop)
+- Automatic numbered/bullet lists when you count or enumerate points ("one, two, three", "pehla, doosra", "number ek"), automatic paragraph breaks on topic change, spoken greetings/closings placed correctly, dictated "new line" / punctuation words converted.
+
 ## Wispr v5.0.2 (Android, Windows, macOS, Linux)
 
 ### Fixed
@@ -6,7 +16,7 @@
 - ProGuard keeps `WisprImeService` so the voice keyboard survives release minification.
 - Settings model list loads correctly on Android and Desktop.
 
-## Wispr v5.0.1 (previous) (Android, Windows, macOS, Linux)
+## Wispr v5.0.1 (previous) (previous) (Android, Windows, macOS, Linux)
 
 ### Fixed — Allow buttons (Android)
 - **Wispr Voice Keyboard**: "Allow" now opens Keyboard settings to switch it on, then, on the next tap, opens the keyboard picker so you can actually select it. It shows "On" only when the keyboard is enabled and selected.

@@ -10,7 +10,6 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.view.inputmethod.InputMethodManager
-import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -189,7 +188,7 @@ class MainActivity : Activity() {
         js("window.WisprOnResume&&WisprOnResume()")
         if (fromBubble && Perms.mic(this)) {
             fromBubble = false
-            Toast.makeText(this, "Mic allowed. Go back and tap the Wispr bubble.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Mic allowed. You can now use Wispr Voice Keyboard.", Toast.LENGTH_LONG).show()
             moveTaskToBack(true)
         }
     }
@@ -237,15 +236,6 @@ class MainActivity : Activity() {
                 else -> {
                     Toast.makeText(this, "Choose \"Wispr Voice Keyboard\" in the list", Toast.LENGTH_LONG).show()
                     (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
-                }
-            }
-            "a11y" -> {
-                Toast.makeText(this, "Turn ON \"Wispr bubble\". If it is grey: App info → ⋮ → Allow restricted settings", Toast.LENGTH_LONG).show()
-                val me = ComponentName(this, BubbleService::class.java).flattenToString()
-                val detail = Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
-                    .putExtra("android.provider.extra.ACCESSIBILITY_SERVICE_COMPONENT_NAME", me)
-                if (Build.VERSION.SDK_INT < 34 || !safeStart(detail)) {
-                    if (!safeStart(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) openAppInfo()
                 }
             }
             "battery" -> {
@@ -297,7 +287,6 @@ class MainActivity : Activity() {
             val value = try { JSONTokener(v).nextValue() } catch (e: Exception) { return false }
             val ok = store.putFromUi(k, value)
             if (ok && k == "dark") runOnUiThread { applyBars() }
-            if (ok && k == "bubble") BubbleService.instance?.refresh()
             return ok
         }
 
