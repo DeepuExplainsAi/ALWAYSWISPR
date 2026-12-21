@@ -6,7 +6,9 @@
  */
 package com.deepugupta.wispr
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -24,14 +26,22 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.InputMethodManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
+import org.json.JSONTokener
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
@@ -40,8 +50,9 @@ import kotlin.math.sin
 
 /**
  * Wispr Voice Keyboard (IME) for Android — zero Accessibility required.
- * Features a glowing orange particle orb mic button and a compact luminous orange
- * silk-ribbon mesh waveform driven by an adaptive dB noise-floor normalizer.
+ *  - Tap the glowing orange Orb: compact luminous orange silk-ribbon mesh waveform -> transcribes, cleans & types directly.
+ *  - Hold the Orb (or tap "✦ Menu"): opens the full Mini Window (Modes, Hindi/Hinglish, Edit text, AI models, AI chat)
+ *    right inside the keyboard with direct text insertion via InputConnection.
  */
 class WisprImeService : InputMethodService() {
     private val h = Handler(Looper.getMainLooper())
@@ -49,12 +60,16 @@ class WisprImeService : InputMethodService() {
     private lateinit var recorder: Recorder
     private var recording = false
     private var busy = false
+    private var panelOpen = false
     private var statusView: TextView? = null
     private var modeBtn: Button? = null
+    private var keyboardBox: LinearLayout? = null
     private var idleRow: LinearLayout? = null
     private var recPill: LinearLayout? = null
     private var orbView: OrbMicView? = null
     private var waveView: SilkWaveView? = null
+    private var panelBox: FrameLayout? = null
+    private var panelWeb: WebView? = null
 
     private val levelRun = object : Runnable {
         override fun run() {
@@ -76,24 +91,39 @@ class WisprImeService : InputMethodService() {
         val surface = if (dark) Color.parseColor("#241912") else Color.parseColor("#EFE7DC")
         val ink = if (dark) Color.parseColor("#F7EFE6") else Color.parseColor("#1C1611")
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        val outer = FrameLayout(this).apply {
             setBackgroundColor(bg)
-            setPadding(dp(14), dp(10), dp(14), dp(14))
         }
 
-        // Top bar: status + mode switch
+        // 1. Main Voice Keyboard UI
+        keyboardBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(10), dp(14), dp(14))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        // Top bar: status | Mini Window button | Mode pill
         val topRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         statusView = TextView(this).apply {
-            text = "Wispr Voice Keyboard"
+            text = "Tap orb to speak · Hold for menu"
             setTextColor(ink)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        modeBtn = pillButton(modeLabel(), surface, ink, 12.5f) {
+        val menuBtn = pillButton("✦ Menu", surface, ink, 12f) {
+            if (!recording && !busy) openMiniPanel("home")
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)).apply {
+                marginEnd = dp(6)
+            }
+        }
+        modeBtn = pillButton(modeLabel(), surface, ink, 12f) {
             val next = when (store.str("mode")) {
                 "polish" -> "write"
                 "write" -> "translate"
@@ -105,10 +135,11 @@ class WisprImeService : InputMethodService() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34))
         }
         topRow.addView(statusView)
+        topRow.addView(menuBtn)
         topRow.addView(modeBtn)
-        root.addView(topRow)
+        keyboardBox?.addView(topRow)
 
-        // Center container switching between larger Glowing Orange Orb (idle/work) and compact Silk-Ribbon Pill (recording)
+        // Center stage: Larger 76dp Glowing Orange Orb (idle/work) <-> Compact 44dp Orange Silk-Ribbon Pill (recording)
         val stage = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -116,7 +147,6 @@ class WisprImeService : InputMethodService() {
             ).apply { topMargin = dp(8) }
         }
 
-        // Idle / Working row: spacer | Larger 76dp Glowing Orange Orb | Backspace
         idleRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -125,17 +155,25 @@ class WisprImeService : InputMethodService() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         }
-        val leftSpacer = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(54), dp(54))
+        val editQuickBtn = pillButton("✎ Edit", surface, ink, 12.5f) {
+            if (!recording && !busy) openMiniPanel("edit")
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(dp(64), dp(44))
         }
         val orbWrap = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, FrameLayout.LayoutParams.MATCH_PARENT, 1f)
         }
         orbView = OrbMicView(this).apply {
-            contentDescription = "Tap to speak"
+            contentDescription = "Tap to speak, hold for mini window"
             layoutParams = FrameLayout.LayoutParams(dp(76), dp(76), Gravity.CENTER)
             setOnClickListener {
                 if (!busy && !recording) startRecording()
+            }
+            setOnLongClickListener {
+                if (!busy && !recording) {
+                    openMiniPanel("home")
+                    true
+                } else false
             }
         }
         orbWrap.addView(orbView)
@@ -143,14 +181,14 @@ class WisprImeService : InputMethodService() {
         val bkspBtn = pillButton("⌫", surface, ink, 16f) {
             currentInputConnection?.deleteSurroundingText(1, 0)
         }.apply {
-            layoutParams = LinearLayout.LayoutParams(dp(54), dp(48))
+            layoutParams = LinearLayout.LayoutParams(dp(64), dp(44))
         }
-        idleRow?.addView(leftSpacer)
+        idleRow?.addView(editQuickBtn)
         idleRow?.addView(orbWrap)
         idleRow?.addView(bkspBtn)
         stage.addView(idleRow)
 
-        // Recording pill: compact height (52dp), same sleek waveform height (44dp)
+        // Recording pill: compact height (52dp), same sleek silk-ribbon waveform height (44dp)
         recPill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -187,7 +225,7 @@ class WisprImeService : InputMethodService() {
         recPill?.addView(waveView)
         recPill?.addView(doneBtn)
         stage.addView(recPill)
-        root.addView(stage)
+        keyboardBox?.addView(stage)
 
         // Bottom row: Switch Keyboard | Space | Enter
         val botRow = LinearLayout(this).apply {
@@ -199,10 +237,7 @@ class WisprImeService : InputMethodService() {
             ).apply { topMargin = dp(8) }
         }
         val switchBtn = pillButton("🌐 Keyboard", surface, ink, 13.5f) {
-            val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-            if (!switchToPreviousInputMethod()) {
-                imm.showInputMethodPicker()
-            }
+            switchKeyboard()
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(6) }
         }
@@ -220,11 +255,247 @@ class WisprImeService : InputMethodService() {
         botRow.addView(switchBtn)
         botRow.addView(spaceBtn)
         botRow.addView(enterBtn)
-        root.addView(botRow)
+        keyboardBox?.addView(botRow)
 
-        return root
+        // 2. Embedded Mini Window container (Modes, Hindi/Hinglish, Edit text, AI models, AI chat — zero Accessibility!)
+        panelBox = FrameLayout(this).apply {
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                dp(360)
+            )
+        }
+
+        outer.addView(keyboardBox)
+        outer.addView(panelBox)
+        return outer
     }
 
+    private fun switchKeyboard() {
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        if (!switchToPreviousInputMethod()) {
+            imm.showInputMethodPicker()
+        }
+    }
+
+    // ---------- Embedded Mini Window (Panel) ----------
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun ensurePanelWeb(): WebView {
+        panelWeb?.let { return it }
+        val loader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+        val wv = WebView(this).apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            with(settings) {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                allowFileAccess = false
+                allowContentAccess = false
+                javaScriptCanOpenWindowsAutomatically = false
+                setSupportMultipleWindows(false)
+                setGeolocationEnabled(false)
+                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            }
+            webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                    loader.shouldInterceptRequest(request.url)
+
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val u = request.url
+                    if (u.host == HOST) return false
+                    if (u.scheme == "https") {
+                        runCatching {
+                            startActivity(Intent(Intent.ACTION_VIEW, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    }
+                    return true
+                }
+            }
+            addJavascriptInterface(PanelBridge(), "WisprPanel")
+            loadUrl("https://$HOST/assets/web/panel.html")
+        }
+        panelBox?.removeAllViews()
+        panelBox?.addView(wv)
+        panelWeb = wv
+        return wv
+    }
+
+    private fun openMiniPanel(tab: String) {
+        panelOpen = true
+        ensurePanelWeb()
+        keyboardBox?.visibility = View.GONE
+        panelBox?.visibility = View.VISIBLE
+        h.postDelayed({
+            panelJs("window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})")
+        }, 120)
+    }
+
+    private fun closeMiniPanel() {
+        panelOpen = false
+        panelBox?.visibility = View.GONE
+        keyboardBox?.visibility = View.VISIBLE
+        modeBtn?.text = modeLabel()
+    }
+
+    private fun panelJs(code: String) {
+        h.post { panelWeb?.evaluateJavascript(code, null) }
+    }
+
+    private fun panelCb(id: String, ok: Boolean, data: String) =
+        panelJs("window.WisprCb&&WisprCb(${JSONObject.quote(id)},$ok,${JSONObject.quote(data)})")
+
+    private fun panelStatus(id: String, msg: String) =
+        panelJs("window.WisprStatus&&WisprStatus(${JSONObject.quote(id)},${JSONObject.quote(msg)})")
+
+    private fun commitDirect(text: String) {
+        if (text.isBlank()) return
+        val ic = currentInputConnection
+        if (ic != null) {
+            val before = ic.getTextBeforeCursor(1, 0)
+            val pad = if (!before.isNullOrEmpty() && !before.last().isWhitespace()) " " else ""
+            ic.commitText(pad + text, 1)
+            if (store.bool("autoCopy")) Clip.copy(applicationContext, text)
+            statusView?.text = "Typed ✓"
+        } else {
+            Clip.copy(applicationContext, text)
+            statusView?.text = "Copied to clipboard"
+        }
+    }
+
+    inner class PanelBridge {
+        @JavascriptInterface fun getSettings(): String = store.publicJson()
+
+        @JavascriptInterface fun setSetting(k: String, v: String): Boolean {
+            val value = try { JSONTokener(v).nextValue() } catch (e: Exception) { return false }
+            val ok = store.putFromUi(k, value)
+            if (ok) h.post { modeBtn?.text = modeLabel() }
+            return ok
+        }
+
+        @JavascriptInterface fun models(): String = Models.json(Models.liveIds)
+
+        @JavascriptInterface fun refreshModels() {
+            Engine.io {
+                try {
+                    val key = store.apiKey
+                    if (key.isBlank()) return@io
+                    val baseUrl = store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
+                    val ids = Groq.listModels(key, baseUrl)
+                    Models.setLive(ids)
+                    panelJs("window.WisprPanelTab&&WisprPanelTab('home')")
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface fun hasTarget(): Boolean = currentInputConnection != null
+
+        @JavascriptInterface fun close() { h.post { closeMiniPanel() } }
+
+        @JavascriptInterface fun dictate() {
+            h.post {
+                closeMiniPanel()
+                h.postDelayed({ startRecording() }, 120)
+            }
+        }
+
+        @JavascriptInterface fun insert(text: String) {
+            h.post {
+                closeMiniPanel()
+                commitDirect(text)
+            }
+        }
+
+        @JavascriptInterface fun copy(text: String): Boolean = Clip.copy(applicationContext, text)
+
+        @JavascriptInterface fun chatHistory(): String = Assistant.historyJson()
+
+        @JavascriptInterface fun chat(text: String, id: String) {
+            Assistant.chat(
+                applicationContext,
+                text,
+                onStatus = { m -> panelStatus(id, m) },
+                done = { ok, out -> panelCb(id, ok, out) }
+            )
+        }
+
+        @JavascriptInterface fun editText(selected: String, cmd: String, id: String) {
+            val chosen = selected.ifBlank {
+                currentInputConnection?.getSelectedText(0)?.toString().orEmpty()
+            }
+            Engine.editText(
+                applicationContext,
+                chosen,
+                cmd,
+                onStatus = { m -> panelStatus(id, m) },
+                onDone = { ok, out -> panelCb(id, ok, out) }
+            )
+        }
+
+        @JavascriptInterface fun voiceStart(): Boolean {
+            if (!Perms.mic(applicationContext)) return false
+            if (recorder.isRecording) return true
+            val ok = recorder.start()
+            if (ok) Beep.play(applicationContext, true)
+            return ok
+        }
+
+        @JavascriptInterface fun voiceLevel(): Float = recorder.level()
+
+        @JavascriptInterface fun voiceStop(id: String) {
+            val f = recorder.stop()
+            Beep.play(applicationContext, false)
+            if (f == null) {
+                panelCb(id, false, "Too short. Speak a little longer.")
+                return
+            }
+            Assistant.transcribe(
+                applicationContext,
+                f,
+                onStatus = { m -> panelStatus(id, m) },
+                done = { ok, out -> panelCb(id, ok, out) }
+            )
+        }
+
+        @JavascriptInterface fun voiceCancel() { recorder.cancel() }
+
+        @JavascriptInterface fun sizePreset(preset: String) {
+            h.post {
+                val targetDp = when (preset) {
+                    "compact", "s" -> 280
+                    "tall", "l" -> 460
+                    else -> 360
+                }
+                panelBox?.layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    dp(targetDp)
+                )
+                panelBox?.requestLayout()
+            }
+        }
+
+        @JavascriptInterface fun keyboard() {
+            h.post {
+                closeMiniPanel()
+                switchKeyboard()
+            }
+        }
+
+        @JavascriptInterface fun openApp() {
+            h.post {
+                closeMiniPanel()
+                runCatching {
+                    startActivity(Intent(applicationContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+        }
+    }
+
+    // ---------- Dictation ----------
     private fun modeLabel(): String {
         val m = store.str("mode").replaceFirstChar { it.uppercase() }
         val l = if (store.str("lang") == "hinglish") "Hinglish" else store.str("lang").uppercase()
@@ -288,17 +559,7 @@ class WisprImeService : InputMethodService() {
                     busy = false
                     orbView?.setWorking(false)
                     if (ok && text.isNotBlank()) {
-                        val ic = currentInputConnection
-                        if (ic != null) {
-                            val before = ic.getTextBeforeCursor(1, 0)
-                            val pad = if (!before.isNullOrEmpty() && !before.last().isWhitespace()) " " else ""
-                            ic.commitText(pad + text, 1)
-                            if (store.bool("autoCopy")) Clip.copy(applicationContext, text)
-                            resetUi("Typed ✓")
-                        } else {
-                            Clip.copy(applicationContext, text)
-                            resetUi("Copied to clipboard")
-                        }
+                        commitDirect(text)
                     } else {
                         resetUi(text.ifBlank { "Didn't catch that. Try again." })
                     }
@@ -324,7 +585,7 @@ class WisprImeService : InputMethodService() {
                 setColor(bgColor)
                 cornerRadius = dp(14).toFloat()
             }
-            setPadding(dp(12), dp(4), dp(12), dp(4))
+            setPadding(dp(10), dp(4), dp(10), dp(4))
             setOnClickListener { onClick() }
         }
 
@@ -344,11 +605,22 @@ class WisprImeService : InputMethodService() {
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
 
+    override fun onFinishInputView(finishingInput: Boolean) {
+        if (panelOpen) closeMiniPanel()
+        super.onFinishInputView(finishingInput)
+    }
+
     override fun onDestroy() {
         h.removeCallbacks(levelRun)
         waveView?.stopAnim()
+        panelWeb?.destroy()
+        panelWeb = null
         if (recording) recorder.cancel()
         super.onDestroy()
+    }
+
+    companion object {
+        private const val HOST = "appassets.androidplatform.net"
     }
 
     /** Larger glowing orange particle orb mic button for the keyboard. */
@@ -439,10 +711,7 @@ class WisprImeService : InputMethodService() {
         }
     }
 
-    /**
-     * Compact luminous orange silk-ribbon mesh waveform with adaptive dB noise-floor normalizer.
-     * Renders overlapping translucent sinusoidal ribbons, harmonic mesh filaments, and a glowing core.
-     */
+    /** Compact luminous orange silk-ribbon mesh waveform with adaptive dB noise-floor normalizer. */
     private class SilkWaveView(ctx: Context) : View(ctx) {
         private val pRibbon = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
         private val pMesh = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -464,9 +733,7 @@ class WisprImeService : InputMethodService() {
             postInvalidateOnAnimation()
         }
 
-        fun stopAnim() {
-            running = false
-        }
+        fun stopAnim() { running = false }
 
         fun pushLevel(rawRms: Float) {
             val rms = max(rawRms.toDouble(), 0.00001)
@@ -508,7 +775,6 @@ class WisprImeService : InputMethodService() {
             val maxAmp = (h * 0.42f) * (0.28f + 0.72f * energy)
             val steps = 54
 
-            // 5 overlapping luminous orange silk ribbons + vertical mesh strands
             val freqs = floatArrayOf(2.4f, 3.2f, 4.1f, 2.9f, 5.0f)
             val speeds = floatArrayOf(2.6f, -3.1f, 3.8f, -2.2f, 4.4f)
             val phases = floatArrayOf(0f, 1.1f, 2.3f, 3.7f, 4.9f)
@@ -521,7 +787,6 @@ class WisprImeService : InputMethodService() {
                 Color.argb(215, 255, 240, 212)
             )
 
-            // Fine vertical harmonic silk mesh between primary upper & lower envelopes
             pMesh.color = Color.argb(58, 255, 168, 72)
             pMesh.strokeWidth = max(1f, resources.displayMetrics.density * 0.7f)
             for (i in 1 until steps step 2) {
@@ -532,7 +797,6 @@ class WisprImeService : InputMethodService() {
                 canvas.drawLine(x, yA, x, yB, pMesh)
             }
 
-            // Layered glowing silk ribbons
             for (r in freqs.indices) {
                 pathTop.reset()
                 pathBot.reset()
@@ -556,7 +820,6 @@ class WisprImeService : InputMethodService() {
                 canvas.drawPath(pathBot, pRibbon)
             }
 
-            // Hot glowing center axis
             pCore.shader = LinearGradient(
                 0f, cy, w, cy,
                 intArrayOf(Color.TRANSPARENT, Color.argb(175, 255, 165, 65), Color.argb(235, 255, 244, 223), Color.argb(175, 255, 165, 65), Color.TRANSPARENT),

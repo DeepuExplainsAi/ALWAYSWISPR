@@ -1,4 +1,10 @@
-## Wispr v5.1.0 (Android, Windows, macOS, Linux)
+## Wispr v5.1.1 (Android, Windows, macOS, Linux)
+
+### Added — Mini Window inside the Wispr Voice Keyboard (Android)
+- Hold the orb (or tap "✦ Menu") to open the Mini Window right in the keyboard: modes, Hindi/Hinglish, Edit text, AI models and AI chat, with text inserted straight into the box you are typing in.
+- Tap the orb once to dictate as before.
+
+## Wispr v5.1.0 (previous) (Android, Windows, macOS, Linux)
 
 ### Changed — Android is keyboard-only
 - **Wispr Voice Keyboard** is the one way to dictate on Android: glowing orange particle orb mic, luminous silk-ribbon waveform driven by an adaptive noise-floor, compact recording pill. No Accessibility needed, so payment and banking apps are never affected.

@@ -55,7 +55,7 @@ function build() {
   fs.mkdirSync(OUT, { recursive: true });
   const read = (dir, f) => fs.readFileSync(path.join(dir, f), "utf8").replace(/\r\n/g, "\n");
   fs.writeFileSync(path.join(OUT, "index.html"), patchIndex(read(WEB, "index.html")));
-  fs.writeFileSync(path.join(OUT, "panel.html"), patchPanel(read(UI, "panel.html")));
+  fs.writeFileSync(path.join(OUT, "panel.html"), patchPanel(read(WEB, "panel.html")));
   fs.copyFileSync(path.join(UI, "bubble.html"), path.join(OUT, "bubble.html"));
 }
 
