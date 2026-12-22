@@ -1,4 +1,13 @@
-## Wispr v5.1.2 (Android, Windows, macOS, Linux)
+## Wispr v5.1.3 (Android, Windows, macOS, Linux)
+
+### Added — floating orb over your normal keyboard (Android, no Accessibility)
+- A glowing orb floats over every app and over Google keyboard. Your default keyboard stays as it is.
+- Tap to record, ✓ to finish, ✕ to cancel. Drag to move it. Long-press opens Wispr.
+- Needs only **Display over other apps** (Finish setup → "Floating orb"). No Accessibility.
+- Without Accessibility Android does not allow typing into other apps, so the text is **copied**: long-press the text box → Paste. (The Wispr Voice Keyboard still types directly.)
+- The orb comes back after a restart or an update.
+
+## Wispr v5.1.2 (previous) (Android, Windows, macOS, Linux)
 
 ### Fixed — Voice Keyboard orb and Mini Window (Android)
 - **Orb tap no longer fails silently**: if the microphone is not allowed, Wispr opens and asks for it right away; if the Groq key is missing, Wispr opens so you can add it. Other problems show a message above the orb and as a toast.

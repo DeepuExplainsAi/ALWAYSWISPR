@@ -59,6 +59,17 @@ object Notif {
             .build()
     }
 
+    fun orb(ctx: Context): Notification {
+        ensure(ctx)
+        return Notification.Builder(ctx, CH)
+            .setSmallIcon(R.drawable.ic_stat_mic)
+            .setContentTitle("Wispr orb is on")
+            .setContentText("Tap the orb to talk. Text is copied, then paste it.")
+            .setOngoing(true)
+            .setContentIntent(openApp(ctx))
+            .build()
+    }
+
     private fun post(ctx: Context, id: Int, n: Notification) {
         try { nm(ctx).notify(id, n) } catch (e: SecurityException) { /* notifications not allowed */ }
     }

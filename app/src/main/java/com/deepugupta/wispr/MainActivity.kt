@@ -156,6 +156,7 @@ class MainActivity : Activity() {
         visible = true
         Updater.listener = onUpdate
         applyBars()
+        OrbService.start(this)
         js("window.WisprOnResume&&WisprOnResume()")
         if (Updater.pendingInstall && Updater.canInstall(this)) startUpdate() else Updater.maybeCheck(this, background = false)
     }
@@ -237,6 +238,10 @@ class MainActivity : Activity() {
                     Toast.makeText(this, "Choose \"Wispr Voice Keyboard\" in the list", Toast.LENGTH_LONG).show()
                     (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
                 }
+            }
+            "overlay" -> {
+                Toast.makeText(this, "Turn ON \"Allow display over other apps\" for Wispr", Toast.LENGTH_LONG).show()
+                if (!safeStart(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))) openAppInfo()
             }
             "battery" -> {
                 val ok = safeStart(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))

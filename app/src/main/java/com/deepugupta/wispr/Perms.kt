@@ -40,10 +40,12 @@ object Perms {
 
     fun ime(ctx: Context): Boolean = imeEnabled(ctx)
 
+    fun overlay(ctx: Context): Boolean = Settings.canDrawOverlays(ctx)
+
     fun battery(ctx: Context): Boolean =
         ctx.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) ?: true
 
     fun json(ctx: Context): String = JSONObject()
-        .put("mic", mic(ctx)).put("notif", notif(ctx)).put("ime", ime(ctx)).put("battery", battery(ctx))
+        .put("mic", mic(ctx)).put("notif", notif(ctx)).put("ime", ime(ctx)).put("overlay", overlay(ctx)).put("battery", battery(ctx))
         .toString()
 }

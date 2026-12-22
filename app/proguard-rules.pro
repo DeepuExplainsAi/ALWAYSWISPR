@@ -9,6 +9,8 @@
 -keepclassmembers class com.deepugupta.wispr.WisprImeService$PanelBridge {
     @android.webkit.JavascriptInterface <methods>;
 }
+-keep class com.deepugupta.wispr.OrbService
+-keep class com.deepugupta.wispr.BootReceiver
 -keep class com.deepugupta.wispr.RetryReceiver
 -keep class com.deepugupta.wispr.UpdateReceiver
 -renamesourcefileattribute WisprByDeepuGupta
