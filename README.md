@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 ## Download
 
-**Latest: v5.1.3** (Android, Windows, macOS, Linux): Android now has a floating **orb over your normal keyboard** (Google keyboard etc.), no Accessibility needed. Tap, speak, then paste (text is copied). Wispr Voice Keyboard with Mini Window is still available. See [release notes](RELEASE_NOTES.md).
+**Latest: v5.1.4** (Android, Windows, macOS, Linux): Android now has a floating **orb that shows only while a keyboard is open** (Google keyboard etc.), no Accessibility needed. Tap, speak, then paste (text is copied). Wispr Voice Keyboard with Mini Window is still available. See [release notes](RELEASE_NOTES.md).
 
 All downloads are on one page: **[Latest release](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest)**. Pick the file for your device.
 

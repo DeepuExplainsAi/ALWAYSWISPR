@@ -17,6 +17,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Toast
 
@@ -53,6 +54,8 @@ class OrbService : Service() {
     private var drag = false
     private var long = false
     private var rightSide = true
+    private var shown = false
+    private var probe: View? = null
 
     override fun onBind(i: Intent?): IBinder? = null
 
@@ -73,7 +76,31 @@ class OrbService : Service() {
         side()
         lp.y = sp.getInt("y", resources.displayMetrics.heightPixels / 2)
         view = BubbleView(this).apply { setOnTouchListener(touch) }
-        runCatching { wm.addView(view, lp) }
+        addProbe()
+    }
+
+    /** An invisible 1px window that only listens for the keyboard: the orb is shown while a keyboard is open. */
+    private fun addProbe() {
+        if (Build.VERSION.SDK_INT < 30) { setShown(true); return } // cannot tell on old Android: keep it visible
+        val p = View(this)
+        p.setOnApplyWindowInsetsListener { v, ins ->
+            setShown(ins.isVisible(WindowInsets.Type.ime()))
+            v.onApplyWindowInsets(ins)
+        }
+        val pl = WindowManager.LayoutParams(1, WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSPARENT)
+        pl.gravity = Gravity.TOP or Gravity.START
+        if (runCatching { wm.addView(p, pl) }.isSuccess) probe = p else setShown(true)
+    }
+
+    private fun setShown(on: Boolean) {
+        val v = view ?: return
+        val want = on || st != St.IDLE
+        if (want == shown) return
+        if (want) { if (runCatching { wm.addView(v, lp) }.isSuccess) shown = true }
+        else { runCatching { wm.removeView(v) }; shown = false }
     }
 
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int = START_STICKY
@@ -221,7 +248,8 @@ class OrbService : Service() {
     override fun onDestroy() {
         h.removeCallbacksAndMessages(null)
         if (::recorder.isInitialized) recorder.cancel()
-        view?.let { runCatching { wm.removeView(it) } }
+        view?.let { if (shown) runCatching { wm.removeView(it) } }
+        probe?.let { runCatching { wm.removeView(it) } }
         super.onDestroy()
     }
 }

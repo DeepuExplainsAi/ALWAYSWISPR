@@ -1,4 +1,9 @@
-## Wispr v5.1.3 (Android, Windows, macOS, Linux)
+## Wispr v5.1.4 (Android, Windows, macOS, Linux)
+
+### Changed — orb only shows while a keyboard is open (Android)
+- The floating orb now appears only when a keyboard is on screen and hides when it closes. Android 11+ (older versions keep it always visible).
+
+## Wispr v5.1.3 (previous) (Android, Windows, macOS, Linux)
 
 ### Added — floating orb over your normal keyboard (Android, no Accessibility)
 - A glowing orb floats over every app and over Google keyboard. Your default keyboard stays as it is.
