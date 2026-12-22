@@ -1,4 +1,11 @@
-## Wispr v5.1.1 (Android, Windows, macOS, Linux)
+## Wispr v5.1.2 (Android, Windows, macOS, Linux)
+
+### Fixed — Voice Keyboard orb and Mini Window (Android)
+- **Orb tap no longer fails silently**: if the microphone is not allowed, Wispr opens and asks for it right away; if the Groq key is missing, Wispr opens so you can add it. Other problems show a message above the orb and as a toast.
+- **Mini Window**: fixed the calls between the panel and the keyboard that made Edit/Models/Size/Chat input throw errors (`refreshModels`, `keyboard`, `sizePreset`). If the WebView is missing you now get a clear message instead of nothing.
+- A layout error can no longer leave a blank keyboard; it shows the error text instead.
+
+## Wispr v5.1.1 (previous) (Android, Windows, macOS, Linux)
 
 ### Added — Mini Window inside the Wispr Voice Keyboard (Android)
 - Hold the orb (or tap "✦ Menu") to open the Mini Window right in the keyboard: modes, Hindi/Hinglish, Edit text, AI models and AI chat, with text inserted straight into the box you are typing in.

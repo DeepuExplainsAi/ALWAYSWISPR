@@ -36,6 +36,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -61,6 +62,7 @@ class WisprImeService : InputMethodService() {
     private var recording = false
     private var busy = false
     private var panelOpen = false
+    private var panelDp = 360
     private var statusView: TextView? = null
     private var modeBtn: Button? = null
     private var keyboardBox: LinearLayout? = null
@@ -85,7 +87,16 @@ class WisprImeService : InputMethodService() {
         recorder = Recorder(applicationContext)
     }
 
-    override fun onCreateInputView(): View {
+    override fun onCreateInputView(): View = try {
+        buildInputView()
+    } catch (e: Throwable) {
+        TextView(this).apply {
+            text = "Wispr keyboard error: ${e.javaClass.simpleName} ${e.message ?: ""}\nUpdate Wispr or tell the developer."
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+        }
+    }
+
+    private fun buildInputView(): View {
         val dark = store.bool("dark")
         val bg = if (dark) Color.parseColor("#120D09") else Color.parseColor("#FAF6F0")
         val surface = if (dark) Color.parseColor("#241912") else Color.parseColor("#EFE7DC")
@@ -326,8 +337,13 @@ class WisprImeService : InputMethodService() {
     }
 
     private fun openMiniPanel(tab: String) {
+        try {
+            ensurePanelWeb()
+        } catch (e: Throwable) {
+            say("Mini window couldn't open (WebView missing). Update Android System WebView.")
+            return
+        }
         panelOpen = true
-        ensurePanelWeb()
         keyboardBox?.visibility = View.GONE
         panelBox?.visibility = View.VISIBLE
         h.postDelayed({
@@ -379,16 +395,18 @@ class WisprImeService : InputMethodService() {
 
         @JavascriptInterface fun models(): String = Models.json(Models.liveIds)
 
-        @JavascriptInterface fun refreshModels() {
+        @JavascriptInterface fun refreshModels(id: String) {
             Engine.io {
                 try {
                     val key = store.apiKey
-                    if (key.isBlank()) return@io
+                    if (key.isBlank()) { panelCb(id, false, "Add your key in the Wispr app first."); return@io }
                     val baseUrl = store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
                     val ids = Groq.listModels(key, baseUrl)
                     Models.setLive(ids)
-                    panelJs("window.WisprPanelTab&&WisprPanelTab('home')")
-                } catch (_: Exception) {}
+                    panelCb(id, true, Models.json(ids))
+                } catch (e: Exception) {
+                    panelCb(id, false, e.message ?: "Couldn't load models")
+                }
             }
         }
 
@@ -463,22 +481,27 @@ class WisprImeService : InputMethodService() {
 
         @JavascriptInterface fun voiceCancel() { recorder.cancel() }
 
-        @JavascriptInterface fun sizePreset(preset: String) {
+        @JavascriptInterface fun sizePreset(preset: String): String {
+            val next = if (preset == "cycle") when (panelDp) { 360 -> 460; 460 -> 280; else -> 360 } else when (preset) {
+                "compact", "s" -> 280
+                "tall", "l" -> 460
+                else -> 360
+            }
+            panelDp = next
             h.post {
-                val targetDp = when (preset) {
-                    "compact", "s" -> 280
-                    "tall", "l" -> 460
-                    else -> 360
-                }
+                val targetDp = next
                 panelBox?.layoutParams = FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     dp(targetDp)
                 )
                 panelBox?.requestLayout()
             }
+            return when (next) { 280 -> "Compact"; 460 -> "Tall"; else -> "Medium" }
         }
 
-        @JavascriptInterface fun keyboard() {
+        /** Panel asks for a soft keyboard; the voice keyboard has no letter keys, so switch to the previous one. */
+        @JavascriptInterface fun keyboard(show: Boolean) {
+            if (!show) return
             h.post {
                 closeMiniPanel()
                 switchKeyboard()
@@ -495,6 +518,21 @@ class WisprImeService : InputMethodService() {
         }
     }
 
+    private fun say(msg: String) {
+        statusView?.text = msg
+        Toast.makeText(applicationContext, msg, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun openApp(ask: String? = null) {
+        runCatching {
+            startActivity(
+                Intent(applicationContext, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    .apply { if (ask != null) putExtra("ask", ask) }
+            )
+        }
+    }
+
     // ---------- Dictation ----------
     private fun modeLabel(): String {
         val m = store.str("mode").replaceFirstChar { it.uppercase() }
@@ -504,15 +542,17 @@ class WisprImeService : InputMethodService() {
 
     private fun startRecording() {
         if (!Perms.mic(this)) {
-            statusView?.text = "Allow Microphone permission in the Wispr app first."
+            say("Allow the Microphone: opening Wispr…")
+            openApp(ask = "mic")
             return
         }
         if (store.apiKey.isBlank()) {
-            statusView?.text = "Add your Groq / API key in the Wispr app first."
+            say("Add your Groq key: opening Wispr…")
+            openApp()
             return
         }
         if (!recorder.start()) {
-            statusView?.text = "Couldn't open microphone. Try again."
+            say("Couldn't open the microphone. Close other apps using it and try again.")
             return
         }
         recording = true
