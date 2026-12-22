@@ -10,6 +10,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.view.inputmethod.InputMethodManager
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -123,6 +124,12 @@ class MainActivity : Activity() {
     }
 
     private fun handleIntent(i: Intent?) {
+        if (i != null && i.getStringExtra("ask") == "a11y") {
+            i.removeExtra("ask")
+            Notif.cancelPaused(this)
+            openPerm("a11y")
+            return
+        }
         if (i != null && i.getStringExtra("ask") == "mic") {
             fromBubble = true
             i.removeExtra("ask")
@@ -156,7 +163,6 @@ class MainActivity : Activity() {
         visible = true
         Updater.listener = onUpdate
         applyBars()
-        OrbService.start(this)
         js("window.WisprOnResume&&WisprOnResume()")
         if (Updater.pendingInstall && Updater.canInstall(this)) startUpdate() else Updater.maybeCheck(this, background = false)
     }
@@ -239,9 +245,14 @@ class MainActivity : Activity() {
                     (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
                 }
             }
-            "overlay" -> {
-                Toast.makeText(this, "Turn ON \"Allow display over other apps\" for Wispr", Toast.LENGTH_LONG).show()
-                if (!safeStart(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))) openAppInfo()
+            "a11y" -> {
+                Toast.makeText(this, "Turn ON \"Wispr orb\". If it is grey: App info → ⋮ → Allow restricted settings", Toast.LENGTH_LONG).show()
+                val me = ComponentName(this, BubbleService::class.java).flattenToString()
+                val detail = Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
+                    .putExtra("android.provider.extra.ACCESSIBILITY_SERVICE_COMPONENT_NAME", me)
+                if (Build.VERSION.SDK_INT < 34 || !safeStart(detail)) {
+                    if (!safeStart(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) openAppInfo()
+                }
             }
             "battery" -> {
                 val ok = safeStart(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
@@ -292,6 +303,7 @@ class MainActivity : Activity() {
             val value = try { JSONTokener(v).nextValue() } catch (e: Exception) { return false }
             val ok = store.putFromUi(k, value)
             if (ok && k == "dark") runOnUiThread { applyBars() }
+            if (ok && k == "bubble") BubbleService.instance?.refresh()
             return ok
         }
 

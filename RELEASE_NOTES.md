@@ -1,4 +1,15 @@
-## Wispr v5.1.4 (Android, Windows, macOS, Linux)
+## Wispr v5.2.1 (Android, Windows, macOS, Linux)
+
+### Changed (Android)
+- **Floating bubble is back**: it appears over any keyboard and types straight into the text box. It needs the Wispr **Accessibility** permission (Restricted setting: App info → ⋮ → Allow restricted settings).
+- **Replaces the v5.1.x floating orb** (Display over other apps, copy and paste). If you used that orb, turn on Accessibility once after updating.
+- **Hold the bubble** to open the mini window (modes, Hindi/Hinglish, AI models, AI chat).
+- **Payment apps**: the bubble hides in banking and UPI apps. A Quick Settings tile ("Wispr Orb") pauses it. If a payment app still blocks you, turn Accessibility off and use the Wispr Voice Keyboard.
+
+### Fixed
+- Voice Keyboard opens Wispr when the microphone permission or API key is missing.
+
+## Wispr v5.1.4 (previous) (Android, Windows, macOS, Linux)
 
 ### Changed — orb only shows while a keyboard is open (Android)
 - The floating orb now appears only when a keyboard is on screen and hides when it closes. Android 11+ (older versions keep it always visible).
