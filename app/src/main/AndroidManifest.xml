@@ -8,9 +8,6 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- In-app updates from GitHub Releases. Remove both lines for a Google Play build (Play updates the app itself). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -43,7 +40,22 @@
             </intent-filter>
         </activity>
 
-        <!-- Wispr Voice Keyboard (IME) -->
+        <!-- Floating Orb over any keyboard (auto-hides on payment/banking apps, zero OCR) -->
+        <service
+            android:name=".BubbleService"
+            android:exported="true"
+            android:label="@string/a11y_label"
+            android:foregroundServiceType="microphone"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_config" />
+        </service>
+
+        <!-- Optional Zero-Accessibility Voice Keyboard (IME) -->
         <service
             android:name=".WisprImeService"
             android:exported="true"
@@ -57,21 +69,17 @@
                 android:resource="@xml/method" />
         </service>
 
+        <!-- 1-tap Quick Settings tile to pause/resume Accessibility for payment apps -->
         <service
-            android:name=".OrbService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse|microphone">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Floating dictation orb shown over other apps" />
-        </service>
-
-        <receiver android:name=".BootReceiver" android:exported="true">
+            android:name=".WisprTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_mic"
+            android:label="Wispr Orb"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
-        </receiver>
+        </service>
 
         <receiver android:name=".RetryReceiver" android:exported="false" />
 

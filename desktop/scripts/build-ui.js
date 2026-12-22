@@ -13,14 +13,10 @@ const PERMS = `const PERMS = [
     ["paste","Type into other apps","macOS: allow Accessibility so Wispr can paste your words into the app you are using"]
   ];`;
 
-const DESKTOP_SETTINGS = `<div class="row"><label for="bubbleSw">Floating pill<small>A compact silk-wave pill at the bottom of the screen while you speak (✕ cancels, ✓ types). It only adds text, never deletes.</small></label><input type="checkbox" class="switch" id="bubbleSw"></div>
-      <div class="row"><label for="hotkeyIn">Dictation shortcut<small id="hotkeyNote">Press it to start talking, press it again to type. Esc cancels.</small></label><input class="field" id="hotkeyIn" readonly style="width:11rem;text-align:center"></div>
+const SHORTCUT_ROWS = `<div class="row"><label for="hotkeyIn">Dictation shortcut<small id="hotkeyNote">Press it to start talking, press it again to type. Esc cancels.</small></label><input class="field" id="hotkeyIn" readonly style="width:11rem;text-align:center"></div>
       <div class="row"><label for="panelKeyIn">Mini window shortcut<small>Modes, Edit text, AI chat</small></label><input class="field" id="panelKeyIn" readonly style="width:11rem;text-align:center"></div>
       <div class="row"><label for="autoSw">Start with the computer<small>Wispr waits quietly in the tray</small></label><input type="checkbox" class="switch" id="autoSw"></div>`;
 
-const DESKTOP_BUBBLE_JS = `  if ($("bubbleSw")) { $("bubbleSw").checked = S.bubble; $("bubbleSw").onchange = e => set("bubble", e.target.checked); }\n`;
-
-/** Replaces exactly one thing, or throws. `from` is a string or a RegExp. */
 function rep(src, from, to, label) {
   const hit = typeof from === "string" ? src.includes(from) : from.test(src);
   if (!hit) throw new Error(`build-ui: patch "${label}" no longer matches the Android HTML`);
@@ -29,19 +25,25 @@ function rep(src, from, to, label) {
 
 function patchIndex(h) {
   const p = (from, to, label) => (h = rep(h, from, to, label));
-  p(/Allow the mic and turn on Wispr Voice Keyboard once\.[^<]*/, "Allow the mic once. Then press your Wispr shortcut (Ctrl+Shift+Space, or ⌘+Shift+Space on Mac) in any app, speak, press it again, and your words get typed right there.", "onboarding");
+  p(/Allow the mic and the Wispr orb once\.[^<]*/, "Allow the mic once. Then press your Wispr shortcut (Ctrl+Shift+Space, or ⌘+Shift+Space on Mac) in any app, speak, press it again, and your words get typed right there.", "onboarding");
   p(/Your key is locked with Android Keystore encryption on this phone and never shown again\. Audio goes straight from your phone to Groq/, "Your key is locked with your system keychain and never shown again. Audio goes straight from your computer to Groq", "privacy");
-  p("Allow these once. Wispr Voice Keyboard then works in every app.", "Allow these once. Wispr then works in every app.", "perms text");
+  p("Allow these once. Wispr then works over every keyboard, in every app.", "Allow these once. Wispr then works in every app.", "perms text");
+  p(/<div class="tip hidden" id="restrictedTip">[\s\S]*?<\/div>/, '<div id="restrictedTip" style="display:none"></div>', "restrictedTip");
   p("(AES-256-GCM, Android Keystore)", "(AES-256-GCM, system keychain)", "legal");
-  p("Appearance", "Look &amp; orb", "eyebrow");
-  p("      <!-- DESKTOP_SETTINGS -->", "      " + DESKTOP_SETTINGS, "desktop settings");
+  p(/<div class="row"><label for="bubbleSw">[\s\S]*?id="bubbleSw"><\/div>/, '<div class="row"><label for="bubbleSw">Floating pill<small>A compact silk-wave pill at the bottom of the screen while you speak (✕ cancels, ✓ types). It only adds text, never deletes.</small></label><input type="checkbox" class="switch" id="bubbleSw"></div>', "bubble row");
+  p(/<div class="row"><label for="holdSel">[\s\S]*?<\/select><\/div>/, SHORTCUT_ROWS, "hold row");
+  p('$("holdSel").value = S.hold || "panel"; ', "", "holdSel value");
+  p('  $("holdSel").onchange = e => set("hold", e.target.value);\n', "", "holdSel change");
+  p(/\s*<div class="row"><label for="payPauseSw">[\s\S]*?id="payPauseSw"><\/div>/, "", "payPause row");
+  p(' $("payPauseSw").checked = S.payPause !== false;', "", "payPause checked");
+  p('  $("payPauseSw").onchange = e => set("payPause", e.target.checked);\n', "", "payPause change");
   p("Auto: downloads on Wi-Fi and verifies it, then one tap installs. Your key and settings stay.", "A card appears here when a new version is out. It downloads inside Wispr; tap Install and Wispr restarts into the new version. Your key and settings stay.", "updates text");
   p('<option value="auto">Auto download</option><option value="notify">Just notify me</option>', '<option value="auto">Check automatically</option>', "update options");
   p(/<p class="legal">Every update is checked before install:[^<]*<\/p>/, '<p class="legal">Updates download inside Wispr from this project\'s GitHub Releases and are checked against their checksum before install.</p>', "update legal");
   p("runs inside its Android app.", "runs inside its desktop app.", "no bridge");
   p(/const PERMS = \[[\s\S]*?\n  \];/, PERMS, "PERMS");
   p("</style>", fs.readFileSync(path.join(UI, "desktop.css"), "utf8") + "</style>", "desktop css");
-  p("  /* ---------- boot ---------- */", DESKTOP_BUBBLE_JS + fs.readFileSync(path.join(UI, "settings.js"), "utf8") + "\n  /* ---------- boot ---------- */", "boot marker");
+  p("  /* ---------- boot ---------- */", fs.readFileSync(path.join(UI, "settings.js"), "utf8") + "\n  /* ---------- boot ---------- */", "boot marker");
   return h;
 }
 
@@ -53,9 +55,9 @@ function patchPanel(h) {
 function build() {
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
-  const read = (dir, f) => fs.readFileSync(path.join(dir, f), "utf8").replace(/\r\n/g, "\n");
-  fs.writeFileSync(path.join(OUT, "index.html"), patchIndex(read(WEB, "index.html")));
-  fs.writeFileSync(path.join(OUT, "panel.html"), patchPanel(read(WEB, "panel.html")));
+  const read = (f) => fs.readFileSync(path.join(WEB, f), "utf8").replace(/\r\n/g, "\n");
+  fs.writeFileSync(path.join(OUT, "index.html"), patchIndex(read("index.html")));
+  fs.writeFileSync(path.join(OUT, "panel.html"), patchPanel(read("panel.html")));
   fs.copyFileSync(path.join(UI, "bubble.html"), path.join(OUT, "bubble.html"));
 }
 

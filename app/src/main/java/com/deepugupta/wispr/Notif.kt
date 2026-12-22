@@ -21,6 +21,7 @@ object Notif {
     private const val ID_DONE = 43
     private const val CH_UPD = "wispr_updates"
     private const val ID_UPD = 44
+    private const val ID_PAUSED = 46
 
     private fun nm(ctx: Context): NotificationManager = ctx.getSystemService(NotificationManager::class.java)
 
@@ -54,17 +55,6 @@ object Notif {
             .setSmallIcon(R.drawable.ic_stat_mic)
             .setContentTitle("Wispr is listening")
             .setContentText("Tap the bubble again to type it in")
-            .setOngoing(true)
-            .setContentIntent(openApp(ctx))
-            .build()
-    }
-
-    fun orb(ctx: Context): Notification {
-        ensure(ctx)
-        return Notification.Builder(ctx, CH)
-            .setSmallIcon(R.drawable.ic_stat_mic)
-            .setContentTitle("Wispr orb is on")
-            .setContentText("Tap the orb to talk. Text is copied, then paste it.")
             .setOngoing(true)
             .setContentIntent(openApp(ctx))
             .build()
@@ -172,4 +162,25 @@ object Notif {
     }
 
     fun cancelUpdate(ctx: Context) { runCatching { nm(ctx).cancel(ID_UPD) } }
+
+    fun pausedForPayment(ctx: Context) {
+        ensure(ctx)
+        val resume = PendingIntent.getActivity(
+            ctx, ID_PAUSED,
+            Intent(ctx, MainActivity::class.java)
+                .putExtra("ask", "a11y")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val n = Notification.Builder(ctx, CH)
+            .setSmallIcon(R.drawable.ic_stat_mic)
+            .setContentTitle("Wispr paused for payment app")
+            .setContentText("Tap here after your payment to turn Wispr orb back on.")
+            .setAutoCancel(true)
+            .setContentIntent(resume)
+            .build()
+        post(ctx, ID_PAUSED, n)
+    }
+
+    fun cancelPaused(ctx: Context) { runCatching { nm(ctx).cancel(ID_PAUSED) } }
 }

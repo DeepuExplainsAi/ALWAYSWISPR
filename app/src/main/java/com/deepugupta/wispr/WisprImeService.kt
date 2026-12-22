@@ -14,6 +14,8 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
@@ -36,7 +38,6 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -62,7 +63,6 @@ class WisprImeService : InputMethodService() {
     private var recording = false
     private var busy = false
     private var panelOpen = false
-    private var panelDp = 360
     private var statusView: TextView? = null
     private var modeBtn: Button? = null
     private var keyboardBox: LinearLayout? = null
@@ -87,16 +87,7 @@ class WisprImeService : InputMethodService() {
         recorder = Recorder(applicationContext)
     }
 
-    override fun onCreateInputView(): View = try {
-        buildInputView()
-    } catch (e: Throwable) {
-        TextView(this).apply {
-            text = "Wispr keyboard error: ${e.javaClass.simpleName} ${e.message ?: ""}\nUpdate Wispr or tell the developer."
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-        }
-    }
-
-    private fun buildInputView(): View {
+    override fun onCreateInputView(): View {
         val dark = store.bool("dark")
         val bg = if (dark) Color.parseColor("#120D09") else Color.parseColor("#FAF6F0")
         val surface = if (dark) Color.parseColor("#241912") else Color.parseColor("#EFE7DC")
@@ -204,11 +195,7 @@ class WisprImeService : InputMethodService() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#140A04"))
-                cornerRadius = dp(26).toFloat()
-                setStroke(dp(1), Color.parseColor("#55FF8A1F"))
-            }
+            setBackgroundColor(Color.TRANSPARENT)
             setPadding(dp(6), dp(4), dp(6), dp(4))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -337,13 +324,8 @@ class WisprImeService : InputMethodService() {
     }
 
     private fun openMiniPanel(tab: String) {
-        try {
-            ensurePanelWeb()
-        } catch (e: Throwable) {
-            say("Mini window couldn't open (WebView missing). Update Android System WebView.")
-            return
-        }
         panelOpen = true
+        ensurePanelWeb()
         keyboardBox?.visibility = View.GONE
         panelBox?.visibility = View.VISIBLE
         h.postDelayed({
@@ -395,18 +377,16 @@ class WisprImeService : InputMethodService() {
 
         @JavascriptInterface fun models(): String = Models.json(Models.liveIds)
 
-        @JavascriptInterface fun refreshModels(id: String) {
+        @JavascriptInterface fun refreshModels() {
             Engine.io {
                 try {
                     val key = store.apiKey
-                    if (key.isBlank()) { panelCb(id, false, "Add your key in the Wispr app first."); return@io }
+                    if (key.isBlank()) return@io
                     val baseUrl = store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
                     val ids = Groq.listModels(key, baseUrl)
                     Models.setLive(ids)
-                    panelCb(id, true, Models.json(ids))
-                } catch (e: Exception) {
-                    panelCb(id, false, e.message ?: "Couldn't load models")
-                }
+                    panelJs("window.WisprPanelTab&&WisprPanelTab('home')")
+                } catch (_: Exception) {}
             }
         }
 
@@ -481,27 +461,22 @@ class WisprImeService : InputMethodService() {
 
         @JavascriptInterface fun voiceCancel() { recorder.cancel() }
 
-        @JavascriptInterface fun sizePreset(preset: String): String {
-            val next = if (preset == "cycle") when (panelDp) { 360 -> 460; 460 -> 280; else -> 360 } else when (preset) {
-                "compact", "s" -> 280
-                "tall", "l" -> 460
-                else -> 360
-            }
-            panelDp = next
+        @JavascriptInterface fun sizePreset(preset: String) {
             h.post {
-                val targetDp = next
+                val targetDp = when (preset) {
+                    "compact", "s" -> 280
+                    "tall", "l" -> 460
+                    else -> 360
+                }
                 panelBox?.layoutParams = FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     dp(targetDp)
                 )
                 panelBox?.requestLayout()
             }
-            return when (next) { 280 -> "Compact"; 460 -> "Tall"; else -> "Medium" }
         }
 
-        /** Panel asks for a soft keyboard; the voice keyboard has no letter keys, so switch to the previous one. */
-        @JavascriptInterface fun keyboard(show: Boolean) {
-            if (!show) return
+        @JavascriptInterface fun keyboard() {
             h.post {
                 closeMiniPanel()
                 switchKeyboard()
@@ -518,21 +493,6 @@ class WisprImeService : InputMethodService() {
         }
     }
 
-    private fun say(msg: String) {
-        statusView?.text = msg
-        Toast.makeText(applicationContext, msg, Toast.LENGTH_SHORT).show()
-    }
-
-    private fun openApp(ask: String? = null) {
-        runCatching {
-            startActivity(
-                Intent(applicationContext, MainActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    .apply { if (ask != null) putExtra("ask", ask) }
-            )
-        }
-    }
-
     // ---------- Dictation ----------
     private fun modeLabel(): String {
         val m = store.str("mode").replaceFirstChar { it.uppercase() }
@@ -540,19 +500,25 @@ class WisprImeService : InputMethodService() {
         return "$m · $l"
     }
 
+    private fun openWispr(ask: String?) {
+        val i = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (ask != null) i.putExtra("ask", ask)
+        runCatching { startActivity(i) }
+    }
+
     private fun startRecording() {
         if (!Perms.mic(this)) {
-            say("Allow the Microphone: opening Wispr…")
-            openApp(ask = "mic")
+            statusView?.text = "Allow Microphone permission in the Wispr app first."
+            openWispr("mic")
             return
         }
         if (store.apiKey.isBlank()) {
-            say("Add your Groq key: opening Wispr…")
-            openApp()
+            statusView?.text = "Add your Groq / API key in the Wispr app first."
+            openWispr(null)
             return
         }
         if (!recorder.start()) {
-            say("Couldn't open the microphone. Close other apps using it and try again.")
+            statusView?.text = "Couldn't open microphone. Try again."
             return
         }
         recording = true
@@ -751,13 +717,19 @@ class WisprImeService : InputMethodService() {
         }
     }
 
-    /** Compact luminous orange silk-ribbon mesh waveform with adaptive dB noise-floor normalizer. */
+    /** Compact 22-strand additive luminous orange 3D silk-mesh waveform with adaptive dB noise-floor normalizer. */
     private class SilkWaveView(ctx: Context) : View(ctx) {
-        private val pRibbon = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
-        private val pMesh = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-        private val pCore = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
-        private val pathTop = Path()
-        private val pathBot = Path()
+        private val pSilk = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
+        }
+        private val pCore = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
+        }
+        private val path = Path()
         private var running = false
         private var level = 0.14f
         private var noiseFloorDB = -55.0
@@ -797,77 +769,77 @@ class WisprImeService : InputMethodService() {
             level += (target - level) * (if (target > level) 0.45f else 0.14f)
         }
 
-        private fun waveY(u: Float, t: Float, freq: Float, speed: Float, phaseOff: Float, amp: Float): Float {
-            val env = sin(PI.toFloat() * u).pow(1.35f)
-            val w1 = sin(u * PI.toFloat() * freq + t * speed + phaseOff)
-            val w2 = 0.45f * sin(u * PI.toFloat() * (freq * 1.8f) - t * (speed * 0.72f) + phaseOff * 1.4f)
-            val w3 = 0.22f * cos(u * PI.toFloat() * (freq * 2.7f) + t * (speed * 1.25f))
-            return env * amp * (w1 + w2 + w3) * 0.65f
-        }
-
         override fun onDraw(canvas: Canvas) {
             val w = width.toFloat()
             val h = height.toFloat()
             if (w <= 2f || h <= 2f) return
             val cy = h / 2f
             val t = (SystemClock.uptimeMillis() - startMs) / 1000f
-            val energy = max(0.18f, level)
-            val maxAmp = (h * 0.42f) * (0.28f + 0.72f * energy)
-            val steps = 54
+            val maxAmp = (h * 0.46f) * (0.30f + 0.70f * max(0.18f, level))
+            val steps = 44
+            val d = resources.displayMetrics.density
 
-            val freqs = floatArrayOf(2.4f, 3.2f, 4.1f, 2.9f, 5.0f)
-            val speeds = floatArrayOf(2.6f, -3.1f, 3.8f, -2.2f, 4.4f)
-            val phases = floatArrayOf(0f, 1.1f, 2.3f, 3.7f, 4.9f)
-            val scales = floatArrayOf(1.0f, 0.86f, 0.72f, 0.94f, 0.58f)
-            val colors = intArrayOf(
-                Color.argb(120, 232, 93, 4),
-                Color.argb(155, 255, 138, 31),
-                Color.argb(185, 255, 194, 122),
-                Color.argb(135, 255, 118, 20),
-                Color.argb(215, 255, 240, 212)
-            )
+            val layer = canvas.saveLayer(0f, 0f, w, h, null)
+            pSilk.strokeWidth = max(0.85f, d * 0.72f)
 
-            pMesh.color = Color.argb(58, 255, 168, 72)
-            pMesh.strokeWidth = max(1f, resources.displayMetrics.density * 0.7f)
-            for (i in 1 until steps step 2) {
-                val u = i / steps.toFloat()
-                val x = u * w
-                val yA = cy + waveY(u, t, freqs[0], speeds[0], phases[0], maxAmp)
-                val yB = cy - waveY(u, t, freqs[1], speeds[1], phases[1], maxAmp * 0.9f)
-                canvas.drawLine(x, yA, x, yB, pMesh)
-            }
-
-            for (r in freqs.indices) {
-                pathTop.reset()
-                pathBot.reset()
-                val amp = maxAmp * scales[r]
+            val nP = 14
+            for (j in 0 until nP) {
+                val frac = j / (nP - 1f)
+                val mid = 1f - abs(frac - 0.5f) * 2f
+                val twist = (frac - 0.5f) * 2.1f
+                val rc = (235 + 20 * mid).toInt()
+                val gc = (85 + 115 * mid.pow(1.2f)).toInt()
+                val bc = (8 + 95 * mid.pow(2.2f)).toInt()
+                val alpha = ((0.14f + 0.24f * mid) * 255f).toInt().coerceIn(18, 255)
+                pSilk.color = Color.argb(alpha, rc, gc, bc)
+                path.reset()
                 for (i in 0..steps) {
                     val u = i / steps.toFloat()
                     val x = u * w
-                    val dy = waveY(u, t, freqs[r], speeds[r], phases[r], amp)
-                    if (i == 0) {
-                        pathTop.moveTo(x, cy + dy)
-                        pathBot.moveTo(x, cy - dy * 0.85f)
-                    } else {
-                        pathTop.lineTo(x, cy + dy)
-                        pathBot.lineTo(x, cy - dy * 0.85f)
-                    }
+                    val env = sin(PI.toFloat() * u).pow(1.25f)
+                    val c1 = sin(u * PI.toFloat() * 3.1f + t * 2.6f + twist * 1.15f)
+                    val c2 = 0.55f * sin(u * PI.toFloat() * 5.4f - t * 3.2f + twist * 1.85f)
+                    val c3 = 0.30f * cos(u * PI.toFloat() * 8.2f + t * 2.0f - twist * 2.4f)
+                    val pinch = sin(u * PI.toFloat() * 2.6f - t * 1.7f + frac * PI.toFloat())
+                    val amp = maxAmp * (0.55f + 0.45f * abs(pinch))
+                    val y = cy + env * amp * (c1 + c2 + c3) * 0.52f * (0.45f + 0.55f * (1f - frac * 0.4f))
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
                 }
-                pRibbon.color = colors[r]
-                pRibbon.strokeWidth = max(1.2f, resources.displayMetrics.density * (if (r == 4) 1.35f else 1.05f))
-                canvas.drawPath(pathTop, pRibbon)
-                pRibbon.alpha = (pRibbon.alpha * 0.65f).toInt()
-                canvas.drawPath(pathBot, pRibbon)
+                canvas.drawPath(path, pSilk)
+            }
+
+            val nC = 8
+            for (j in 0 until nC) {
+                val frac = j / (nC - 1f)
+                val mid = 1f - abs(frac - 0.5f) * 2f
+                val twist = (frac - 0.5f) * 1.9f
+                val rc = (245 + 10 * mid).toInt()
+                val gc = (110 + 105 * mid).toInt()
+                val bc = (18 + 90 * mid.pow(2f)).toInt()
+                val alpha = ((0.12f + 0.20f * mid) * 255f).toInt().coerceIn(16, 255)
+                pSilk.color = Color.argb(alpha, rc, gc, bc)
+                path.reset()
+                for (i in 0..steps) {
+                    val u = i / steps.toFloat()
+                    val x = u * w
+                    val env = sin(PI.toFloat() * u).pow(1.35f)
+                    val c1 = sin(u * PI.toFloat() * 2.5f - t * 2.9f + twist * 1.3f)
+                    val c2 = 0.48f * cos(u * PI.toFloat() * 6.0f + t * 2.3f - twist * 1.7f)
+                    val y = cy - env * maxAmp * 0.78f * (c1 + c2) * 0.55f
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                canvas.drawPath(path, pSilk)
             }
 
             pCore.shader = LinearGradient(
                 0f, cy, w, cy,
-                intArrayOf(Color.TRANSPARENT, Color.argb(175, 255, 165, 65), Color.argb(235, 255, 244, 223), Color.argb(175, 255, 165, 65), Color.TRANSPARENT),
-                floatArrayOf(0f, 0.22f, 0.5f, 0.78f, 1f),
+                intArrayOf(Color.TRANSPARENT, Color.argb(135, 255, 165, 65), Color.argb(215, 255, 240, 210), Color.argb(135, 255, 165, 65), Color.TRANSPARENT),
+                floatArrayOf(0f, 0.2f, 0.5f, 0.8f, 1f),
                 Shader.TileMode.CLAMP
             )
-            pCore.strokeWidth = max(1.4f, resources.displayMetrics.density * 1.2f)
+            pCore.strokeWidth = max(1f, d * 0.95f)
             canvas.drawLine(0f, cy, w, cy, pCore)
+            canvas.restoreToCount(layer)
 
             if (running) postInvalidateOnAnimation()
         }

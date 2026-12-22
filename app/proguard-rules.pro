@@ -5,12 +5,15 @@
 -keepclassmembers class com.deepugupta.wispr.MainActivity$Bridge {
     @android.webkit.JavascriptInterface <methods>;
 }
--keep class com.deepugupta.wispr.WisprImeService
+-keepclassmembers class com.deepugupta.wispr.Panel$Bridge {
+    @android.webkit.JavascriptInterface <methods>;
+}
 -keepclassmembers class com.deepugupta.wispr.WisprImeService$PanelBridge {
     @android.webkit.JavascriptInterface <methods>;
 }
--keep class com.deepugupta.wispr.OrbService
--keep class com.deepugupta.wispr.BootReceiver
+-keep class com.deepugupta.wispr.BubbleService
+-keep class com.deepugupta.wispr.WisprImeService
+-keep class com.deepugupta.wispr.WisprTileService
 -keep class com.deepugupta.wispr.RetryReceiver
 -keep class com.deepugupta.wispr.UpdateReceiver
 -renamesourcefileattribute WisprByDeepuGupta

@@ -14,6 +14,11 @@ class RetryReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val id = intent.getStringExtra("id") ?: return
         Notif.cancelFail(ctx)
+        val svc = BubbleService.instance
+        if (svc != null) {
+            svc.retryItem(id)
+            return
+        }
         val app = ctx.applicationContext
         Engine.retry(app, id, {}) { ok, text, _ ->
             if (ok) {

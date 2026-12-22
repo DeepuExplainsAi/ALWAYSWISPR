@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 ## Download
 
-**Latest: v5.1.4** (Android, Windows, macOS, Linux): Android now has a floating **orb that shows only while a keyboard is open** (Google keyboard etc.), no Accessibility needed. Tap, speak, then paste (text is copied). Wispr Voice Keyboard with Mini Window is still available. See [release notes](RELEASE_NOTES.md).
+**Latest: v5.2.1** (Android, Windows, macOS, Linux): on Android the floating **Wispr bubble** is back and types straight into the text box (needs Accessibility), with a Quick Settings tile to pause it for payment apps. The Wispr Voice Keyboard needs no Accessibility. See [release notes](RELEASE_NOTES.md).
 
 All downloads are on one page: **[Latest release](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest)**. Pick the file for your device.
 
@@ -65,7 +65,7 @@ First start: the builds are not code-signed yet. Windows SmartScreen: **More inf
 | Start talking | `Ctrl` + `Shift` + `Space` |
 | Stop and type into the app you were using | `Ctrl` + `Shift` + `Space` (again) |
 | Cancel | `Esc` (or ✕ on the pill) |
-| Open the mini window (AI chat, modes, Understand screen) | `Ctrl` + `Shift` + `W` |
+| Open the mini window (AI chat, modes) | `Ctrl` + `Shift` + `W` |
 
 Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the shortcut, speak, press it again. Update: download the new installer and run it over the old one; your key and settings stay.
 
@@ -115,16 +115,16 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 **Install**
 1. Open the APK. Android asks once to allow **Install unknown apps** for your browser or file manager.
 2. Open Wispr, paste your free Groq key and tap **Verify**.
-3. Allow the microphone, then switch on **Wispr Voice Keyboard** (Allow → turn it on → Allow again → choose it). No Accessibility needed.
+3. Allow the microphone and turn on the **Wispr bubble** (Accessibility). If Android says "Restricted setting": App info → ⋮ → **Allow restricted settings**, then turn it on again.
 
-**How to use (on a phone you use the Wispr Voice Keyboard)**
+**How to use (no keyboard shortcuts on a phone, you use the bubble)**
 
 | Action | Gesture |
 | --- | --- |
 | Start talking | Tap the orange orb over any keyboard |
 | Type it into the box | Tap ✓ |
 | Cancel | Tap ✕ |
-| Open the mini window (modes, AI chat, Understand screen) | Hold the orb |
+| Open the mini window (modes, AI chat) | Hold the orb |
 
 Updates: the app shows an update card and installs the new version over the old one; your key and settings stay.
 
@@ -164,7 +164,7 @@ No. Speech recognition runs on Groq. Your recordings are saved encrypted on your
 </details>
 
 <details><summary><b>Is my voice or screen sent anywhere?</b></summary>
-Only to Groq, using your own key, and only when you dictate or tap Understand screen. Wispr never reads what you type and never sends data on its own.
+Only to Groq, using your own key, and only when you dictate. Wispr never reads what you type and never sends data on its own.
 </details>
 
 <details><summary><b>Linux: it copies but does not paste.</b></summary>
@@ -182,8 +182,10 @@ Allow Microphone, Accessibility (to paste into other apps) in System Settings �
 ## Features
 
 
+- **Bubble over every keyboard.** Tap the orange orb, talk, tap ✓. Text is typed where your cursor is (✕ cancels).
 - **Never deletes your notes.** Wispr only *adds* text. It never replaces what's already in Notes, Keep, Docs or Word.
-- **Wispr Voice Keyboard (v5).** A built-in voice keyboard that needs no Accessibility, so payment and banking apps (PhonePe, Paytm, BHIM, CRED) keep working.
+- **Hold the bubble: mini window.** Write / Polish / Translate, target language, Hindi ⇄ Hinglish, AI models, **AI chat**.
+- **Wispr Voice Keyboard (v5).** A built-in voice keyboard that needs no Accessibility, so payment and banking apps (PhonePe, Paytm, BHIM, CRED) keep working. The floating bubble hides itself in those apps.
 - **AI chat anywhere.** Type or speak; tap **Insert** to drop the answer into the box you were in.
 - **Hinglish by default.** Hindi toggle OFF = always Roman Hinglish ("kal meeting hai"). ON = Devanagari.
 - **Your own free Groq key.** Stored with Android Keystore (AES-256-GCM). No Wispr server, no account, no tracking.
@@ -218,7 +220,7 @@ Same Wispr, on your computer. Press a shortcut in any app, speak, press it again
 
 - **Download**: the latest Releases page, next to the APK (Windows `.exe` installer or portable, macOS `.dmg`, Linux `.AppImage` / `.deb`).
 - **Shortcuts** (change in Settings): dictate `Ctrl+Shift+Space` (`⌘+Shift+Space` on Mac), mini window `Ctrl+Shift+W`. Esc cancels. Wispr lives in the tray.
-- **Permissions**: microphone everywhere. macOS also needs *Accessibility* (to paste) and *Screen Recording* (Understand screen). Linux: pasting works on X11; on Wayland the text is copied and you press Ctrl+V.
+- **Permissions**: microphone everywhere. macOS also needs *Accessibility* (to paste). Linux: pasting works on X11; on Wayland the text is copied and you press Ctrl+V.
 - **First run**: unsigned builds. Windows SmartScreen: *More info → Run anyway*. macOS: right-click → *Open*.
 - **Build from source**: `cd desktop && npm install && npm start` (Node 24). Tests: `npm test`. Installers: `npm run dist`.
 - **Release**: push the `v4.1.4` tag for the APK, then `git tag desktop-v4.1.4 && git push origin desktop-v4.1.4` adds the PC installers to that same release.
@@ -239,10 +241,12 @@ Every installed Wispr checks this repo's latest GitHub Release (app open: every 
 
 | File | What it does |
 | --- | --- |
+| `BubbleService.kt` | Accessibility service: bubble, gestures, recording, Accessibility button |
+| `BubbleView.kt` | Orange orb + ✕ / waveform / ✓ pill (Canvas) |
 | `Inserter.kt` | Safe typing into other apps (paste only, never overwrites) |
 | `Panel.kt` + `assets/web/panel.html` | Floating mini window |
-| `Assistant.kt` | AI chat, Understand screen, voice-to-chat |
-| `WisprImeService.kt` | Voice keyboard (orb, waveform, no Accessibility) |
+| `Assistant.kt` | AI chat, voice-to-chat |
+| `WisprImeService.kt`, `PaymentShield.kt` | Voice keyboard (no Accessibility) and payment-app protection |
 | `Engine.kt` | Dictation pipeline: record → Whisper → Hinglish / Polish / Translate, auto-retry |
 | `Groq.kt`, `Models.kt`, `Prompts.kt` | Groq API client, model catalog, prompts |
 | `Store.kt`, `Crypto.kt` | Encrypted settings + history |
