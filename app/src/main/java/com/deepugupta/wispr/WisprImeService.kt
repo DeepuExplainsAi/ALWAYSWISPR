@@ -11,11 +11,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
@@ -44,10 +41,8 @@ import org.json.JSONTokener
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.sin
 
 /**
@@ -69,7 +64,7 @@ class WisprImeService : InputMethodService() {
     private var idleRow: LinearLayout? = null
     private var recPill: LinearLayout? = null
     private var orbView: OrbMicView? = null
-    private var waveView: SilkWaveView? = null
+    private var waveView: VoiceBarsView? = null
     private var panelBox: FrameLayout? = null
     private var panelWeb: WebView? = null
 
@@ -77,7 +72,7 @@ class WisprImeService : InputMethodService() {
         override fun run() {
             if (!recording) return
             waveView?.pushLevel(recorder.level())
-            h.postDelayed(this, 40)
+            h.postDelayed(this, 60)
         }
     }
 
@@ -195,21 +190,21 @@ class WisprImeService : InputMethodService() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            background = GradientDrawable().apply { setColor(Color.BLACK); cornerRadius = dp(30).toFloat() }
+            background = GradientDrawable().apply { setColor(Color.parseColor("#170802")); cornerRadius = dp(20).toFloat() }
             setPadding(dp(6), dp(4), dp(6), dp(4))
             layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                dp(72),
+                dp(160),
+                dp(40),
                 Gravity.CENTER
             )
         }
         val cancelBtn = circleButton("✕", Color.parseColor("#2B231D"), Color.WHITE) {
             cancelRecording()
         }.apply {
-            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
         }
-        waveView = SilkWaveView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, dp(60), 1f).apply {
+        waveView = VoiceBarsView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(26), 1f).apply {
                 marginStart = dp(6)
                 marginEnd = dp(6)
             }
@@ -217,7 +212,7 @@ class WisprImeService : InputMethodService() {
         val doneBtn = circleButton("✓", Color.parseColor("#FF7A14"), Color.WHITE) {
             stopAndDictate()
         }.apply {
-            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
         }
         recPill?.addView(cancelBtn)
         recPill?.addView(waveView)
@@ -525,7 +520,7 @@ class WisprImeService : InputMethodService() {
         Beep.play(this, true)
         idleRow?.visibility = View.GONE
         recPill?.visibility = View.VISIBLE
-        waveView?.startAnim()
+        waveView?.reset()
         statusView?.text = "Listening… tap ✓ to type"
         h.removeCallbacks(levelRun)
         h.post(levelRun)
@@ -535,7 +530,6 @@ class WisprImeService : InputMethodService() {
         if (!recording) return
         recording = false
         h.removeCallbacks(levelRun)
-        waveView?.stopAnim()
         recorder.cancel()
         resetUi("Cancelled")
     }
@@ -544,7 +538,6 @@ class WisprImeService : InputMethodService() {
         if (!recording) return
         recording = false
         h.removeCallbacks(levelRun)
-        waveView?.stopAnim()
         val file = recorder.stop()
         Beep.play(this, false)
         if (file == null) {
@@ -618,7 +611,6 @@ class WisprImeService : InputMethodService() {
 
     override fun onDestroy() {
         h.removeCallbacks(levelRun)
-        waveView?.stopAnim()
         panelWeb?.destroy()
         panelWeb = null
         if (recording) recorder.cancel()
@@ -717,56 +709,12 @@ class WisprImeService : InputMethodService() {
         }
     }
 
-    /** Compact 22-strand additive luminous orange 3D silk-mesh waveform with adaptive dB noise-floor normalizer. */
-    private class SilkWaveView(ctx: Context) : View(ctx) {
-        private var running = false
-        private var level = 0.14f
-        private var noiseFloorDB = -55.0
-        private var peakCeilingDB = -37.0
-        private var startMs = 0L
+    private class VoiceBarsView(ctx: Context) : View(ctx) {
+        private val bars = VoiceBars()
 
-        fun startAnim() {
-            running = true
-            level = 0.16f
-            noiseFloorDB = -55.0
-            peakCeilingDB = -37.0
-            startMs = SystemClock.uptimeMillis()
-            postInvalidateOnAnimation()
-        }
+        fun reset() { bars.reset(); invalidate() }
+        fun pushLevel(amplitude: Float) { bars.push(amplitude); invalidate() }
 
-        fun stopAnim() { running = false }
-
-        fun pushLevel(rawRms: Float) {
-            val rms = max(rawRms.toDouble(), 0.00001)
-            val levelDB = 20.0 * log10(rms)
-            val cl = min(levelDB, peakCeilingDB - 18.0)
-            if (cl <= noiseFloorDB) noiseFloorDB += (cl - noiseFloorDB) * 0.12
-            else if (cl <= noiseFloorDB + 4.0) noiseFloorDB += (cl - noiseFloorDB) * 0.02
-            val minCeil = noiseFloorDB + 18.0
-            peakCeilingDB = if (levelDB >= peakCeilingDB) {
-                peakCeilingDB + (levelDB - peakCeilingDB) * 0.55
-            } else {
-                peakCeilingDB + (max(levelDB, minCeil) - peakCeilingDB) * 0.04
-            }
-            peakCeilingDB = max(peakCeilingDB, minCeil)
-            val span = max((peakCeilingDB + 8.0) - noiseFloorDB, 26.0)
-            var norm = ((levelDB - noiseFloorDB) / span).coerceIn(0.0, 1.0)
-            val active = levelDB >= noiseFloorDB + 3.0
-            if (norm < 0.06 && !active) norm = 0.0
-            else if (active) norm = max(norm, 0.14)
-            val target = norm.toFloat()
-            level += (target - level) * (if (target > level) 0.45f else 0.14f)
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            val w = width.toFloat()
-            val h = height.toFloat()
-            if (w <= 2f || h <= 2f) return
-            val cy = h / 2f
-            val t = (SystemClock.uptimeMillis() - startMs) / 1000f
-            SilkWave.draw(canvas, 0f, w, cy, h, t % 600f, level, resources.displayMetrics.density)
-
-            if (running) postInvalidateOnAnimation()
-        }
+        override fun onDraw(canvas: Canvas) = bars.draw(canvas, 0f, width.toFloat(), height / 2f, height.toFloat())
     }
 }

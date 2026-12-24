@@ -1,4 +1,13 @@
-## Wispr v5.2.2 (Android, Windows, macOS, Linux)
+## Wispr v5.2.3 (Android, Windows, macOS, Linux)
+
+### Changed
+- **Smaller recording pill** on phone and PC, in the orange theme.
+- **Waveform follows your voice only**: flat dots when you are quiet, bars rise when you speak.
+
+### Fixed
+- **PC "No microphone found"**: Wispr now tries every input device, not only the default. If none opens it shows the reason and opens Sound settings.
+
+## Wispr v5.2.2 (previous) (Android, Windows, macOS, Linux)
 
 ### Changed
 - **New waveform**: white layered silk waves on a solid black pill (bubble, voice keyboard and PC), visible over any app.

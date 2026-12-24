@@ -21,7 +21,6 @@ import android.view.View
 import android.view.animation.DecelerateInterpolator
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -29,7 +28,7 @@ import kotlin.math.sin
 /**
  * Floating Wispr Orb & compact luminous orange 3D silk-ribbon recording pill:
  *  - Idle: 56dp glowing dark-glass orange particle orb.
- *  - Recording: compact 176x42dp dark pill [X] [white silk-mesh waveform] [✓].
+ *  - Recording: compact 176x42dp dark pill [X] [voice bars] [✓].
  *  - Writing: orbiting luminous amber arc around the orb.
  */
 class BubbleView(ctx: Context) : View(ctx) {
@@ -47,16 +46,12 @@ class BubbleView(ctx: Context) : View(ctx) {
     private var revealAnim: ValueAnimator? = null
     private var phase = 0f
     private var lastT = 0L
-    private var level = 0.14f
-
-    // Adaptive dB noise-floor & peak-ceiling normalizer
-    private var noiseFloorDB = -55.0
-    private var peakCeilingDB = -37.0
+    private val bars = VoiceBars()
 
     // Larger 56dp Orb, compact 176x42dp waveform pill
     private val orbBox get() = d(56f)
-    private val pillW get() = min(d(280f), resources.displayMetrics.widthPixels - d(24f))
-    private val pillH get() = d(60f)
+    private val pillW get() = d(140f)
+    private val pillH get() = d(36f)
 
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
     private val body = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -89,9 +84,7 @@ class BubbleView(ctx: Context) : View(ctx) {
         mode = m
         expanded = m == Mode.REC
         if (expanded) {
-            level = 0.16f
-            noiseFloorDB = -55.0
-            peakCeilingDB = -37.0
+            bars.reset()
         }
         contentDescription = when (m) {
             Mode.IDLE -> "Start Wispr dictation"
@@ -113,32 +106,15 @@ class BubbleView(ctx: Context) : View(ctx) {
         invalidate()
     }
 
-    fun pushLevel(rawRms: Float) {
-        val rms = max(rawRms.toDouble(), 0.00001)
-        val levelDB = 20.0 * log10(rms)
-        val cl = min(levelDB, peakCeilingDB - 18.0)
-        if (cl <= noiseFloorDB) noiseFloorDB += (cl - noiseFloorDB) * 0.12
-        else if (cl <= noiseFloorDB + 4.0) noiseFloorDB += (cl - noiseFloorDB) * 0.02
-        val minCeil = noiseFloorDB + 18.0
-        peakCeilingDB = if (levelDB >= peakCeilingDB) {
-            peakCeilingDB + (levelDB - peakCeilingDB) * 0.55
-        } else {
-            peakCeilingDB + (max(levelDB, minCeil) - peakCeilingDB) * 0.04
-        }
-        peakCeilingDB = max(peakCeilingDB, minCeil)
-        val span = max((peakCeilingDB + 8.0) - noiseFloorDB, 26.0)
-        var norm = ((levelDB - noiseFloorDB) / span).coerceIn(0.0, 1.0)
-        val active = levelDB >= noiseFloorDB + 3.0
-        if (norm < 0.06 && !active) norm = 0.0
-        else if (active) norm = max(norm, 0.14)
-        val target = norm.toFloat()
-        level += (target - level) * (if (target > level) 0.45f else 0.14f)
+    fun pushLevel(amplitude: Float) {
+        bars.push(amplitude)
+        invalidate()
     }
 
     fun zoneAt(x: Float): Zone {
         if (!expanded) return Zone.ORB
         val w = width.toFloat()
-        val end = d(52f)
+        val end = d(36f)
         return when {
             x <= end -> Zone.CANCEL
             x >= w - end -> Zone.DONE
@@ -176,9 +152,9 @@ class BubbleView(ctx: Context) : View(ctx) {
         lastT = now
         phase += dt * (if (mode == Mode.WORK) 5.2f else 1.8f)
 
-        if (expanded) drawPill(c, now / 1000f) else drawOrb(c)
+        if (expanded) drawPill(c) else drawOrb(c)
 
-        if (isAttachedToWindow) postInvalidateOnAnimation()
+        if (isAttachedToWindow && !expanded) postInvalidateOnAnimation()
     }
 
     private fun drawOrb(c: Canvas) {
@@ -244,18 +220,21 @@ class BubbleView(ctx: Context) : View(ctx) {
         }
     }
 
-    private fun drawPill(c: Canvas, t: Float) {
+    private fun drawPill(c: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
         val pad = d(2f)
         val rad = (h - pad * 2) / 2f
 
         // solid black pill so the white wave is visible over any app
-        fill.color = Color.argb(240, 0, 0, 0)
+        fill.color = Color.parseColor("#F2170802")
         c.drawRoundRect(pad, pad, w - pad, h - pad, rad, rad, fill)
+        rim.color = Color.argb(150, 255, 138, 31)
+        rim.strokeWidth = d(1f)
+        c.drawRoundRect(pad, pad, w - pad, h - pad, rad, rad, rim)
 
         // Left Cancel button [✕]
-        val br = d(19f)
+        val br = d(12f)
         val lx = pad + d(4f) + br
         val cy = h / 2f
         fill.color = Color.parseColor("#2B231D")
@@ -283,6 +262,6 @@ class BubbleView(ctx: Context) : View(ctx) {
         val wl = lx + br + d(6f)
         val wr = rx - br - d(6f)
         val ww = max(10f, wr - wl)
-        SilkWave.draw(c, wl, ww, cy, h - d(8f), t % 600f, level, dp)
+        bars.draw(c, wl, ww, cy, h - d(12f))
     }
 }
