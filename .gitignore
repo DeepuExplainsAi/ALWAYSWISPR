@@ -13,3 +13,4 @@ desktop/dist/
 desktop/renderer/
 
 !desktop/build/
+desktop/smoke/

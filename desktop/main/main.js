@@ -502,6 +502,7 @@ function makeTray() {
   tray.on("click", showMain);
 }
 
+global.wispr = { togglePanel, toggleDictation }; // used by scripts/smoke.js
 app.on("second-instance", showMain);
 app.on("before-quit", () => { quitting = true; });
 app.on("will-quit", () => globalShortcut.unregisterAll());
