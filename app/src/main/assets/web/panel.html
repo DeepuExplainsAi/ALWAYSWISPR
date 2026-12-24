@@ -125,7 +125,6 @@ button{background:none;border:0;cursor:pointer}
   <div class="tabs" role="tablist">
     <button role="tab" data-tab="home" aria-selected="true">Dictate</button>
     <button role="tab" data-tab="chat" aria-selected="false">AI Chat</button>
-    <button role="tab" data-tab="screen" aria-selected="false">Screen</button>
     <button role="tab" data-tab="models" aria-selected="false">Models</button>
   </div>
 
@@ -232,7 +231,7 @@ button{background:none;border:0;cursor:pointer}
   function go(t){
     tab = t;
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
-    ["home","chat","screen","models"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
+    ["home","chat","models"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
     if (t === "home") renderHome();
     if (t === "chat") renderChat();
     if (t === "models") renderModels();
@@ -392,7 +391,7 @@ button{background:none;border:0;cursor:pointer}
   loadModels(); renderHome(); syncSend();
   const h = new URLSearchParams(location.hash.slice(1));
   const t0 = h.get("tab");
-  go(["home","chat","screen","models"].includes(t0) ? t0 : "home");
+  go(["home","chat","models"].includes(t0) ? t0 : "home");
 })();
 </script>
 </body>

@@ -10,7 +10,7 @@ const UI = path.join(__dirname, "../ui");
 
 const PERMS = `const PERMS = [
     ["mic","Microphone","So Wispr can hear you"],
-    ["paste","Type into other apps","macOS: allow Accessibility so Wispr can paste your words into the app you are using"]
+    ...(/Mac/.test(navigator.platform) ? [["paste","Type into other apps","Allow Accessibility so Wispr can paste your words into the app you are using"]] : [])
   ];`;
 
 const SHORTCUT_ROWS = `<div class="row"><label for="hotkeyIn">Dictation shortcut<small id="hotkeyNote">Press it to start talking, press it again to type. Esc cancels.</small></label><input class="field" id="hotkeyIn" readonly style="width:11rem;text-align:center"></div>
@@ -31,12 +31,7 @@ function patchIndex(h) {
   p(/<div class="tip hidden" id="restrictedTip">[\s\S]*?<\/div>/, '<div id="restrictedTip" style="display:none"></div>', "restrictedTip");
   p("(AES-256-GCM, Android Keystore)", "(AES-256-GCM, system keychain)", "legal");
   p(/<div class="row"><label for="bubbleSw">[\s\S]*?id="bubbleSw"><\/div>/, '<div class="row"><label for="bubbleSw">Floating pill<small>A compact silk-wave pill at the bottom of the screen while you speak (✕ cancels, ✓ types). It only adds text, never deletes.</small></label><input type="checkbox" class="switch" id="bubbleSw"></div>', "bubble row");
-  p(/<div class="row"><label for="holdSel">[\s\S]*?<\/select><\/div>/, SHORTCUT_ROWS, "hold row");
-  p('$("holdSel").value = S.hold || "panel"; ', "", "holdSel value");
-  p('  $("holdSel").onchange = e => set("hold", e.target.value);\n', "", "holdSel change");
-  p(/\s*<div class="row"><label for="payPauseSw">[\s\S]*?id="payPauseSw"><\/div>/, "", "payPause row");
-  p(' $("payPauseSw").checked = S.payPause !== false;', "", "payPause checked");
-  p('  $("payPauseSw").onchange = e => set("payPause", e.target.checked);\n', "", "payPause change");
+  p(/<div class="row"><label for="holdSel">/, SHORTCUT_ROWS + `\n      <div class="row"><label for="holdSel">`, "shortcut rows");
   p("Auto: downloads on Wi-Fi and verifies it, then one tap installs. Your key and settings stay.", "A card appears here when a new version is out. It downloads inside Wispr; tap Install and Wispr restarts into the new version. Your key and settings stay.", "updates text");
   p('<option value="auto">Auto download</option><option value="notify">Just notify me</option>', '<option value="auto">Check automatically</option>', "update options");
   p(/<p class="legal">Every update is checked before install:[^<]*<\/p>/, '<p class="legal">Updates download inside Wispr from this project\'s GitHub Releases and are checked against their checksum before install.</p>', "update legal");

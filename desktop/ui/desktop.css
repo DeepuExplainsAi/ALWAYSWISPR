@@ -46,3 +46,6 @@ body.hasUpd .app{padding-top:44px}
 @media (min-width:1280px){
   .app{grid-template-columns:340px minmax(0,1fr);padding-inline:var(--space-2xl)}
 }
+
+/* Android-only settings */
+.row:has(> #holdSel, > #payPauseSw), .row:has(#holdSel), .row:has(#payPauseSw) { display: none !important; }
