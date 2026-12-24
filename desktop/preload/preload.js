@@ -14,6 +14,20 @@ const micError = (e) => ({
   NotReadableError: "Another app is using the microphone. Close it and try again.",
 }[e.name] || `Microphone error: ${e.name}: ${e.message}`);
 
+/** Some drivers reject the tuned settings, or have a broken "default" device: try plain audio, then each input. */
+async function anyMic(md, first) {
+  if (first.name === "NotAllowedError") throw first;
+  try { return await md.getUserMedia({ audio: true }); } catch {}
+  const inputs = (await md.enumerateDevices()).filter((d) => d.kind === "audioinput");
+  for (const d of inputs) {
+    try { return await md.getUserMedia({ audio: { deviceId: { exact: d.deviceId } } }); } catch {}
+  }
+  first.detail = inputs.length
+    ? `Windows listed ${inputs.length} input(s) but none would open (${first.name}). Check Sound settings > Input.`
+    : "Windows gave Wispr no input device. In Sound settings > Input, enable your microphone and set it as default, then restart Wispr.";
+  throw first;
+}
+
 function makeRecorder() {
   let error = "", ready = null, rec = null, stream = null, ctx = null, timer = 0, maxTimer = 0, chunks = [], t0 = 0, lvl = 0, cancelled = false;
 
@@ -30,7 +44,7 @@ function makeRecorder() {
     cancelled = false; chunks = [];
     const md = navigator.mediaDevices;
     ready = md.getUserMedia({ audio: { channelCount: 1, sampleRate: 32000, echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
-      .catch((e) => (e.name === "NotAllowedError" ? Promise.reject(e) : md.getUserMedia({ audio: true }))) // some drivers reject the tuned settings
+      .catch((e) => anyMic(md, e))
       .then((s) => {
       if (cancelled) { s.getTracks().forEach((t) => t.stop()); return false; }
       stream = s;
@@ -53,7 +67,7 @@ function makeRecorder() {
     }).catch((e) => {
       cleanup();
       error = micError(e);
-      if (!cancelled) { ipcRenderer.send("mic:error", e.name); onFail?.(error); }
+      if (!cancelled) { ipcRenderer.send("mic:error", e.name, e.detail || e.message); onFail?.(error); }
       return false;
     });
   }

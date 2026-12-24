@@ -72,7 +72,7 @@ function togglePanel() {
 }
 
 function makeBubble() {
-  bubbleWin = make("bubble", "bubble.html", { width: 260, height: 56, backgroundColor: "#00000000", frame: false, transparent: true, focusable: false, alwaysOnTop: true, skipTaskbar: true, resizable: false, hasShadow: false });
+  bubbleWin = make("bubble", "bubble.html", { width: 150, height: 34, backgroundColor: "#00000000", frame: false, transparent: true, focusable: false, alwaysOnTop: true, skipTaskbar: true, resizable: false, hasShadow: false });
   bubbleWin.setAlwaysOnTop(true, "screen-saver");
   if (MAC) bubbleWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   bubbleWin.setIgnoreMouseEvents(false);
@@ -91,7 +91,7 @@ function toBubble(...args) {
 
 // The orb can be dragged anywhere (up, down, sideways); the place is remembered. The tray menu puts it back.
 let programmatic = 0, moveTimer, dragFrom = null;
-const PILL_H = 56;
+const PILL_H = 34;
 
 function pillHome() {
   let saved = null;
@@ -121,7 +121,7 @@ function bubble(state, msg) {
     return;
   }
   dragFrom = null; // layout changes: end any drag in progress
-  const w = state === "rec" || state === "start" ? 260 : Math.min(380, Math.max(150, 90 + String(msg || "").length * 7));
+  const w = state === "rec" || state === "start" ? 150 : Math.min(380, Math.max(150, 90 + String(msg || "").length * 7));
   const home = pillHome();
   programmatic = Date.now();
   const next = { x: Math.round(home.cx - w / 2), y: home.y, width: w, height: PILL_H };
@@ -486,7 +486,12 @@ ipcMain.on("bubble:drag", (_e, ph, x, y) => {
   else if (ph === "end") dragFrom = null;
   else if (dragFrom) bubbleWin.setPosition(Math.round(dragFrom.b.x + x - dragFrom.x), Math.round(dragFrom.b.y + y - dragFrom.y));
 });
-ipcMain.on("mic:error", (_e, name) => { if (name === "NotAllowedError") requestPerm("mic"); });
+ipcMain.on("mic:error", (_e, name, detail) => {
+  if (name === "NotAllowedError") return requestPerm("mic");
+  if (name !== "NotFoundError") return;
+  new Notification({ title: "Wispr can't find a microphone", body: detail }).show();
+  if (process.platform === "win32") shell.openExternal("ms-settings:sound");
+});
 ipcMain.on("rec:fail", (_e, msg) => endDictation(msg, true));
 
 // ---------- start ----------
