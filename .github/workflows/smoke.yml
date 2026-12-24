@@ -21,6 +21,7 @@ jobs:
       - run: npm run build:ui
       - run: npm i --no-save playwright-core
       - run: node node_modules/electron/install.js
+      - run: npx playwright-core install chromium
       - run: node scripts/smoke.js
       - uses: actions/upload-artifact@v6
         if: always()

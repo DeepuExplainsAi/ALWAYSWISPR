@@ -8,8 +8,14 @@ const kind = (process.argv.find((a) => a.startsWith("--wispr-kind=")) || "").sli
 const MIN_MS = 700;
 const MAX_MS = 15 * 60 * 1000;
 
+const micError = (e) => ({
+  NotAllowedError: "Microphone is blocked. Turn on microphone access for desktop apps in your system settings.",
+  NotFoundError: "No microphone found. Plug one in or pick a default input device.",
+  NotReadableError: "Another app is using the microphone. Close it and try again.",
+}[e.name] || `Microphone error: ${e.name}: ${e.message}`);
+
 function makeRecorder() {
-  let ready = null, rec = null, stream = null, ctx = null, timer = 0, maxTimer = 0, chunks = [], t0 = 0, lvl = 0, cancelled = false;
+  let error = "", ready = null, rec = null, stream = null, ctx = null, timer = 0, maxTimer = 0, chunks = [], t0 = 0, lvl = 0, cancelled = false;
 
   const cleanup = () => {
     clearInterval(timer); clearTimeout(maxTimer); lvl = 0;
@@ -22,7 +28,10 @@ function makeRecorder() {
   /** Returns at once (like the Android bridge); mic problems show up in stop(). */
   function start(onMax, onReady, onFail) {
     cancelled = false; chunks = [];
-    ready = navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, sampleRate: 32000, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then((s) => {
+    const md = navigator.mediaDevices;
+    ready = md.getUserMedia({ audio: { channelCount: 1, sampleRate: 32000, echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+      .catch((e) => (e.name === "NotAllowedError" ? Promise.reject(e) : md.getUserMedia({ audio: true }))) // some drivers reject the tuned settings
+      .then((s) => {
       if (cancelled) { s.getTracks().forEach((t) => t.stop()); return false; }
       stream = s;
       ctx = new AudioContext();
@@ -41,12 +50,17 @@ function makeRecorder() {
       maxTimer = setTimeout(() => onMax?.(), MAX_MS);
       onReady?.();
       return true;
-    }).catch(() => { cleanup(); if (!cancelled) onFail?.(); return false; });
+    }).catch((e) => {
+      cleanup();
+      error = micError(e);
+      if (!cancelled) { ipcRenderer.send("mic:error", e.name); onFail?.(error); }
+      return false;
+    });
   }
 
   /** { buf, mime } | { err } */
   async function stop() {
-    if (!(await ready)) { cleanup(); return { err: "Couldn't use the microphone. Allow it for Wispr and try again." }; }
+    if (!(await ready)) { cleanup(); return { err: error }; }
     const ms = Date.now() - t0;
     const r = rec;
     await new Promise((done) => { r.onstop = done; r.stop(); });
@@ -66,7 +80,7 @@ const q = JSON.stringify;
 if (kind === "bubble") {
   const rec = makeRecorder();
   ipcRenderer.on("rec", async (_e, cmd) => {
-    if (cmd === "start") rec.start(() => ipcRenderer.send("bubble:click", "stop"), () => ipcRenderer.send("rec:ready"), () => ipcRenderer.send("rec:fail", "Couldn't use the microphone. Allow it for Wispr and try again."));
+    if (cmd === "start") rec.start(() => ipcRenderer.send("bubble:click", "stop"), () => ipcRenderer.send("rec:ready"), (msg) => ipcRenderer.send("rec:fail", msg));
     else if (cmd === "cancel") rec.cancel();
     else if (cmd === "stop") {
       const r = await rec.stop();

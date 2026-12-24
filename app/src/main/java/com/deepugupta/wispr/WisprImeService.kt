@@ -195,11 +195,11 @@ class WisprImeService : InputMethodService() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            setBackgroundColor(Color.TRANSPARENT)
+            background = GradientDrawable().apply { setColor(Color.BLACK); cornerRadius = dp(30).toFloat() }
             setPadding(dp(6), dp(4), dp(6), dp(4))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
-                dp(52),
+                dp(72),
                 Gravity.CENTER
             )
         }
@@ -209,7 +209,7 @@ class WisprImeService : InputMethodService() {
             layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
         }
         waveView = SilkWaveView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(60), 1f).apply {
                 marginStart = dp(6)
                 marginEnd = dp(6)
             }
@@ -719,17 +719,6 @@ class WisprImeService : InputMethodService() {
 
     /** Compact 22-strand additive luminous orange 3D silk-mesh waveform with adaptive dB noise-floor normalizer. */
     private class SilkWaveView(ctx: Context) : View(ctx) {
-        private val pSilk = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
-        }
-        private val pCore = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
-        }
-        private val path = Path()
         private var running = false
         private var level = 0.14f
         private var noiseFloorDB = -55.0
@@ -775,71 +764,7 @@ class WisprImeService : InputMethodService() {
             if (w <= 2f || h <= 2f) return
             val cy = h / 2f
             val t = (SystemClock.uptimeMillis() - startMs) / 1000f
-            val maxAmp = (h * 0.46f) * (0.30f + 0.70f * max(0.18f, level))
-            val steps = 44
-            val d = resources.displayMetrics.density
-
-            val layer = canvas.saveLayer(0f, 0f, w, h, null)
-            pSilk.strokeWidth = max(0.85f, d * 0.72f)
-
-            val nP = 14
-            for (j in 0 until nP) {
-                val frac = j / (nP - 1f)
-                val mid = 1f - abs(frac - 0.5f) * 2f
-                val twist = (frac - 0.5f) * 2.1f
-                val rc = (235 + 20 * mid).toInt()
-                val gc = (85 + 115 * mid.pow(1.2f)).toInt()
-                val bc = (8 + 95 * mid.pow(2.2f)).toInt()
-                val alpha = ((0.14f + 0.24f * mid) * 255f).toInt().coerceIn(18, 255)
-                pSilk.color = Color.argb(alpha, rc, gc, bc)
-                path.reset()
-                for (i in 0..steps) {
-                    val u = i / steps.toFloat()
-                    val x = u * w
-                    val env = sin(PI.toFloat() * u).pow(1.25f)
-                    val c1 = sin(u * PI.toFloat() * 3.1f + t * 2.6f + twist * 1.15f)
-                    val c2 = 0.55f * sin(u * PI.toFloat() * 5.4f - t * 3.2f + twist * 1.85f)
-                    val c3 = 0.30f * cos(u * PI.toFloat() * 8.2f + t * 2.0f - twist * 2.4f)
-                    val pinch = sin(u * PI.toFloat() * 2.6f - t * 1.7f + frac * PI.toFloat())
-                    val amp = maxAmp * (0.55f + 0.45f * abs(pinch))
-                    val y = cy + env * amp * (c1 + c2 + c3) * 0.52f * (0.45f + 0.55f * (1f - frac * 0.4f))
-                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                canvas.drawPath(path, pSilk)
-            }
-
-            val nC = 8
-            for (j in 0 until nC) {
-                val frac = j / (nC - 1f)
-                val mid = 1f - abs(frac - 0.5f) * 2f
-                val twist = (frac - 0.5f) * 1.9f
-                val rc = (245 + 10 * mid).toInt()
-                val gc = (110 + 105 * mid).toInt()
-                val bc = (18 + 90 * mid.pow(2f)).toInt()
-                val alpha = ((0.12f + 0.20f * mid) * 255f).toInt().coerceIn(16, 255)
-                pSilk.color = Color.argb(alpha, rc, gc, bc)
-                path.reset()
-                for (i in 0..steps) {
-                    val u = i / steps.toFloat()
-                    val x = u * w
-                    val env = sin(PI.toFloat() * u).pow(1.35f)
-                    val c1 = sin(u * PI.toFloat() * 2.5f - t * 2.9f + twist * 1.3f)
-                    val c2 = 0.48f * cos(u * PI.toFloat() * 6.0f + t * 2.3f - twist * 1.7f)
-                    val y = cy - env * maxAmp * 0.78f * (c1 + c2) * 0.55f
-                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                canvas.drawPath(path, pSilk)
-            }
-
-            pCore.shader = LinearGradient(
-                0f, cy, w, cy,
-                intArrayOf(Color.TRANSPARENT, Color.argb(135, 255, 165, 65), Color.argb(215, 255, 240, 210), Color.argb(135, 255, 165, 65), Color.TRANSPARENT),
-                floatArrayOf(0f, 0.2f, 0.5f, 0.8f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            pCore.strokeWidth = max(1f, d * 0.95f)
-            canvas.drawLine(0f, cy, w, cy, pCore)
-            canvas.restoreToCount(layer)
+            SilkWave.draw(canvas, 0f, w, cy, h, t % 600f, level, resources.displayMetrics.density)
 
             if (running) postInvalidateOnAnimation()
         }

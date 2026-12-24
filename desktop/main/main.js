@@ -72,7 +72,7 @@ function togglePanel() {
 }
 
 function makeBubble() {
-  bubbleWin = make("bubble", "bubble.html", { width: 200, height: 44, backgroundColor: "#00000000", frame: false, transparent: true, focusable: false, alwaysOnTop: true, skipTaskbar: true, resizable: false, hasShadow: false });
+  bubbleWin = make("bubble", "bubble.html", { width: 260, height: 56, backgroundColor: "#00000000", frame: false, transparent: true, focusable: false, alwaysOnTop: true, skipTaskbar: true, resizable: false, hasShadow: false });
   bubbleWin.setAlwaysOnTop(true, "screen-saver");
   if (MAC) bubbleWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   bubbleWin.setIgnoreMouseEvents(false);
@@ -91,7 +91,7 @@ function toBubble(...args) {
 
 // The orb can be dragged anywhere (up, down, sideways); the place is remembered. The tray menu puts it back.
 let programmatic = 0, moveTimer, dragFrom = null;
-const PILL_H = 44;
+const PILL_H = 56;
 
 function pillHome() {
   let saved = null;
@@ -121,10 +121,10 @@ function bubble(state, msg) {
     return;
   }
   dragFrom = null; // layout changes: end any drag in progress
-  const w = state === "rec" || state === "start" ? 200 : Math.min(380, Math.max(150, 90 + String(msg || "").length * 7));
+  const w = state === "rec" || state === "start" ? 260 : Math.min(380, Math.max(150, 90 + String(msg || "").length * 7));
   const home = pillHome();
   programmatic = Date.now();
-  const next = { x: Math.round(home.cx - w / 2), y: home.y, width: w, height: 44 };
+  const next = { x: Math.round(home.cx - w / 2), y: home.y, width: w, height: PILL_H };
   const cur = liveBubble().getBounds();
   if (cur.x !== next.x || cur.y !== next.y || cur.width !== next.width || cur.height !== next.height) bubbleWin.setBounds(next); // same size: no resize, no flicker
   toBubble("bubble", state, msg);
@@ -257,7 +257,8 @@ function applyAutostart(on) {
 }
 
 // ---------- permissions ----------
-const media = (t) => (MAC || process.platform === "win32") ? systemPreferences.getMediaAccessStatus(t) === "granted" : true;
+// Windows reports "not-determined"/"unknown" for desktop apps that can record fine: only an explicit block counts there.
+const media = (t) => MAC ? systemPreferences.getMediaAccessStatus(t) === "granted" : process.platform !== "win32" || !["denied", "restricted"].includes(systemPreferences.getMediaAccessStatus(t));
 const perms = () => ({ mic: media("microphone"), paste: MAC ? systemPreferences.isTrustedAccessibilityClient(false) : true });
 
 function requestPerm(name) {
@@ -485,6 +486,7 @@ ipcMain.on("bubble:drag", (_e, ph, x, y) => {
   else if (ph === "end") dragFrom = null;
   else if (dragFrom) bubbleWin.setPosition(Math.round(dragFrom.b.x + x - dragFrom.x), Math.round(dragFrom.b.y + y - dragFrom.y));
 });
+ipcMain.on("mic:error", (_e, name) => { if (name === "NotAllowedError") requestPerm("mic"); });
 ipcMain.on("rec:fail", (_e, msg) => endDictation(msg, true));
 
 // ---------- start ----------

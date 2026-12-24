@@ -13,8 +13,6 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -23,18 +21,15 @@ import android.view.View
 import android.view.animation.DecelerateInterpolator
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.sin
 
 /**
  * Floating Wispr Orb & compact luminous orange 3D silk-ribbon recording pill:
  *  - Idle: 56dp glowing dark-glass orange particle orb.
- *  - Recording: compact 176x42dp dark pill [X] [22-strand orange 3D silk-mesh waveform] [✓].
+ *  - Recording: compact 176x42dp dark pill [X] [white silk-mesh waveform] [✓].
  *  - Writing: orbiting luminous amber arc around the orb.
  */
 class BubbleView(ctx: Context) : View(ctx) {
@@ -60,8 +55,8 @@ class BubbleView(ctx: Context) : View(ctx) {
 
     // Larger 56dp Orb, compact 176x42dp waveform pill
     private val orbBox get() = d(56f)
-    private val pillW get() = d(176f)
-    private val pillH get() = d(42f)
+    private val pillW get() = min(d(280f), resources.displayMetrics.widthPixels - d(24f))
+    private val pillH get() = d(60f)
 
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
     private val body = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -71,16 +66,6 @@ class BubbleView(ctx: Context) : View(ctx) {
     private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-    private val silk = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-        xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
-    }
-    private val core = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-        xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
-    }
     private val path = Path()
     private val rect = RectF()
     private var shaderKey = ""
@@ -153,7 +138,7 @@ class BubbleView(ctx: Context) : View(ctx) {
     fun zoneAt(x: Float): Zone {
         if (!expanded) return Zone.ORB
         val w = width.toFloat()
-        val end = d(40f)
+        val end = d(52f)
         return when {
             x <= end -> Zone.CANCEL
             x >= w - end -> Zone.DONE
@@ -265,10 +250,12 @@ class BubbleView(ctx: Context) : View(ctx) {
         val pad = d(2f)
         val rad = (h - pad * 2) / 2f
 
-        // Borderless floating waveform — no box or outline around the wave
+        // solid black pill so the white wave is visible over any app
+        fill.color = Color.argb(240, 0, 0, 0)
+        c.drawRoundRect(pad, pad, w - pad, h - pad, rad, rad, fill)
 
         // Left Cancel button [✕]
-        val br = d(14f)
+        val br = d(19f)
         val lx = pad + d(4f) + br
         val cy = h / 2f
         fill.color = Color.parseColor("#2B231D")
@@ -296,74 +283,6 @@ class BubbleView(ctx: Context) : View(ctx) {
         val wl = lx + br + d(6f)
         val wr = rx - br - d(6f)
         val ww = max(10f, wr - wl)
-        val wh = h - d(10f)
-        val maxAmp = (wh * 0.46f) * (0.30f + 0.70f * max(0.18f, level))
-        val steps = 42
-
-        val layer = c.saveLayer(wl, pad, wr, h - pad, null)
-
-        // 14 primary silky contour strands with progressive phase twist (3D moire fold effect)
-        val nPrimary = 14
-        silk.strokeWidth = max(0.85f, d(0.7f))
-        for (j in 0 until nPrimary) {
-            val frac = j / (nPrimary - 1f)
-            val mid = 1f - abs(frac - 0.5f) * 2f
-            val twist = (frac - 0.5f) * 2.1f
-            val rCol = (235 + 20 * mid).toInt()
-            val gCol = (85 + 115 * mid.pow(1.2f)).toInt()
-            val bCol = (8 + 95 * mid.pow(2.2f)).toInt()
-            val alpha = ((0.14f + 0.24f * mid) * 255f).toInt().coerceIn(18, 255)
-            silk.color = Color.argb(alpha, rCol, gCol, bCol)
-            path.reset()
-            for (i in 0..steps) {
-                val u = i / steps.toFloat()
-                val x = wl + u * ww
-                val env = sin(PI.toFloat() * u).pow(1.25f)
-                val c1 = sin(u * PI.toFloat() * 3.1f + t * 2.6f + twist * 1.15f)
-                val c2 = 0.55f * sin(u * PI.toFloat() * 5.4f - t * 3.2f + twist * 1.85f)
-                val c3 = 0.30f * cos(u * PI.toFloat() * 8.2f + t * 2.0f - twist * 2.4f)
-                val pinch = sin(u * PI.toFloat() * 2.6f - t * 1.7f + frac * PI.toFloat())
-                val amp = maxAmp * (0.55f + 0.45f * abs(pinch))
-                val y = cy + env * amp * (c1 + c2 + c3) * 0.52f * (0.45f + 0.55f * (1f - frac * 0.4f))
-                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            }
-            c.drawPath(path, silk)
-        }
-
-        // 8 counter-twisting secondary crossing silk strands
-        val nCross = 8
-        for (j in 0 until nCross) {
-            val frac = j / (nCross - 1f)
-            val mid = 1f - abs(frac - 0.5f) * 2f
-            val twist = (frac - 0.5f) * 1.9f
-            val rCol = (245 + 10 * mid).toInt()
-            val gCol = (110 + 105 * mid).toInt()
-            val bCol = (18 + 90 * mid.pow(2f)).toInt()
-            val alpha = ((0.12f + 0.20f * mid) * 255f).toInt().coerceIn(16, 255)
-            silk.color = Color.argb(alpha, rCol, gCol, bCol)
-            path.reset()
-            for (i in 0..steps) {
-                val u = i / steps.toFloat()
-                val x = wl + u * ww
-                val env = sin(PI.toFloat() * u).pow(1.35f)
-                val c1 = sin(u * PI.toFloat() * 2.5f - t * 2.9f + twist * 1.3f)
-                val c2 = 0.48f * cos(u * PI.toFloat() * 6.0f + t * 2.3f - twist * 1.7f)
-                val y = cy - env * maxAmp * 0.78f * (c1 + c2) * 0.55f
-                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            }
-            c.drawPath(path, silk)
-        }
-
-        // Smooth continuous luminous center filament
-        core.shader = LinearGradient(
-            wl, cy, wr, cy,
-            intArrayOf(Color.TRANSPARENT, Color.argb(135, 255, 165, 65), Color.argb(215, 255, 240, 210), Color.argb(135, 255, 165, 65), Color.TRANSPARENT),
-            floatArrayOf(0f, 0.2f, 0.5f, 0.8f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        core.strokeWidth = max(1f, d(0.95f))
-        c.drawLine(wl, cy, wr, cy, core)
-
-        c.restoreToCount(layer)
+        SilkWave.draw(c, wl, ww, cy, h - d(8f), t % 600f, level, dp)
     }
 }
