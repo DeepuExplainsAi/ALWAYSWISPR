@@ -22,6 +22,8 @@ const server = http.createServer((req, res) => {
   });
 });
 
+const shot = (p, n) => p.screenshot({ path: path.join(shots, `${n}.png`) });
+
 async function step(name, fn) {
   try { console.log("OK  ", name, (await fn()) ?? ""); }
   catch (e) { errors.push(name); console.log("FAIL", name, e.message.split("\n")[0]); }
@@ -67,7 +69,6 @@ async function androidPages() {
     for (let i = 0; i < 50; i++) { const w = app.windows().find((w) => w.url().includes(file)); if (w) return w; await sleep(200); }
     throw new Error(`no window ${file}`);
   };
-  const shot = (p, n) => p.screenshot({ path: path.join(shots, `${n}.png`) });
 
   const main = await page("index.html");
   await main.reload(); await sleep(1500);
