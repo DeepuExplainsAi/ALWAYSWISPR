@@ -1,4 +1,17 @@
-## Wispr v5.2.1 (Android, Windows, macOS, Linux)
+## Wispr v5.2.2 (Android, Windows, macOS, Linux)
+
+### Changed
+- **New waveform**: white layered silk waves on a solid black pill (bubble, voice keyboard and PC), visible over any app.
+
+### Fixed
+- **Windows / macOS / Linux: Settings did not open.** It opens again, and Android-only options are hidden on PC.
+- **Mini window**: removed the leftover empty "Screen" tab that caused a script error.
+- **PC microphone**: retries with default audio settings, shows the real reason when the mic fails, and opens the system microphone settings when it is blocked.
+- Windows no longer asks you to "Allow" the microphone when it is not blocked.
+
+If Windows still says the microphone is blocked: Settings → Privacy & security → Microphone → turn on **Let desktop apps access your microphone**.
+
+## Wispr v5.2.1 (previous) (Android, Windows, macOS, Linux)
 
 ### Changed (Android)
 - **Floating bubble is back**: it appears over any keyboard and types straight into the text box. It needs the Wispr **Accessibility** permission (Restricted setting: App info → ⋮ → Allow restricted settings).
