@@ -175,10 +175,10 @@ object Engine {
     }
 
     internal fun whisperPrompt(st: Store, lang: String): String? {
-        val style = if (lang == "auto" && st.bool("deva")) Prompts.HI_HINT else when (lang) {
+        // Auto and English get no example sentence: Whisper copied it into the text and stuck to one language.
+        val style = when (lang) {
             "hinglish" -> Prompts.HINGLISH_HINT
             "hi" -> Prompts.HI_HINT
-            "auto", "en" -> Prompts.AUTO_HINT
             else -> null
         }
         val vocab = st.vocabulary().take(40).joinToString(", ")

@@ -80,6 +80,22 @@ async function androidPages() {
       if (bad.length) throw new Error(bad.join("; "));
     });
   }
+  for (const theme of [true, false]) await step(`keyboard window ${theme ? "dark" : "light"}`, async () => {
+    const p = await browser.newPage({ viewport: { width: 411, height: 360 }, deviceScaleFactor: 2 });
+    const bad = [];
+    p.on("pageerror", (e) => bad.push(e.message));
+    await p.addInitScript((s) => {
+      const reply = { getSettings: s, models: "[]", chatHistory: "[]", sourceText: "kal meeting hai" };
+      window.WisprPanel = new Proxy({}, { get: (_, n) => () => (n in reply ? reply[n] : "") });
+    }, JSON.stringify({ ...JSON.parse(settings), dark: theme }));
+    await p.goto(pathToFileURL(path.join(dir, "../app/src/main/assets/web/panel.html")).href + "#tab=edit");
+    for (const t of ["edit", "home", "chat", "models"]) {
+      await p.click(`[data-tab=${t}]`, { timeout: 3000 });
+      if (!(await p.isVisible(`#t-${t}`))) throw new Error(t + " tab is blank");
+      await shot(p, `kbwin-${theme ? "dark" : "light"}-${t}`);
+    }
+    if (bad.length) throw new Error(bad.join("; "));
+  });
   await browser.close();
 }
 
