@@ -35,7 +35,7 @@ object Engine {
     fun io(block: () -> Unit) { pool.execute { block() } }
     internal fun post(r: () -> Unit) { main.post { r() } }
 
-    fun submit(ctx: Context, raw: File, onStatus: (String) -> Unit, onDone: (Boolean, String, String) -> Unit) {
+    fun submit(ctx: Context, raw: File, typed: String, onStatus: (String) -> Unit, onDone: (Boolean, String, String) -> Unit) {
         val app = ctx.applicationContext
         pool.execute {
             val st = Store.get(app)
@@ -52,7 +52,7 @@ object Engine {
                 post { onDone(false, "Couldn't save the recording. Try again.", "") }
             } else {
                 st.addItem(JSONObject().put("id", id).put("t", System.currentTimeMillis()).put("status", "pending").put("mode", st.str("mode")))
-                work(app, id, onStatus, onDone)
+                work(app, id, onStatus, onDone, typed)
             }
         }
     }
@@ -98,7 +98,7 @@ object Engine {
         }
     }
 
-    private fun work(app: Context, id: String, onStatus: (String) -> Unit, onDone: (Boolean, String, String) -> Unit) {
+    private fun work(app: Context, id: String, onStatus: (String) -> Unit, onDone: (Boolean, String, String) -> Unit, typed: String = "") {
         if (!running.add(id)) {
             post { onDone(false, "Already working on this one…", id) }
             return
@@ -123,7 +123,7 @@ object Engine {
                 val r = raw
                 st.patchItem(id) { it.put("raw", r) }
             }
-            val shaped = shape(app, st, key, raw, base, onStatus)
+            val shaped = shape(app, st, key, raw, base, typed, onStatus)
             if (shaped.isBlank()) throw NoSpeech()
             val text = st.applySpell(shaped)
             st.patchItem(id) { it.put("status", "ok"); it.put("text", text); it.remove("raw") }
@@ -193,13 +193,15 @@ object Engine {
         system: String,
         rawText: String,
         base: String = Groq.DEFAULT_BASE,
-        isTranslateMode: Boolean = false
+        isTranslateMode: Boolean = false,
+        typed: String = ""
     ): TranscriptCore.GuardedOutcome {
         val chosen = st.str("llm")
         var last: GroqError? = null
         val chain = CooldownManager.preferHealthy(Models.textChain(chosen))
         val vocabHint = st.vocabulary().take(40).joinToString(", ")
-        val enrichedSystem = if (vocabHint.isNotBlank()) "$system\nCustom vocabulary (preserve exact spelling when spoken): $vocabHint" else system
+        var enrichedSystem = if (vocabHint.isNotBlank()) "$system\nCustom vocabulary (preserve exact spelling when spoken): $vocabHint" else system
+        if (typed.isNotBlank()) enrichedSystem += "\nAlready typed in this box, only for the topic and spellings; never repeat, answer or continue it: <typed>${typed.takeLast(400)}</typed>"
 
         for (m in chain) {
             try {
@@ -222,14 +224,14 @@ object Engine {
 
     private fun hasHindiScript(t: String): Boolean = HINDI_SCRIPT.containsMatchIn(t) || Translit.hasArabic(t)
 
-    private fun shape(app: Context, st: Store, key: String, raw: String, base: String, onStatus: (String) -> Unit): String {
+    private fun shape(app: Context, st: Store, key: String, raw: String, base: String, typed: String, onStatus: (String) -> Unit): String {
         val mode = st.str("mode")
         val lang = st.str("lang")
         val deva = st.bool("deva")
         val fix = st.bool("fixWrite")
 
         fun runGuarded(sys: String, input: String, translate: Boolean = false): String {
-            val res = withRetry(app, onStatus) { chatAnyGuarded(st, key, sys, input, base, translate) }
+            val res = withRetry(app, onStatus) { chatAnyGuarded(st, key, sys, input, base, translate, typed) }
             if (res.isEmptyFiller) return ""
             return res.text
         }

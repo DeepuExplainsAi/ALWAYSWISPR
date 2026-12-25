@@ -349,7 +349,8 @@ class BubbleService : AccessibilityService() {
             return
         }
         setState(St.WORK)
-        Engine.submit(this, f, { m -> toast(m) }) { ok, text, id -> onResult(ok, text, id) }
+        val typed = inserter.focusedEditable()?.takeIf { !it.isPassword && !it.isShowingHintText && !numeric(it) }?.text?.toString().orEmpty()
+        Engine.submit(this, f, typed, { m -> toast(m) }) { ok, text, id -> onResult(ok, text, id) }
     }
 
     private fun cancelRec() {

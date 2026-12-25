@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
@@ -565,6 +566,7 @@ class WisprImeService : InputMethodService() {
         Engine.submit(
             applicationContext,
             file,
+            typedSoFar(),
             onStatus = { msg -> h.post { statusView?.text = msg } },
             onDone = { ok, text, _ ->
                 h.post {
@@ -578,6 +580,18 @@ class WisprImeService : InputMethodService() {
                 }
             }
         )
+    }
+
+    /** What is already in the box, so misheard words can be fixed to fit the topic. Never from password boxes. */
+    private fun typedSoFar(): String {
+        val type = currentInputEditorInfo?.inputType ?: 0
+        val variation = type and InputType.TYPE_MASK_VARIATION
+        val secret = when (type and InputType.TYPE_MASK_CLASS) {
+            InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            else -> true // numbers, phones, dates: nothing there helps with words
+        }
+        return if (secret) "" else currentInputConnection?.getTextBeforeCursor(400, 0)?.toString().orEmpty()
     }
 
     private fun resetUi(msg: String) {

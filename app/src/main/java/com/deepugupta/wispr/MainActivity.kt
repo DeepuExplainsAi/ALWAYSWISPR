@@ -393,7 +393,7 @@ class MainActivity : Activity() {
                 cb(id, false, "Too short. Hold on a moment longer.")
                 return
             }
-            Engine.submit(this@MainActivity, f, { m -> status(id, m) }) { ok, text, _ -> cb(id, ok, text) }
+            Engine.submit(this@MainActivity, f, "", { m -> status(id, m) }) { ok, text, _ -> cb(id, ok, text) }
         }
 
         @JavascriptInterface
