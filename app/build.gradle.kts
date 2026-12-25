@@ -32,6 +32,7 @@ android {
         applicationId = "com.deepugupta.wispr"
         minSdk = 26
         targetSdk = 37
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = System.getenv("WISPR_VERSION_CODE")?.toIntOrNull() ?: codeOf(wisprVersion)
         versionName = wisprVersion
         buildConfigField("String", "OWNER", "\"Deepu Gupta\"")
@@ -59,8 +60,13 @@ android {
         }
     }
 
+    // CI can run the device test against the shrunk (R8) build that users actually install.
+    val shrunkTest = providers.gradleProperty("wispr.shrunkTest").isPresent
+    if (shrunkTest) testBuildType = "release"
+
     buildTypes {
         release {
+            if (shrunkTest) { proguardFile("proguard-devicetest.pro"); testProguardFile("proguard-devicetest.pro") }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -86,4 +92,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test:rules:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }
