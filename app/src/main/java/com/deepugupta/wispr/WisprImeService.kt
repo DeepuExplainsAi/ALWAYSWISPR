@@ -12,6 +12,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -20,6 +21,8 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsetsController
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -51,6 +54,7 @@ class WisprImeService : InputMethodService() {
     private var recording = false
     private var busy = false
     private var panelOpen = false
+    private var navInset = 0
     private var statusView: TextView? = null
     private var modeButtons: List<Pair<String, TextView>> = emptyList()
     private var orb: BubbleView? = null
@@ -78,9 +82,12 @@ class WisprImeService : InputMethodService() {
         val outer = FrameLayout(this).apply {
             setBackgroundColor(c.bg)
             // Android 15+ draws the keyboard behind the navigation bar: keep the bottom row above it.
+            // A view rebuilt by the theme button must start with the room already there, or its last row is cut off.
+            setPadding(0, 0, 0, navInset)
             setOnApplyWindowInsetsListener { v, insets ->
                 @Suppress("DEPRECATION")
-                v.setPadding(0, 0, 0, insets.systemWindowInsetBottom)
+                navInset = insets.systemWindowInsetBottom
+                v.setPadding(0, 0, 0, navInset)
                 insets
             }
         }
@@ -90,7 +97,7 @@ class WisprImeService : InputMethodService() {
         }
         keyboardBox = box
 
-        // Modes, theme, mini window
+        // Back to typing, modes, mini window
         val modes = LinearLayout(this).apply {
             background = round(c.key, 12)
             setPadding(dp(3), dp(3), dp(3), dp(3))
@@ -101,13 +108,28 @@ class WisprImeService : InputMethodService() {
                 gravity = Gravity.CENTER
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 setOnClickListener { store.put("mode", id); showMode() }
+                pressable()
                 modes.addView(this, LinearLayout.LayoutParams(0, dp(36), 1f))
             }
         }
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val back = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            background = round(c.strong, 14)
+            contentDescription = "Switch to your typing keyboard"
+            setOnClickListener { switchKeyboard() }
+            pressable()
+            addView(ImageView(context).apply { setImageResource(R.drawable.kb_keyboard); setColorFilter(c.onStrong) }, dp(22), dp(22))
+            addView(TextView(context).apply {
+                text = "ABC"
+                setTextColor(c.onStrong)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(6), 0, 0, 0)
+            })
+        }
+        top.addView(back, LinearLayout.LayoutParams(dp(76), dp(42)).apply { marginEnd = dp(6) })
         top.addView(modes, LinearLayout.LayoutParams(0, dp(42), 1f))
-        top.addView(iconKey(R.drawable.kb_theme, "Dark or light keyboard", c.key, c.ink) { toggleTheme() },
-            LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(6) })
         top.addView(iconKey(R.drawable.kb_window, "All features", c.key, c.ink) { if (!recording && !busy) openMiniPanel("home") },
             LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(6) })
         box.addView(top)
@@ -131,8 +153,12 @@ class WisprImeService : InputMethodService() {
         stage.addView(delete, FrameLayout.LayoutParams(dp(56), dp(48), Gravity.END or Gravity.CENTER_VERTICAL))
         orb = BubbleView(this).apply {
             var downX = 0f
-            setOnTouchListener { _, e ->
+            setOnTouchListener { v, e ->
                 if (e.action == MotionEvent.ACTION_DOWN) downX = e.x
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> v.press(true)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.press(false)
+                }
                 false
             }
             setOnClickListener {
@@ -147,31 +173,19 @@ class WisprImeService : InputMethodService() {
         stage.addView(orb, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         box.addView(stage, LinearLayout.LayoutParams(-1, dp(68)))
 
-        // Back to the typing keyboard | space | enter
+        // Theme | space | enter
         val bottom = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        val back = LinearLayout(this).apply {
-            gravity = Gravity.CENTER
-            background = round(c.strong, 14)
-            contentDescription = "Switch to your typing keyboard"
-            setOnClickListener { switchKeyboard() }
-            addView(ImageView(context).apply { setImageResource(R.drawable.kb_keyboard); setColorFilter(c.onStrong) }, dp(26), dp(26))
-            addView(TextView(context).apply {
-                text = "ABC"
-                setTextColor(c.onStrong)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(dp(8), 0, 0, 0)
-            })
-        }
-        bottom.addView(back, LinearLayout.LayoutParams(0, dp(52), 1.3f))
+        bottom.addView(iconKey(R.drawable.kb_theme, "Dark or light keyboard", c.key, c.ink) { toggleTheme() },
+            LinearLayout.LayoutParams(0, dp(52), 0.8f))
         val space = TextView(this).apply {
             text = "space"
             gravity = Gravity.CENTER
             setTextColor(c.ink)
             background = round(c.key, 14)
             setOnClickListener { currentInputConnection?.commitText(" ", 1) }
+            pressable()
         }
-        bottom.addView(space, LinearLayout.LayoutParams(0, dp(52), 1.6f).apply { marginStart = dp(6); marginEnd = dp(6) })
+        bottom.addView(space, LinearLayout.LayoutParams(0, dp(52), 2.4f).apply { marginStart = dp(6); marginEnd = dp(6) })
         bottom.addView(iconKey(R.drawable.kb_enter, "Enter", c.key, c.ink) { sendKeyChar('\n') }, LinearLayout.LayoutParams(0, dp(52), 0.8f))
         box.addView(bottom, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
 
@@ -194,10 +208,23 @@ class WisprImeService : InputMethodService() {
         else Palette(c("#F1F2F4"), c("#FFFFFF"), c("#18181B"), c("#55555C"), c("#2B2B31"), c("#FFFFFF"))
     }
 
+    /** Dark arrows on the light keyboard, light ones on the dark: the system's hide button must stay visible. */
+    private fun tintNavBar() {
+        if (Build.VERSION.SDK_INT < 30) return
+        val light = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        window.window?.insetsController?.setSystemBarsAppearance(if (store.bool("kbDark")) 0 else light, light)
+    }
+
+    override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        super.onStartInputView(info, restarting)
+        tintNavBar()
+    }
+
     private fun toggleTheme() {
         if (recording || busy) return
         store.put("kbDark", !store.bool("kbDark"))
         setInputView(onCreateInputView())
+        tintNavBar()
     }
 
     private fun showMode() {
@@ -228,7 +255,7 @@ class WisprImeService : InputMethodService() {
             setPadding(pad, dp(9), pad, dp(9))
             if (size != 24) setPadding(pad, pad, pad, pad)
             setOnClickListener { onClick() }
-        }
+        }.pressable()
 
     private fun switchKeyboard() {
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
@@ -290,14 +317,18 @@ class WisprImeService : InputMethodService() {
         ensurePanelWeb(tab)
         keyboardBox?.visibility = View.GONE
         panelBox?.visibility = View.VISIBLE
+        panelBox?.popIn()
         if (loaded) panelJs("window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})")
     }
 
     private fun closeMiniPanel() {
         panelOpen = false
-        panelBox?.visibility = View.GONE
-        keyboardBox?.visibility = View.VISIBLE
-        showMode()
+        panelBox?.popOut {
+            panelBox?.visibility = View.GONE
+            keyboardBox?.visibility = View.VISIBLE
+            keyboardBox?.popIn()
+            showMode()
+        }
     }
 
     private fun panelJs(code: String) {
@@ -474,7 +505,11 @@ class WisprImeService : InputMethodService() {
     /** Orb, pill or spinning orb. The side keys make room for the pill. */
     private fun show(mode: BubbleView.Mode) {
         orb?.setMode(mode)
-        sideKeys.forEach { it.visibility = if (mode == BubbleView.Mode.REC) View.INVISIBLE else View.VISIBLE }
+        sideKeys.forEach {
+            val hide = mode == BubbleView.Mode.REC
+            if (!hide && it.visibility != View.VISIBLE) { it.alpha = 0f; it.animate().alpha(1f).setDuration(220) }
+            it.visibility = if (hide) View.INVISIBLE else View.VISIBLE
+        }
     }
 
     private fun openWispr(ask: String?) {

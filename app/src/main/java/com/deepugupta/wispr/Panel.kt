@@ -69,7 +69,10 @@ class Panel(private val svc: BubbleService) {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
         w.setBackgroundColor(Color.TRANSPARENT)
+        w.alpha = 0f // rises in once the page is there
         w.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) = view.popIn()
+
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 loader.shouldInterceptRequest(request.url)
 
@@ -86,7 +89,6 @@ class Panel(private val svc: BubbleService) {
         lp.format = PixelFormat.TRANSLUCENT
         lp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         lp.flags = BASE_FLAGS or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-        lp.windowAnimations = android.R.style.Animation_Toast
         lp.alpha = 1f
         fit()
         try {
@@ -169,9 +171,12 @@ class Panel(private val svc: BubbleService) {
         if (voiceOn) { voiceOn = false; recorder.cancel(); svc.micForeground(false) }
         val w = web ?: return
         web = null
-        if (shown) runCatching { wm.removeView(w) }
+        val added = shown
         shown = false
-        w.destroy()
+        w.popOut {
+            if (added) runCatching { wm.removeView(w) }
+            w.destroy()
+        }
         svc.onPanelClosed()
     }
 
