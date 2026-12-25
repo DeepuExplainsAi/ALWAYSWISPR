@@ -114,7 +114,7 @@ class BubbleService : AccessibilityService() {
     private fun placeCentre() {
         centred = true
         lp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        lp.x = 0
+        lp.x = pos().getInt("recx", 0)
     }
 
     private fun relayout() { view?.let { v -> if (shown) runCatching { wm.updateViewLayout(v, lp) } } }
@@ -142,13 +142,14 @@ class BubbleService : AccessibilityService() {
             MotionEvent.ACTION_MOVE -> {
                 val dx = e.rawX - downX
                 val dy = e.rawY - downY
-                if (!dragging && !hold && st != St.REC && Math.hypot(dx.toDouble(), dy.toDouble()) > dp(10f)) {
+                if (!dragging && !hold && Math.hypot(dx.toDouble(), dy.toDouble()) > dp(10f)) {
                     dragging = true
                     h.removeCallbacks(holdRun)
                 }
                 if (dragging) {
-                    lp.x = if (rightSide) startX - dx.toInt() else startX + dx.toInt()
+                    lp.x = if (rightSide && !centred) startX - dx.toInt() else startX + dx.toInt()
                     lp.y = startY + dy.toInt()
+                    if (centred) { val m = (screenW() - v.width) / 2; lp.x = lp.x.coerceIn(-m, m) }
                     relayout()
                 }
             }
@@ -185,7 +186,15 @@ class BubbleService : AccessibilityService() {
         }
     }
 
+    private fun pos() = getSharedPreferences("bubble_pos", MODE_PRIVATE)
+
     private fun snap() {
+        if (centred) { // the recording bar stays exactly where it was dropped
+            val e = pos().edit().putInt("recx", lp.x)
+            if (imeTop > 0) e.putInt("recy", lp.y - imeTop)
+            e.apply()
+            return
+        }
         val sw = screenW()
         val w = view?.width ?: 0
         val left = if (rightSide) sw - lp.x - w else lp.x
@@ -268,7 +277,11 @@ class BubbleService : AccessibilityService() {
         if (!dragging) {
             val size = dp(56f)
             val base = if (imeTop > 0) imeTop else screenH() - dp(320f)
-            val off = if (yOff == Int.MIN_VALUE || st == St.REC) -size - dp(6f) else yOff
+            val off = when {
+                st == St.REC -> pos().getInt("recy", -size - dp(6f))
+                yOff == Int.MIN_VALUE -> -size - dp(6f)
+                else -> yOff
+            }
             lp.y = (base + off).coerceIn(dp(40f), maxOf(dp(40f), screenH() - size))
         }
         if (!shown) {
@@ -447,7 +460,7 @@ class BubbleService : AccessibilityService() {
                 St.PASTE -> BubbleView.Mode.PASTE
             }
         )
-        if (before != lp.gravity) relayout()
+        if (before != lp.gravity) { if (shown) show() else relayout() }
     }
 
     // ---------- helpers ----------

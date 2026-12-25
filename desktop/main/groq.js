@@ -97,16 +97,18 @@ async function listModels(key, customBase) {
   return new Set((data || []).filter((o) => o.active !== false && o.id).map((o) => o.id));
 }
 
-async function transcribe(key, audio, model, lang, prompt, mime = "audio/webm", customBase) {
+async function transcribe(key, audio, model, lang, prompt, mime = "audio/webm", customBase, force = null) {
   const f = new FormData();
   f.append("file", new Blob([audio], { type: mime }), `speech.${mime.includes("mp4") ? "m4a" : "webm"}`);
   f.append("model", model);
   f.append("response_format", TranscriptCore.responseFormat(model));
   f.append("temperature", "0");
-  const wl = ["auto", "or", "en", "hi", "hinglish"].includes(lang) ? null : lang;
+  const wl = force || (["auto", "or", "en", "hi", "hinglish"].includes(lang) ? null : lang);
   if (wl) f.append("language", wl);
   if (prompt && prompt.trim()) f.append("prompt", prompt);
   const body = await exec("audio/transcriptions", { method: "POST", headers: auth(key), body: f }, customBase);
+  const again = !force && TranscriptCore.retryLanguage(body, lang);
+  if (again) return transcribe(key, audio, model, lang, prompt, mime, customBase, again);
   try {
     return TranscriptCore.parseTranscriptionResponse(body, prompt);
   } catch {
@@ -126,7 +128,7 @@ async function complete(key, model, messages, temperature, maxTokens, customBase
 async function completeOnce(key, model, messages, temperature, maxTokens, extras, customBase) {
   const p = { model, messages, temperature, max_completion_tokens: maxTokens };
   if (extras) {
-    if (model.startsWith("openai/gpt-oss")) p.reasoning_effort = model.endsWith("120b") ? "medium" : "low";
+    if (model.startsWith("openai/gpt-oss")) p.reasoning_effort = "low";
     if (model.startsWith("qwen/")) p.reasoning_format = "hidden";
   }
   const body = await postJson(key, "chat/completions", p, customBase);

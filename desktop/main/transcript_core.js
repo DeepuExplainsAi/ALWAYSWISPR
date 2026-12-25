@@ -153,6 +153,15 @@ function isHintEcho(text, hint, segments) {
     (segments || []).some((s) => s.no_speech_prob >= HALLUCINATION_NO_SPEECH_THRESHOLD);
 }
 
+/** The language to force when the user picked English/Hindi/Hinglish but Whisper heard something else; else null. */
+function retryLanguage(body, lang) {
+  if (!["en", "hi", "hinglish"].includes(lang)) return null;
+  let heard = "";
+  try { heard = String(JSON.parse(body).language || "").toLowerCase(); } catch {}
+  if (!heard || ["english", "hindi", "urdu", "en", "hi", "ur"].includes(heard)) return null;
+  return lang === "en" ? "en" : "hi";
+}
+
 function parseTranscriptionResponse(body, hint = "") {
   try {
     const json = JSON.parse(body);
@@ -237,13 +246,13 @@ function appearsToHaveExecutedInstruction(rawTranscript, cleanedTranscript, isTr
 const sounds = (text) => Translit.toRoman(String(text || "")).toLowerCase().replace(/ph/g, "f").replace(/w/g, "v")
   .split(/[^\p{L}]+/u).filter(Boolean).map((w) => w[0] + w.slice(1).replace(/[aeiouy]/g, "").replace(/(.)\1+/g, "$1"));
 
-const CORRECTION = /\b(sorry|no actually|i mean|wait|rather|scratch|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\b|सॉरी|मतलब|नहीं नहीं|काट|हटा/i;
+const CORRECTION = /\b(sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\b|सॉरी|मतलब|नहीं नहीं|काट|हटा/i;
 
 /** The model replied to the speaker, or dropped a big part of what was said. */
 const REPLY = /^\W*(thank|thanks|you're welcome|you are welcome|welcome|sure|no problem|my pleasure|happy to|glad)\b/i;
 
 function changedWhatWasSaid(raw, out) {
-  const said = sounds(raw), written = sounds(out);
+  const said = sounds(stripFillers(raw)), written = sounds(out);
   if (!said.length || !written.length) return false;
   const heard = new Set(said);
   // spellings can't be compared across scripts ("क्वेश्चन" -> "question"), so there only look for a reply
@@ -251,10 +260,20 @@ function changedWhatWasSaid(raw, out) {
     if (REPLY.test(out) && !/थैंक|धन्यवाद|शुक्रिया|श्योर|वेलकम|شکریہ/.test(raw)) return true;
   } else if (written.filter((w) => heard.has(w)).length < written.length * 0.4) return true;
   if (/[?？]\s*$/.test(raw) && !/[?？]/.test(out)) return true;
-  return said.length >= 20 && written.length < said.length * 0.5 && !CORRECTION.test(raw);
+  return said.length >= 20 && written.length < said.length * 0.35 && !CORRECTION.test(raw);
 }
 
-function applyPostProcessGuards(rawTranscript, llmOutput, systemPrompt, isTranslateMode = false) {
+function applyPostProcessGuards(...args) {
+  const r = guard(...args);
+  return { ...r, text: stripFillers(r.text) };
+}
+
+/** Pure hesitation sounds; plain "um" is a real word in German and Portuguese, so it is left to the cleanup model. */
+const SOUND = "(?<![\\p{L}\\p{M}-])(?:u+m{2,}|u{2,}m+|u+h+m*|h+m{2,}|e+r+m+|अं+|उम्+)(?![\\p{L}\\p{M}-])";
+const HESITATION = new RegExp(`,? *${SOUND}(?= *(?:[.?!]|$))|${SOUND}[,…]* *`, "giu");
+const stripFillers = (text) => String(text).replace(HESITATION, "").trim();
+
+function guard(rawTranscript, llmOutput, systemPrompt, isTranslateMode = false) {
   const cleaned = sanitizePostProcessed(llmOutput, rawTranscript);
   if (!cleaned) {
     if (shouldDistrustEmptyCleanup(rawTranscript)) {
@@ -281,6 +300,7 @@ module.exports = {
   isSubtitleCredit,
   isHallucination,
   parseTranscriptionResponse,
+  retryLanguage,
   sanitizePostProcessed,
   shouldDistrustEmptyCleanup,
   echoesPrompt,

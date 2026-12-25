@@ -275,3 +275,23 @@ test("cleanup may not reply to the speaker or cut what was said", () => {
   const long = "first we will check the build then we will test the app on phone and after that we will publish the release page today";
   assert.strictEqual(run(long, "First we will check the build."), long);
 });
+
+test("fillers go, lists and corrections survive the guard", () => {
+  const run = (raw, out) => TranscriptCore.applyPostProcessGuards(raw, out, "sys").text;
+  assert.strictEqual(run("umm send uh the file", "umm send uh the file"), "send the file");
+  assert.strictEqual(run("अं कल आना", "अं कल आना"), "कल आना");
+  assert.strictEqual(run("hum umbrella lao", "Hum umbrella lao."), "Hum umbrella lao.");
+  for (const same of ["Wir treffen uns um 8 Uhr.", "I work at HM.", "uh-huh"]) assert.strictEqual(run(same, same), same);
+  assert.strictEqual(run("Is it ready, umm?", "Is it ready, umm?"), "Is it ready?");
+  const list = "- Doodh\n- Bread\n- Ande";
+  assert.strictEqual(run("umm points mein likho doodh bread aur ande", list), list);
+});
+
+test("a wrongly detected language is heard again in the chosen one", () => {
+  const retry = (language, lang) => TranscriptCore.retryLanguage(JSON.stringify({ text: "x", language }), lang);
+  assert.strictEqual(retry("korean", "hinglish"), "hi");
+  assert.strictEqual(retry("spanish", "en"), "en");
+  assert.strictEqual(retry("english", "hinglish"), null);
+  assert.strictEqual(retry("urdu", "hi"), null);
+  assert.strictEqual(retry("korean", "auto"), null);
+});

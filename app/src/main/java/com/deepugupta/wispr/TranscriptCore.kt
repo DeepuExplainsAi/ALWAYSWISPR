@@ -122,6 +122,14 @@ object TranscriptCore {
     fun responseFormat(model: String): String =
         if (model.trim().lowercase() in MODELS_SUPPORTING_VERBOSE_JSON) "verbose_json" else "json"
 
+    /** The language to force when the user picked English/Hindi/Hinglish but Whisper heard something else; else null. */
+    fun retryLanguage(body: String, lang: String): String? {
+        if (lang !in setOf("en", "hi", "hinglish")) return null
+        val heard = runCatching { JSONObject(body).optString("language") }.getOrDefault("").lowercase()
+        if (heard.isEmpty() || heard in setOf("english", "hindi", "urdu", "en", "hi", "ur")) return null
+        return if (lang == "en") "en" else "hi"
+    }
+
     /**
      * Parses Whisper JSON / verbose_json response. Returns "" if silence/hallucination is detected.
      */
@@ -283,14 +291,14 @@ object TranscriptCore {
             .split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
             .map { it.take(1) + it.drop(1).replace(Regex("[aeiouy]"), "").replace(Regex("(.)\\1+"), "$1") }
 
-    private val CORRECTION = Regex("\\b(sorry|no actually|i mean|wait|rather|scratch|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\\b|सॉरी|मतलब|नहीं नहीं|काट|हटा", RegexOption.IGNORE_CASE)
+    private val CORRECTION = Regex("\\b(sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\\b|सॉरी|मतलब|नहीं नहीं|काट|हटा", RegexOption.IGNORE_CASE)
 
     private val REPLY = Regex("^\\W*(thank|thanks|you're welcome|you are welcome|welcome|sure|no problem|my pleasure|happy to|glad)\\b", RegexOption.IGNORE_CASE)
     private val SPOKEN_REPLY = Regex("थैंक|धन्यवाद|शुक्रिया|श्योर|वेलकम|شکریہ")
 
     /** The model replied to the speaker, or dropped a big part of what was said. */
     private fun changedWhatWasSaid(raw: String, out: String): Boolean {
-        val said = sounds(raw)
+        val said = sounds(stripFillers(raw))
         val written = sounds(out)
         if (said.isEmpty() || written.isEmpty()) return false
         val heard = said.toSet()
@@ -299,7 +307,7 @@ object TranscriptCore {
             if (REPLY.containsMatchIn(out) && !SPOKEN_REPLY.containsMatchIn(raw)) return true
         } else if (written.count { it in heard } < written.size * 0.4) return true
         if (Regex("[?？]\\s*$").containsMatchIn(raw) && out.none { it == '?' || it == '？' }) return true
-        return said.size >= 20 && written.size < said.size * 0.5 && !CORRECTION.containsMatchIn(raw)
+        return said.size >= 20 && written.size < said.size * 0.35 && !CORRECTION.containsMatchIn(raw)
     }
 
     data class GuardedOutcome(
@@ -313,7 +321,19 @@ object TranscriptCore {
      * If a guardrail triggers (prompt echo, instruction execution, or distrusted EMPTY),
      * safely falls back to the raw transcript instead of pasting garbage or losing speech.
      */
+    /** Pure hesitation sounds; plain "um" is a real word in German and Portuguese, so it is left to the cleanup model. */
+    private const val SOUND = "(?<![\\p{L}\\p{M}-])(?:u+m{2,}|u{2,}m+|u+h+m*|h+m{2,}|e+r+m+|अं+|उम्+)(?![\\p{L}\\p{M}-])"
+    private val HESITATION = Regex(",? *$SOUND(?= *(?:[.?!]|$))|$SOUND[,…]* *", RegexOption.IGNORE_CASE)
+    private fun stripFillers(text: String): String = text.replace(HESITATION, "").trim()
+
     fun applyPostProcessGuards(
+        rawTranscript: String,
+        llmOutput: String,
+        systemPrompt: String,
+        isTranslateMode: Boolean = false
+    ): GuardedOutcome = guard(rawTranscript, llmOutput, systemPrompt, isTranslateMode).let { it.copy(text = stripFillers(it.text)) }
+
+    private fun guard(
         rawTranscript: String,
         llmOutput: String,
         systemPrompt: String,

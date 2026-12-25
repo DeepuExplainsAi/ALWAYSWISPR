@@ -138,19 +138,21 @@ object Groq {
      * Transcribes audio using verbose_json (for Whisper models) so TranscriptCore can inspect
      * segment-level no_speech_prob and filter silence hallucinations accurately.
      */
-    fun transcribe(key: String, audio: ByteArray, model: String, lang: String, prompt: String?, baseUrl: String = DEFAULT_BASE): String {
+    fun transcribe(key: String, audio: ByteArray, model: String, lang: String, prompt: String?, baseUrl: String = DEFAULT_BASE, force: String? = null): String {
         val fmt = TranscriptCore.responseFormat(model)
         val b = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("file", "speech.m4a", audio.toRequestBody("audio/mp4".toMediaType()))
             .addFormDataPart("model", model)
             .addFormDataPart("response_format", fmt)
             .addFormDataPart("temperature", "0")
-        val wl = when (lang) { "auto", "or", "en", "hi", "hinglish" -> null; else -> lang }
+        val wl = force ?: when (lang) { "auto", "or", "en", "hi", "hinglish" -> null; else -> lang }
         if (wl != null) b.addFormDataPart("language", wl)
         if (!prompt.isNullOrBlank()) b.addFormDataPart("prompt", prompt)
         val req = Request.Builder().url(normalizeBase(baseUrl) + "audio/transcriptions")
             .header("Authorization", "Bearer $key").post(b.build()).build()
         val body = exec(req)
+        val again = if (force == null) TranscriptCore.retryLanguage(body, lang) else null
+        if (again != null) return transcribe(key, audio, model, lang, prompt, baseUrl, again)
         return try {
             TranscriptCore.parseTranscriptionResponse(body, prompt)
         } catch (e: Exception) {
@@ -190,7 +192,7 @@ object Groq {
         val p = JSONObject().put("model", model).put("messages", messages)
             .put("temperature", temperature).put("max_completion_tokens", maxTokens)
         if (extras) {
-            if (model.startsWith("openai/gpt-oss")) p.put("reasoning_effort", if (model.endsWith("120b")) "medium" else "low")
+            if (model.startsWith("openai/gpt-oss")) p.put("reasoning_effort", "low")
             if (model.startsWith("qwen/")) p.put("reasoning_format", "hidden")
         }
         val body = postJson(key, "chat/completions", p, baseUrl)
