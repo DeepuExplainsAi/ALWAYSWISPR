@@ -17,9 +17,9 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 
-/** Fine white mesh wave driven by the voice: flat and still in silence. Same maths as desktop/ui/bubble.html. */
+/** Fine orange mesh wave driven by the voice: flat and still in silence. Same maths as desktop/ui/bubble.html. */
 class VoiceWave {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.WHITE }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val path = Path()
     private var floorDb = -50f
     private var level = 0f
@@ -52,7 +52,8 @@ class VoiceWave {
                 val y = cy + height / 2f * level * env * wave * (0.45f + 0.55f * k)
                 if (n == 0) path.moveTo(left, y) else path.lineTo(left + width * x, y)
             }
-            paint.alpha = 60 + (110 * k).toInt()
+            // theme orange (#FF8A1F) at the back, lighter towards the front
+            paint.color = Color.argb(90 + (150 * k).toInt(), 255, 138 + (70 * k).toInt(), 31 + (110 * k).toInt())
             c.drawPath(path, paint)
         }
     }

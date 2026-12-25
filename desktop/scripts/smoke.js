@@ -33,7 +33,7 @@ async function step(name, fn) {
 async function wave() {
   const browser = await chromium.launch();
   await step("wave follows the voice only", async () => {
-    const p = await browser.newPage({ viewport: { width: 150, height: 34 }, deviceScaleFactor: 4 });
+    const p = await browser.newPage({ viewport: { width: 120, height: 32 }, deviceScaleFactor: 4 });
     await p.addInitScript(() => {
       window.amp = 0;
       window.WisprBubble = { level: () => window.amp && window.amp * (0.8 + Math.random() * 0.4), click() {}, drag() {}, on: (cb) => (window.state = cb) };

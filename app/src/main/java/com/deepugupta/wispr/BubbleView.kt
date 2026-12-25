@@ -28,7 +28,7 @@ import kotlin.math.sin
 /**
  * Floating Wispr Orb & compact luminous orange 3D silk-ribbon recording pill:
  *  - Idle: 56dp glowing dark-glass orange particle orb.
- *  - Recording: compact 140x36dp dark pill [X] [voice wave] [✓].
+ *  - Recording: compact 116x32dp dark pill [X] [voice wave] [✓].
  *  - Writing: orbiting luminous amber arc around the orb.
  */
 class BubbleView(ctx: Context) : View(ctx) {
@@ -50,8 +50,8 @@ class BubbleView(ctx: Context) : View(ctx) {
 
     // Larger 56dp Orb, compact 176x42dp waveform pill
     private val orbBox get() = d(56f)
-    private val pillW get() = d(140f)
-    private val pillH get() = d(36f)
+    private val pillW get() = d(116f)
+    private val pillH get() = d(32f)
 
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
     private val body = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -114,7 +114,7 @@ class BubbleView(ctx: Context) : View(ctx) {
     fun zoneAt(x: Float): Zone {
         if (!expanded) return Zone.ORB
         val w = width.toFloat()
-        val end = d(36f)
+        val end = d(32f)
         return when {
             x <= end -> Zone.CANCEL
             x >= w - end -> Zone.DONE
@@ -226,7 +226,7 @@ class BubbleView(ctx: Context) : View(ctx) {
         val pad = d(2f)
         val rad = (h - pad * 2) / 2f
 
-        // solid black pill so the white wave is visible over any app
+        // solid dark pill so the wave is visible over any app
         fill.color = Color.parseColor("#F2170802")
         c.drawRoundRect(pad, pad, w - pad, h - pad, rad, rad, fill)
         rim.color = Color.argb(150, 255, 138, 31)
@@ -234,8 +234,8 @@ class BubbleView(ctx: Context) : View(ctx) {
         c.drawRoundRect(pad, pad, w - pad, h - pad, rad, rad, rim)
 
         // Left Cancel button [✕]
-        val br = d(12f)
-        val lx = pad + d(4f) + br
+        val br = d(11f)
+        val lx = pad + d(3f) + br
         val cy = h / 2f
         fill.color = Color.parseColor("#2B231D")
         c.drawCircle(lx, cy, br, fill)
@@ -246,7 +246,7 @@ class BubbleView(ctx: Context) : View(ctx) {
         c.drawLine(lx + xs, cy - xs, lx - xs, cy + xs, stroke)
 
         // Right Done button [✓]
-        val rx = w - pad - d(4f) - br
+        val rx = w - pad - d(3f) - br
         fill.shader = LinearGradient(rx, cy - br, rx, cy + br, Color.parseColor("#FF9A3D"), Color.parseColor("#E85D04"), Shader.TileMode.CLAMP)
         c.drawCircle(rx, cy, br, fill)
         fill.shader = null
@@ -258,10 +258,10 @@ class BubbleView(ctx: Context) : View(ctx) {
         stroke.strokeWidth = d(2f)
         c.drawPath(path, stroke)
 
-        // Center 22-strand additive luminous orange 3D silk-mesh waveform
-        val wl = lx + br + d(6f)
-        val wr = rx - br - d(6f)
+        // Center orange mesh wave
+        val wl = lx + br + d(2f)
+        val wr = rx - br - d(2f)
         val ww = max(10f, wr - wl)
-        wave.draw(c, wl, ww, cy, h - d(12f))
+        wave.draw(c, wl, ww, cy, h - d(8f))
     }
 }

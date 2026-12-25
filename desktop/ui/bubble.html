@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <style>
 html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 12px system-ui,sans-serif;-webkit-user-select:none}
-#pill{cursor:grab;touch-action:none;animation:in .18s cubic-bezier(.2,.9,.3,1) both;position:absolute;inset:0;display:flex;align-items:center;gap:6px;padding:0 5px;border-radius:999px;background:#170802f2;box-shadow:inset 0 0 0 1px #ff8a1f99;color:#fff}
+#pill{cursor:grab;touch-action:none;animation:in .18s cubic-bezier(.2,.9,.3,1) both;position:absolute;inset:0;display:flex;align-items:center;gap:2px;padding:0 4px;border-radius:999px;background:#170802f2;box-shadow:inset 0 0 0 1px #ff8a1f99;color:#fff}
 button{flex:none;width:24px;height:24px;border:0;border-radius:50%;color:#fff;font-size:12px;line-height:1;cursor:pointer;transition:transform .14s,filter .14s;display:flex;align-items:center;justify-content:center}
 button:hover{filter:brightness(1.18)}button:active{transform:scale(.9)}
 #no{background:#2b231d}
@@ -41,7 +41,7 @@ pill.addEventListener("pointerdown", (e) => {
 for (const ev of ["pointerup", "pointercancel"]) pill.addEventListener(ev, () => B.drag("end"));
 pill.addEventListener("pointermove", (e) => { if (pill.hasPointerCapture(e.pointerId)) B.drag("move", e.screenX, e.screenY); });
 
-// Fine white mesh wave driven by the voice (same maths as VoiceWave.kt)
+// Fine orange mesh wave driven by the voice (same maths as VoiceWave.kt)
 let floorDb, level = 0, phase = 0, timer = 0;
 function size() {
   const r = devicePixelRatio || 1, b = cv.getBoundingClientRect();
@@ -72,7 +72,7 @@ function tick() {
 function draw() {
   const W = cv.width, H = cv.height, STRANDS = 12, POINTS = 64;
   g.clearRect(0, 0, W, H);
-  g.strokeStyle = "#fff"; g.lineWidth = H / 40;
+  g.lineWidth = H / 40;
   for (let i = 0; i < STRANDS; i++) {
     const k = i / (STRANDS - 1);
     g.beginPath();
@@ -82,7 +82,8 @@ function draw() {
       const wave = 0.65 * Math.sin(19 * x - phase + 2.2 * k) + 0.35 * Math.sin(31 * x + 0.6 * phase + 4 * k);
       g.lineTo(W * x, H / 2 + H / 2 * level * env * wave * (0.45 + 0.55 * k));
     }
-    g.globalAlpha = (60 + 110 * k) / 255;
+    // theme orange (#FF8A1F) at the back, lighter towards the front
+    g.strokeStyle = `rgba(255,${138 + 70 * k},${31 + 110 * k},${(90 + 150 * k) / 255})`;
     g.stroke();
   }
 }
