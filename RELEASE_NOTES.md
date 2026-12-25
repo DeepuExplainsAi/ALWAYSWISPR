@@ -1,4 +1,10 @@
-## Wispr v5.2.4 (Android, Windows, macOS, Linux)
+## Wispr v5.2.5 (Android, Windows, macOS, Linux)
+
+- **Phone:** the voice wave was invisible while recording. Fixed.
+- **Phone:** a pop-up or notification from a payment-like app could switch Wispr off everywhere. Now it pauses only when that app is on screen.
+- If the orb is already gone, turn Wispr on again in Settings > Accessibility.
+
+## Wispr v5.2.4 (Android, Windows, macOS, Linux) (previous)
 
 - **Wave:** a small, fine orange mesh wave with no box or border behind it. Flat in silence, moves with your voice.
 - **Buttons:** smaller, quieter cancel and done buttons.
