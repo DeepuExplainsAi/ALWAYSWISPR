@@ -12,6 +12,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -20,6 +21,8 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsetsController
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -51,6 +54,7 @@ class WisprImeService : InputMethodService() {
     private var recording = false
     private var busy = false
     private var panelOpen = false
+    private var navInset = 0
     private var statusView: TextView? = null
     private var modeButtons: List<Pair<String, TextView>> = emptyList()
     private var orb: BubbleView? = null
@@ -78,9 +82,12 @@ class WisprImeService : InputMethodService() {
         val outer = FrameLayout(this).apply {
             setBackgroundColor(c.bg)
             // Android 15+ draws the keyboard behind the navigation bar: keep the bottom row above it.
+            // A view rebuilt by the theme button must start with the room already there, or its last row is cut off.
+            setPadding(0, 0, 0, navInset)
             setOnApplyWindowInsetsListener { v, insets ->
                 @Suppress("DEPRECATION")
-                v.setPadding(0, 0, 0, insets.systemWindowInsetBottom)
+                navInset = insets.systemWindowInsetBottom
+                v.setPadding(0, 0, 0, navInset)
                 insets
             }
         }
@@ -201,10 +208,23 @@ class WisprImeService : InputMethodService() {
         else Palette(c("#F1F2F4"), c("#FFFFFF"), c("#18181B"), c("#55555C"), c("#2B2B31"), c("#FFFFFF"))
     }
 
+    /** Dark arrows on the light keyboard, light ones on the dark: the system's hide button must stay visible. */
+    private fun tintNavBar() {
+        if (Build.VERSION.SDK_INT < 30) return
+        val light = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        window.window?.insetsController?.setSystemBarsAppearance(if (store.bool("kbDark")) 0 else light, light)
+    }
+
+    override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        super.onStartInputView(info, restarting)
+        tintNavBar()
+    }
+
     private fun toggleTheme() {
         if (recording || busy) return
         store.put("kbDark", !store.bool("kbDark"))
         setInputView(onCreateInputView())
+        tintNavBar()
     }
 
     private fun showMode() {
