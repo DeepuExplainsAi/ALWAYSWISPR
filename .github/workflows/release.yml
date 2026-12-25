@@ -63,6 +63,12 @@ jobs:
             echo "::warning::No signing secrets: this test APK uses a temporary debug key (fine for testing, not for releases)."
           fi
 
+      - name: Draw test for the recording pill
+        run: gradle :app:testDebugUnitTest --no-daemon
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: wave, path: app/build/wave, if-no-files-found: ignore }
+
       - name: Build release APK
         env:
           WISPR_REPO: ${{ github.repository }}
