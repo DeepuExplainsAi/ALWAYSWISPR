@@ -9,6 +9,7 @@ package com.deepugupta.wispr
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
@@ -85,16 +86,10 @@ class WisprImeService : InputMethodService() {
         val outer = FrameLayout(this).apply {
             setBackgroundColor(c.bg)
             // Android 15+ draws the keyboard behind the navigation bar: keep the bottom row above it.
-            // Take that room before the first measure: padding that only arrives later can leave the window
-            // too short, which cuts off the last row.
-            if (Build.VERSION.SDK_INT >= 30) navInset = getSystemService(WindowManager::class.java)
-                .maximumWindowMetrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom
-            setPadding(0, 0, 0, navInset)
+            reserveNavBar(this, 0)
             setOnApplyWindowInsetsListener { v, insets ->
                 @Suppress("DEPRECATION")
-                navInset = insets.systemWindowInsetBottom
-                v.setPadding(0, 0, 0, navInset)
-                v.post { v.requestLayout() } // measure again with the new room
+                reserveNavBar(v, insets.systemWindowInsetBottom)
                 insets
             }
         }
@@ -206,6 +201,35 @@ class WisprImeService : InputMethodService() {
         return outer
     }
 
+    /**
+     * Android 15+ draws the keyboard behind the navigation bar, so the last row needs room below it.
+     * After the screen was off the reported inset can be 0 or come too late: keep the largest one seen,
+     * and never less than the system's own bar height.
+     */
+    private fun reserveNavBar(v: View, reported: Int) {
+        if (Build.VERSION.SDK_INT < 35) return
+        val bar = getSystemService(WindowManager::class.java).maximumWindowMetrics.windowInsets
+            .getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom
+        navInset = if (bar == 0) reported else maxOf(navInset, reported, bar) // 0: the bar is at the side
+        if (v.paddingBottom != navInset) {
+            v.setPadding(0, 0, 0, navInset)
+            v.post { v.requestLayout() }
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        navInset = 0 // turned or navigation mode changed
+        super.onConfigurationChanged(newConfig)
+    }
+
+    /** Puts the keys back exactly: an animation cut short by the screen going off must not leave them hidden. */
+    private fun settle() {
+        panelOpen = false
+        panelBox?.animate()?.cancel()
+        panelBox?.visibility = View.GONE
+        keyboardBox?.apply { animate().cancel(); alpha = 1f; translationY = 0f; scaleX = 1f; scaleY = 1f; visibility = View.VISIBLE }
+    }
+
     private class Palette(val bg: Int, val key: Int, val ink: Int, val hint: Int, val strong: Int, val onStrong: Int)
 
     /** Dark by default, like Gboard. */
@@ -224,6 +248,8 @@ class WisprImeService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        if (!restarting) settle()
+        keyboardBox?.rootView?.requestApplyInsets()
         tintNavBar()
     }
 
@@ -608,7 +634,7 @@ class WisprImeService : InputMethodService() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
 
     override fun onFinishInputView(finishingInput: Boolean) {
-        if (panelOpen) closeMiniPanel()
+        settle()
         super.onFinishInputView(finishingInput)
     }
 
