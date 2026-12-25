@@ -140,8 +140,9 @@ object Groq {
      */
     fun transcribe(key: String, audio: ByteArray, model: String, lang: String, prompt: String?, baseUrl: String = DEFAULT_BASE, force: String? = null): String {
         val fmt = TranscriptCore.responseFormat(model)
+        val wav = audio.size > 4 && String(audio, 0, 4) == "RIFF" // a quiet recording that Louder turned up
         val b = MultipartBody.Builder().setType(MultipartBody.FORM)
-            .addFormDataPart("file", "speech.m4a", audio.toRequestBody("audio/mp4".toMediaType()))
+            .addFormDataPart("file", if (wav) "speech.wav" else "speech.m4a", audio.toRequestBody((if (wav) "audio/wav" else "audio/mp4").toMediaType()))
             .addFormDataPart("model", model)
             .addFormDataPart("response_format", fmt)
             .addFormDataPart("temperature", "0")

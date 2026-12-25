@@ -1,14 +1,15 @@
-## Wispr v5.6.0 (Android, Windows, macOS, Linux)
+## Wispr v5.6.1 (Android, Windows, macOS, Linux)
 
 **Android: download any ONE of these two APKs**
 
 ### 1. APK WITHOUT Accessibility
-**`Keyboard-Wispr-v5.6.0.apk`**: voice keyboard only. Choose this if you use Google Pay or the install gets blocked.
+**`Keyboard-Wispr-v5.6.1.apk`**: voice keyboard only. Choose this if you use Google Pay or the install gets blocked.
 
 ### 2. APK WITH Accessibility
-**`Wispr-by-Deepu-Gupta-v5.6.0.apk`**: floating orb only, no voice keyboard. Play Protect or Google Pay may block it.
+**`Wispr-by-Deepu-Gupta-v5.6.1.apk`**: floating orb only, no voice keyboard. Play Protect or Google Pay may block it.
 
 - The two APKs are separate: installing one replaces the other, and your key and settings stay.
+- **Quiet voice (Android):** a soft recording is turned up before it is written down.
 - **Fixed:** the keyboard's bottom row (space, enter) could be cut off, in dark and light, and the keyboard could fail to open properly after the screen was off.
 - **Fewer wrong words:** words that only sound like what you said are now fixed to fit the topic.
 - **Android:** the text already in the box (last 400 characters, never passwords) is sent with your dictation to your AI provider, so it knows what you are talking about.
