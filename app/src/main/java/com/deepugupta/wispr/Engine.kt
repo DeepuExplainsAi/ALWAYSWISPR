@@ -161,7 +161,6 @@ object Engine {
         for (m in chain) {
             try {
                 val t = Groq.transcribe(key, audio, m, lang, prompt, base)
-                if (m != chosen && base == Groq.DEFAULT_BASE) st.put("stt", m)
                 return t
             } catch (e: GroqError) {
                 if (e.code == 429) {
@@ -209,7 +208,6 @@ object Engine {
             try {
                 val llmOut = Groq.chat(key, m, enrichedSystem, rawText, base)
                 val guarded = TranscriptCore.applyPostProcessGuards(rawText, llmOut, enrichedSystem, isTranslateMode)
-                if (m != chosen && base == Groq.DEFAULT_BASE) st.put("llm", m)
                 return guarded
             } catch (e: GroqError) {
                 if (e.code == 429) {

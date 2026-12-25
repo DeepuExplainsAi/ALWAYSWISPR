@@ -1,14 +1,20 @@
-## Wispr v5.6.1 (Android, Windows, macOS, Linux)
+## Wispr v5.7.0 (Android, Windows, macOS, Linux)
 
 **Android: download any ONE of these two APKs**
 
 ### 1. APK WITHOUT Accessibility
-**`Keyboard-Wispr-v5.6.1.apk`**: voice keyboard only. Choose this if you use Google Pay or the install gets blocked.
+**`Keyboard-Wispr-v5.7.0.apk`**: voice keyboard only. Choose this if you use Google Pay or the install gets blocked.
 
 ### 2. APK WITH Accessibility
-**`Wispr-by-Deepu-Gupta-v5.6.1.apk`**: floating orb only, no voice keyboard. Play Protect or Google Pay may block it.
+**`Wispr-by-Deepu-Gupta-v5.7.0.apk`**: floating orb only, no voice keyboard. Play Protect or Google Pay may block it.
 
 - The two APKs are separate: installing one replaces the other, and your key and settings stay.
+- **Better default AI model:** Qwen 3.8 27B now does clean-up, translate, edit and chat. It got more misheard words right in our tests. GPT-OSS 120B takes over when its free limit is used up.
+- **Fixed:** after one rate limit the app stayed on the backup model for good.
+- Speech recognition stays on Whisper Large v3, the more accurate one in our tests.
+
+## Wispr v5.6.1 (Android, Windows, macOS, Linux) (previous)
+
 - **Quiet voice (Android):** a soft recording is turned up before it is written down.
 - **Fixed:** the keyboard's bottom row (space, enter) could be cut off, in dark and light, and the keyboard could fail to open properly after the screen was off.
 - **Fewer wrong words:** words that only sound like what you said are now fixed to fit the topic.

@@ -30,9 +30,9 @@ object Models {
         M("whisper-large-v3", "Whisper Large v3", "Most accurate, best for fast speech", Kind.STT),
         M("whisper-large-v3-turbo", "Whisper v3 Turbo", "Fastest", Kind.STT),
 
-        M("openai/gpt-oss-120b", "GPT-OSS 120B", "Best quality (default)", Kind.TEXT),
-        M("openai/gpt-oss-20b", "GPT-OSS 20B", "Fastest replies (default)", Kind.TEXT),
-        M("qwen/qwen3.8-27b", "Qwen 3.8 27B", "Strong multilingual fallback", Kind.TEXT, preview = true),
+        M("qwen/qwen3.8-27b", "Qwen 3.8 27B", "Best for Hinglish, translate and chat (default)", Kind.TEXT, preview = true),
+        M("openai/gpt-oss-120b", "GPT-OSS 120B", "Backup when the default hits its limit", Kind.TEXT),
+        M("openai/gpt-oss-20b", "GPT-OSS 20B", "Fastest replies", Kind.TEXT),
         M("qwen/qwen3.6-27b", "Qwen 3.6 27B", "Strong multilingual", Kind.TEXT, preview = true),
         M("groq/compound", "Groq Compound", "Searches the web for live answers (250/day)", Kind.TEXT, web = true),
         M("groq/compound-mini", "Groq Compound Mini", "Quick web search answers (250/day)", Kind.TEXT, web = true)
@@ -40,8 +40,8 @@ object Models {
 
     const val DEFAULT_STT = "whisper-large-v3"
     const val FAST_STT = "whisper-large-v3-turbo"
-    const val DEFAULT_LLM = "openai/gpt-oss-120b"
-    const val FAST_LLM = "openai/gpt-oss-20b"
+    const val DEFAULT_LLM = "qwen/qwen3.8-27b"
+    const val BACKUP_LLM = "openai/gpt-oss-120b"
 
     val DEAD: Set<String> = setOf(
         "llama-3.3-70b-versatile", "llama-3.1-8b-instant", "llama3-70b-8192", "llama3-8b-8192",
@@ -75,7 +75,7 @@ object Models {
     /** Automatically includes any new live Text/LLM model Groq introduces in the future. */
     fun textChain(chosen: String): List<String> {
         val liveText = liveIds?.filter { find(it) == null && it !in DEAD && !NOT_CHAT.containsMatchIn(it) }?.sorted().orEmpty()
-        return usable(listOf(chosen, DEFAULT_LLM, FAST_LLM) + ALL.filter { it.kind == Kind.TEXT && !it.web }.map { it.id } + liveText)
+        return usable(listOf(chosen, DEFAULT_LLM, BACKUP_LLM) + ALL.filter { it.kind == Kind.TEXT && !it.web }.map { it.id } + liveText)
     }
 
     fun json(live: Set<String>?): String {

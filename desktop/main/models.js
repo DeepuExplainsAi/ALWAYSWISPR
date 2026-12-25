@@ -5,9 +5,9 @@ const m = (id, label, note, kind, o = {}) => ({ id, label, note, kind, preview: 
 const ALL = [
   m("whisper-large-v3", "Whisper Large v3", "Most accurate, best for fast speech", "stt"),
   m("whisper-large-v3-turbo", "Whisper v3 Turbo", "Fastest", "stt"),
-  m("openai/gpt-oss-120b", "GPT-OSS 120B", "Best quality (default)", "text"),
-  m("openai/gpt-oss-20b", "GPT-OSS 20B", "Fastest replies (default)", "text"),
-  m("qwen/qwen3.8-27b", "Qwen 3.8 27B", "Strong multilingual fallback", "text", { preview: true }),
+  m("qwen/qwen3.8-27b", "Qwen 3.8 27B", "Best for Hinglish, translate and chat (default)", "text", { preview: true }),
+  m("openai/gpt-oss-120b", "GPT-OSS 120B", "Backup when the default hits its limit", "text"),
+  m("openai/gpt-oss-20b", "GPT-OSS 20B", "Fastest replies", "text"),
   m("qwen/qwen3.6-27b", "Qwen 3.6 27B", "Strong multilingual", "text", { preview: true }),
   m("groq/compound", "Groq Compound", "Searches the web for live answers (250/day)", "text", { web: true }),
   m("groq/compound-mini", "Groq Compound Mini", "Quick web search answers (250/day)", "text", { web: true }),
@@ -15,8 +15,8 @@ const ALL = [
 
 const DEFAULT_STT = "whisper-large-v3";
 const FAST_STT = "whisper-large-v3-turbo";
-const DEFAULT_LLM = "openai/gpt-oss-120b";
-const FAST_LLM = "openai/gpt-oss-20b";
+const DEFAULT_LLM = "qwen/qwen3.8-27b";
+const BACKUP_LLM = "openai/gpt-oss-120b";
 
 const DEAD = new Set([
   "llama-3.3-70b-versatile", "llama-3.1-8b-instant", "llama3-70b-8192", "llama3-8b-8192",
@@ -37,7 +37,7 @@ const usable = (list) => {
 
 const STT_RE = /whisper|transcribe|stt/i;
 const sttChain = (chosen) => usable([chosen, DEFAULT_STT, FAST_STT, ...(liveIds ? [...liveIds].filter((id) => STT_RE.test(id) && !DEAD.has(id)).sort() : [])]);
-const textChain = (chosen) => usable([chosen, DEFAULT_LLM, FAST_LLM, ...ALL.filter((x) => x.kind === "text" && !x.web).map((x) => x.id), ...(liveIds ? [...liveIds].filter((id) => !find(id) && !DEAD.has(id) && !NOT_CHAT.test(id)).sort() : [])]);
+const textChain = (chosen) => usable([chosen, DEFAULT_LLM, BACKUP_LLM, ...ALL.filter((x) => x.kind === "text" && !x.web).map((x) => x.id), ...(liveIds ? [...liveIds].filter((id) => !find(id) && !DEAD.has(id) && !NOT_CHAT.test(id)).sort() : [])]);
 
 const NOT_CHAT = /guard|safeguard|orpheus|tts|whisper|transcribe|embed|moderation|playai/i;
 
@@ -53,4 +53,4 @@ function json(live) {
   return JSON.stringify(out);
 }
 
-module.exports = { setLive, ALL, DEFAULT_STT, FAST_STT, DEFAULT_LLM, FAST_LLM, DEAD, find, sttChain, textChain, json };
+module.exports = { setLive, ALL, DEFAULT_STT, FAST_STT, DEFAULT_LLM, BACKUP_LLM, DEAD, find, sttChain, textChain, json };

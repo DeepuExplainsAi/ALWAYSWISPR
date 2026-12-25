@@ -43,6 +43,12 @@ class Store {
     let changed = false;
     for (const k of ["llm", "chatModel"]) if (Models.DEAD.has(this.settings[k])) { this.settings[k] = Models.DEFAULT_LLM; changed = true; }
     if (Models.DEAD.has(this.settings.stt)) { this.settings.stt = Models.DEFAULT_STT; changed = true; }
+    // v5.7: new default text model; older versions also saved rate-limit fallbacks as the pick.
+    if ((this.settings.schema ?? 0) < 5) {
+      for (const k of ["llm", "chatModel"]) if (String(this.settings[k]).startsWith("openai/gpt-oss")) this.settings[k] = Models.DEFAULT_LLM;
+      this.settings.schema = 5;
+      changed = true;
+    }
     // v5.2.7: always Auto detect; the Hindi switch alone picks Devanagari or Hinglish.
     const old = this.settings.lang;
     if (old === "hi" || old === "hinglish") { Object.assign(this.settings, { lang: "auto", deva: old === "hi" }); changed = true; }

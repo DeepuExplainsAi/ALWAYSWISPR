@@ -52,6 +52,12 @@ class Store private constructor(private val app: Context) {
                 settings.put("schema", 4)
                 changed = true
             }
+            if (settings.optInt("schema", 0) < 5) {
+                // v5.7: new default text model; older versions also saved rate-limit fallbacks as the pick.
+                for (k in listOf("llm", "chatModel")) if (settings.optString(k).startsWith("openai/gpt-oss")) settings.put(k, Models.DEFAULT_LLM)
+                settings.put("schema", 5)
+                changed = true
+            }
             // v5.2.7: always Auto detect; the Hindi switch alone picks Devanagari or Hinglish.
             val old = settings.optString("lang")
             if (old == "hi" || old == "hinglish") {
