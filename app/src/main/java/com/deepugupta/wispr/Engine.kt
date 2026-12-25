@@ -41,7 +41,9 @@ object Engine {
             val st = Store.get(app)
             val id = UUID.randomUUID().toString()
             val saved = try {
-                File(st.audioDir, "$id.enc").writeBytes(Crypto.encrypt(raw.readBytes()))
+                val voice = Louder.boost(raw)
+                File(st.audioDir, "$id.enc").writeBytes(Crypto.encrypt(voice.readBytes()))
+                if (voice != raw) voice.delete()
                 true
             } catch (e: Exception) {
                 false
