@@ -16,11 +16,14 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowManager
 import android.view.WindowInsetsController
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -82,12 +85,16 @@ class WisprImeService : InputMethodService() {
         val outer = FrameLayout(this).apply {
             setBackgroundColor(c.bg)
             // Android 15+ draws the keyboard behind the navigation bar: keep the bottom row above it.
-            // A view rebuilt by the theme button must start with the room already there, or its last row is cut off.
+            // Take that room before the first measure: padding that only arrives later can leave the window
+            // too short, which cuts off the last row.
+            if (Build.VERSION.SDK_INT >= 30) navInset = getSystemService(WindowManager::class.java)
+                .maximumWindowMetrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom
             setPadding(0, 0, 0, navInset)
             setOnApplyWindowInsetsListener { v, insets ->
                 @Suppress("DEPRECATION")
                 navInset = insets.systemWindowInsetBottom
                 v.setPadding(0, 0, 0, navInset)
+                v.post { v.requestLayout() } // measure again with the new room
                 insets
             }
         }
@@ -565,6 +572,7 @@ class WisprImeService : InputMethodService() {
         Engine.submit(
             applicationContext,
             file,
+            typedSoFar(),
             onStatus = { msg -> h.post { statusView?.text = msg } },
             onDone = { ok, text, _ ->
                 h.post {
@@ -578,6 +586,18 @@ class WisprImeService : InputMethodService() {
                 }
             }
         )
+    }
+
+    /** What is already in the box, so misheard words can be fixed to fit the topic. Never from password boxes. */
+    private fun typedSoFar(): String {
+        val type = currentInputEditorInfo?.inputType ?: 0
+        val variation = type and InputType.TYPE_MASK_VARIATION
+        val secret = when (type and InputType.TYPE_MASK_CLASS) {
+            InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            else -> true // numbers, phones, dates: nothing there helps with words
+        }
+        return if (secret) "" else currentInputConnection?.getTextBeforeCursor(400, 0)?.toString().orEmpty()
     }
 
     private fun resetUi(msg: String) {
