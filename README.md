@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 ## Download
 
-**Latest: v5.4.1** — new voice keyboard (dark by default), Edit fixed.
+**Latest: v5.5.0** — new voice keyboard (dark by default), Edit fixed.
 
 Previous v5.3.0 — new keyboard-only APK (`Keyboard-Wispr-…apk`): no Accessibility, so no restricted setting and no Google Pay block.
 

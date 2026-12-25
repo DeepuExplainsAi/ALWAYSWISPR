@@ -111,6 +111,11 @@ button{background:none;border:0;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:14px;transform:translate(-50%,160%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:.8125rem;font-weight:600;visibility:hidden;transition:transform .3s var(--ease),visibility .3s;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
 .toast.show{transform:translate(-50%,0);visibility:visible}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#t-home,#t-edit,#t-chat,#t-models{animation:tabIn .24s var(--ease)}
+@keyframes tabIn{from{opacity:0;transform:translateY(10px)}}
+button{transition:transform .18s var(--ease),background-color .18s}
+button:active{transform:scale(.95)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>

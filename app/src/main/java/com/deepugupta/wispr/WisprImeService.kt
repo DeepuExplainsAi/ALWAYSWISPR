@@ -101,6 +101,7 @@ class WisprImeService : InputMethodService() {
                 gravity = Gravity.CENTER
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 setOnClickListener { store.put("mode", id); showMode() }
+                pressable()
                 modes.addView(this, LinearLayout.LayoutParams(0, dp(36), 1f))
             }
         }
@@ -131,8 +132,12 @@ class WisprImeService : InputMethodService() {
         stage.addView(delete, FrameLayout.LayoutParams(dp(56), dp(48), Gravity.END or Gravity.CENTER_VERTICAL))
         orb = BubbleView(this).apply {
             var downX = 0f
-            setOnTouchListener { _, e ->
+            setOnTouchListener { v, e ->
                 if (e.action == MotionEvent.ACTION_DOWN) downX = e.x
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> v.press(true)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.press(false)
+                }
                 false
             }
             setOnClickListener {
@@ -154,6 +159,7 @@ class WisprImeService : InputMethodService() {
             background = round(c.strong, 14)
             contentDescription = "Switch to your typing keyboard"
             setOnClickListener { switchKeyboard() }
+            pressable()
             addView(ImageView(context).apply { setImageResource(R.drawable.kb_keyboard); setColorFilter(c.onStrong) }, dp(26), dp(26))
             addView(TextView(context).apply {
                 text = "ABC"
@@ -170,6 +176,7 @@ class WisprImeService : InputMethodService() {
             setTextColor(c.ink)
             background = round(c.key, 14)
             setOnClickListener { currentInputConnection?.commitText(" ", 1) }
+            pressable()
         }
         bottom.addView(space, LinearLayout.LayoutParams(0, dp(52), 1.6f).apply { marginStart = dp(6); marginEnd = dp(6) })
         bottom.addView(iconKey(R.drawable.kb_enter, "Enter", c.key, c.ink) { sendKeyChar('\n') }, LinearLayout.LayoutParams(0, dp(52), 0.8f))
@@ -228,7 +235,7 @@ class WisprImeService : InputMethodService() {
             setPadding(pad, dp(9), pad, dp(9))
             if (size != 24) setPadding(pad, pad, pad, pad)
             setOnClickListener { onClick() }
-        }
+        }.pressable()
 
     private fun switchKeyboard() {
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
@@ -290,14 +297,18 @@ class WisprImeService : InputMethodService() {
         ensurePanelWeb(tab)
         keyboardBox?.visibility = View.GONE
         panelBox?.visibility = View.VISIBLE
+        panelBox?.popIn()
         if (loaded) panelJs("window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})")
     }
 
     private fun closeMiniPanel() {
         panelOpen = false
-        panelBox?.visibility = View.GONE
-        keyboardBox?.visibility = View.VISIBLE
-        showMode()
+        panelBox?.popOut {
+            panelBox?.visibility = View.GONE
+            keyboardBox?.visibility = View.VISIBLE
+            keyboardBox?.popIn()
+            showMode()
+        }
     }
 
     private fun panelJs(code: String) {
@@ -474,7 +485,11 @@ class WisprImeService : InputMethodService() {
     /** Orb, pill or spinning orb. The side keys make room for the pill. */
     private fun show(mode: BubbleView.Mode) {
         orb?.setMode(mode)
-        sideKeys.forEach { it.visibility = if (mode == BubbleView.Mode.REC) View.INVISIBLE else View.VISIBLE }
+        sideKeys.forEach {
+            val hide = mode == BubbleView.Mode.REC
+            if (!hide && it.visibility != View.VISIBLE) { it.alpha = 0f; it.animate().alpha(1f).setDuration(220) }
+            it.visibility = if (hide) View.INVISIBLE else View.VISIBLE
+        }
     }
 
     private fun openWispr(ask: String?) {

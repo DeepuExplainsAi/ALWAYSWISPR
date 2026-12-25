@@ -1,15 +1,16 @@
-## Wispr v5.4.1 (Android, Windows, macOS, Linux)
+## Wispr v5.5.0 (Android, Windows, macOS, Linux)
 
 **Android: download any ONE of these two APKs**
 
 ### 1. APK WITHOUT Accessibility
-**`Keyboard-Wispr-v5.4.1.apk`**: voice keyboard only. Choose this if you use Google Pay or the install gets blocked.
+**`Keyboard-Wispr-v5.5.0.apk`**: voice keyboard only. Choose this if you use Google Pay or the install gets blocked.
 
 ### 2. APK WITH Accessibility
-**`Wispr-by-Deepu-Gupta-v5.4.1.apk`**: floating orb only, no voice keyboard. Play Protect or Google Pay may block it.
+**`Wispr-by-Deepu-Gupta-v5.5.0.apk`**: floating orb only, no voice keyboard. Play Protect or Google Pay may block it.
 
 - The two APKs are separate: installing one replaces the other, and your key and settings stay.
-- **Keyboard:** the orange Wispr orb and its small recording bar (cancel, wave, done) are back, the same as the floating orb.
+- **Bigger recording bar** with a solid done button, on the keyboard and the floating orb.
+- **Smooth animations:** the orb opens into the bar and back, windows slide in and out, buttons respond to your touch.
 
 ## Wispr v5.3.0 (Android, Windows, macOS, Linux) (previous)
 

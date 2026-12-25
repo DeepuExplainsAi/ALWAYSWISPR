@@ -135,6 +135,7 @@ class BubbleService : AccessibilityService() {
         val bv = v as BubbleView
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                v.press(true)
                 downX = e.rawX; downY = e.rawY; startX = lp.x; startY = lp.y
                 dragging = false; hold = false; holdOpened = false
                 downZone = bv.zoneAt(e.x)
@@ -155,6 +156,7 @@ class BubbleService : AccessibilityService() {
                 }
             }
             MotionEvent.ACTION_UP -> {
+                v.press(false)
                 h.removeCallbacks(holdRun)
                 when {
                     // push-to-talk: release = type it; release over X = cancel
@@ -165,6 +167,7 @@ class BubbleService : AccessibilityService() {
                 }
             }
             MotionEvent.ACTION_CANCEL -> {
+                v.press(false)
                 h.removeCallbacks(holdRun)
                 dragging = false
                 if (hold) { hold = false; stopRec() }
