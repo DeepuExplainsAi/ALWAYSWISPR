@@ -2,5 +2,5 @@
 -keep class com.deepugupta.wispr.** { *; }
 -keep class kotlin.** { *; }
 -keep class org.junit.** { *; }
--keep class androidx.test.** { *; }
+-keep class androidx.** { *; }
 -dontwarn **
