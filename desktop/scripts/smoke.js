@@ -29,6 +29,38 @@ async function step(name, fn) {
   catch (e) { errors.push(name); console.log("FAIL", name, e.message.split("\n")[0]); }
 }
 
+/** The pill wave with a scripted mic level: flat in room noise, moving with near and far voice. */
+async function wave() {
+  const browser = await chromium.launch();
+  await step("wave follows the voice only", async () => {
+    const p = await browser.newPage({ viewport: { width: 120, height: 32 }, deviceScaleFactor: 4 });
+    await p.addInitScript(() => {
+      window.amp = 0;
+      window.WisprBubble = { level: () => window.amp && window.amp * (0.8 + Math.random() * 0.4), click() {}, drag() {}, on: (cb) => (window.state = cb) };
+    });
+    await p.goto(pathToFileURL(path.join(dir, "ui/bubble.html")).href);
+    await p.evaluate(() => window.state("rec"));
+    const rows = () => p.evaluate(() => { // canvas rows that have ink
+      const c = document.getElementById("w"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+      return new Set([...d.keys()].filter((i) => i % 4 === 3 && d[i] > 20).map((i) => (i / 4 / c.width) | 0)).size;
+    });
+    const at = async (amp, name) => {
+      await p.evaluate((a) => (window.amp = a), amp); await sleep(1500);
+      await p.screenshot({ path: path.join(shots, `${name}.png`), omitBackground: true });
+      return rows();
+    };
+    await sleep(500); // the mic is starting and reports 0
+    const quiet = await at(0.004, "wave-silent");
+    const loud = await at(0.15, "wave-voice");
+    await at(0.004, "wave-after");
+    const far = await at(0.02, "wave-far-voice");
+    const result = `rows: silent ${quiet}, voice ${loud}, far ${far}`;
+    if (quiet > 6 || loud < 40 || far < 15) throw new Error(result);
+    return result;
+  });
+  await browser.close();
+}
+
 /** The Android WebView pages with a stand-in bridge: settings and every tab must run without script errors. */
 async function androidPages() {
   const browser = await chromium.launch();
@@ -110,6 +142,7 @@ async function androidPages() {
     for (const id of ["holdSel", "payPauseSw"]) if (await main.isVisible("#" + id)) throw new Error(id + " visible");
   });
   await app.close(); server.close();
+  await wave();
   await androidPages();
   console.log(errors.length ? "PROBLEMS:\n" + errors.join("\n") : "ALL GOOD");
   process.exit(errors.length ? 1 : 0);

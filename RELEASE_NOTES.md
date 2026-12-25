@@ -1,4 +1,13 @@
-## Wispr v5.2.3 (Android, Windows, macOS, Linux)
+## Wispr v5.2.4 (Android, Windows, macOS, Linux)
+
+- **Wave:** a small, fine orange mesh wave with no box or border behind it. Flat in silence, moves with your voice.
+- **Buttons:** smaller, quieter cancel and done buttons.
+- **Types, never replies:** if the AI answers you ("Thank you") or cuts your sentence short, its output is discarded and your own words are typed.
+- **Fewer wrong words:** noise and repetition segments and echoed style hints are dropped; the cleanup model uses the whole sentence to fix misheard words.
+- **Corrections:** also understands "cut that", "delete that", "isko kaat do", "hata do".
+- **Quiet or distant voice:** the mic now applies gain (phone and PC). Cleanup may take a little longer.
+
+## Wispr v5.2.3 (Android, Windows, macOS, Linux) (previous)
 
 ### Changed
 - **Smaller recording pill** on phone and PC, in the orange theme.

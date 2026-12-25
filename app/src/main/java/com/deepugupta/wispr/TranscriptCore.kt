@@ -125,15 +125,29 @@ object TranscriptCore {
     /**
      * Parses Whisper JSON / verbose_json response. Returns "" if silence/hallucination is detected.
      */
-    fun parseTranscriptionResponse(body: String): String {
+    fun parseTranscriptionResponse(body: String, hint: String? = null): String {
         val json = runCatching { JSONObject(body) }.getOrNull()
         if (json != null && json.has("text")) {
-            val text = json.optString("text", "").trim()
-            if (text.isEmpty()) return ""
-            if (isHallucination(text, json.optJSONArray("segments"))) return ""
+            var text = json.optString("text", "").trim()
+            val all = json.optJSONArray("segments")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }.orEmpty()
+            val good = all.filterNot { isJunkSegment(it) }
+            if (good.size < all.size) text = good.joinToString(" ") { it.optString("text").trim() }.trim()
+            val segments = JSONArray(good)
+            if (text.isEmpty() || isHallucination(text, segments) || isHintEcho(text, hint.orEmpty(), good)) return ""
             return text
         }
         return body.lines().joinToString(" ").trim()
+    }
+
+    /** Whisper's own signs of a bad segment: unsure non-speech, or a repetition loop. */
+    private fun isJunkSegment(s: JSONObject): Boolean =
+        (s.optDouble("no_speech_prob", 0.0) > 0.6 && s.optDouble("avg_logprob", 0.0) < -1) || s.optDouble("compression_ratio", 0.0) > 3
+
+    /** On unclear audio Whisper writes back the style hint it was given. */
+    private fun isHintEcho(text: String, hint: String, segments: List<JSONObject>): Boolean {
+        val n = normalizeCredit(text)
+        return n.split(" ").size >= 5 && " ${normalizeCredit(hint)} ".contains(" $n ") &&
+            segments.any { it.optDouble("no_speech_prob", 0.0) >= HALLUCINATION_NO_SPEECH_THRESHOLD }
     }
 
     fun isHallucination(text: String, segments: JSONArray?): Boolean {
@@ -263,6 +277,31 @@ object TranscriptCore {
             .filter { it.length > 1 && it !in STOP_WORDS }
             .toSet()
 
+    /** Rough sound of each word, so "मीटिंग" / "miting" / "meeting" compare equal. */
+    private fun sounds(text: String): List<String> =
+        Translit.toRoman(text).lowercase().replace("ph", "f").replace("w", "v")
+            .split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
+            .map { it.take(1) + it.drop(1).replace(Regex("[aeiouy]"), "").replace(Regex("(.)\\1+"), "$1") }
+
+    private val CORRECTION = Regex("\\b(sorry|no actually|i mean|wait|rather|scratch|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\\b|सॉरी|मतलब|नहीं नहीं|काट|हटा", RegexOption.IGNORE_CASE)
+
+    private val REPLY = Regex("^\\W*(thank|thanks|you're welcome|you are welcome|welcome|sure|no problem|my pleasure|happy to|glad)\\b", RegexOption.IGNORE_CASE)
+    private val SPOKEN_REPLY = Regex("थैंक|धन्यवाद|शुक्रिया|श्योर|वेलकम|شکریہ")
+
+    /** The model replied to the speaker, or dropped a big part of what was said. */
+    private fun changedWhatWasSaid(raw: String, out: String): Boolean {
+        val said = sounds(raw)
+        val written = sounds(out)
+        if (said.isEmpty() || written.isEmpty()) return false
+        val heard = said.toSet()
+        // spellings can't be compared across scripts ("क्वेश्चन" -> "question"), so there only look for a reply
+        if (Translit.hasNonLatinIndic(raw) && !Translit.hasNonLatinIndic(out)) {
+            if (REPLY.containsMatchIn(out) && !SPOKEN_REPLY.containsMatchIn(raw)) return true
+        } else if (written.count { it in heard } < written.size * 0.4) return true
+        if (Regex("[?？]\\s*$").containsMatchIn(raw) && out.none { it == '?' || it == '？' }) return true
+        return said.size >= 20 && written.size < said.size * 0.5 && !CORRECTION.containsMatchIn(raw)
+    }
+
     data class GuardedOutcome(
         val text: String,
         val isEmptyFiller: Boolean = false,
@@ -293,6 +332,9 @@ object TranscriptCore {
         }
         if (appearsToHaveExecutedInstruction(rawTranscript, cleaned, isTranslateMode)) {
             return GuardedOutcome(rawTranscript, rejectedReason = "instruction_execution")
+        }
+        if (!isTranslateMode && changedWhatWasSaid(rawTranscript, cleaned)) {
+            return GuardedOutcome(rawTranscript, rejectedReason = "changed_meaning")
         }
         return GuardedOutcome(cleaned)
     }

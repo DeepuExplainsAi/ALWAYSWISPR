@@ -290,7 +290,7 @@ class BubbleService : AccessibilityService() {
         override fun run() {
             if (st != St.REC) return
             view?.pushLevel(recorder.level())
-            h.postDelayed(this, 50)
+            h.postDelayed(this, 40)
         }
     }
     private val maxRun = Runnable { stopRec() }

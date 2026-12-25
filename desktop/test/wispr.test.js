@@ -249,3 +249,29 @@ test("OpenAI-compatible custom baseUrl works when WISPR_GROQ_BASE is unset", () 
     if (prev !== undefined) process.env.WISPR_GROQ_BASE = prev;
   }
 });
+
+test("junk segments and echoed style hints are not typed", () => {
+  const parse = (segments, hint) => TranscriptCore.parseTranscriptionResponse(JSON.stringify({ text: segments.map((s) => s.text).join(" "), segments }), hint);
+  const seg = (text, no_speech_prob = 0, avg_logprob = -0.2, compression_ratio = 1.2) => ({ text, no_speech_prob, avg_logprob, compression_ratio });
+  const hint = "Haan bhai, kal ki meeting ke liye presentation ready hai.";
+  assert.strictEqual(parse([seg("Send the file."), seg("bla bla", 0.9, -1.5)]), "Send the file.");
+  assert.strictEqual(parse([seg("ok ok ok ok", 0, -0.3, 3.5)]), "");
+  assert.strictEqual(parse([seg("Kal ki meeting ke liye presentation ready hai.", 0.4)], hint), "");
+  assert.strictEqual(parse([seg("Kal ki meeting ke liye presentation ready hai.", 0.01)], hint), "Kal ki meeting ke liye presentation ready hai.");
+});
+
+test("cleanup may not reply to the speaker or cut what was said", () => {
+  const run = (raw, out) => TranscriptCore.applyPostProcessGuards(raw, out, "sys").text;
+  const praise = "are yaar tumne bahut accha kiya";
+  assert.strictEqual(run(praise, "Thank you!"), praise);
+  assert.strictEqual(run(praise, "Are yaar, tumne bahut accha kiya."), "Are yaar, tumne bahut accha kiya.");
+  assert.strictEqual(run("tum kahan ho?", "Main ghar par hoon."), "tum kahan ho?");
+  assert.strictEqual(run("कल मीटिंग है", "Kal meeting hai."), "Kal meeting hai.");
+  assert.strictEqual(run("meet at five no actually eight", "Meet at 8."), "Meet at 8.");
+  assert.strictEqual(run("अरे यार तुमने बहुत अच्छा किया", "Thank you!"), "अरे यार तुमने बहुत अच्छा किया");
+  assert.strictEqual(run("क्वेश्चन नंबर फाइव", "Question number 5."), "Question number 5.");
+  assert.strictEqual(run("आई एम गोइंग टू द ऑफिस", "I am going to the office."), "I am going to the office.");
+  assert.strictEqual(run("நாளைக்கு meeting இருக்கு", "naalaikku meeting irukku"), "naalaikku meeting irukku");
+  const long = "first we will check the build then we will test the app on phone and after that we will publish the release page today";
+  assert.strictEqual(run(long, "First we will check the build."), long);
+});
