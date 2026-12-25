@@ -41,7 +41,7 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 - PC: global shortcut, types where your cursor is.
 - No Wispr account and no Wispr server. Your key is stored encrypted on your device.
 
-<sub>© 2026 Deepu Gupta</sub>
+<sub>Copyright © 2026 Deepu Gupta · Licensed under the Apache License 2.0</sub>
 
 ## Wispr v5.6.1 (Android, Windows, macOS, Linux) (previous)
 

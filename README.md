@@ -264,4 +264,4 @@ Audio and dictated text go to Groq over HTTPS with your key (or to the custom AP
 Copyright 2026 Deepu Gupta. Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE).
 Forks are welcome under the licence. Please use your own app name and icon (Apache 2.0 §6 does not grant trademark rights).
 
-<p align="center"><sub>© 2026 Deepu Gupta</sub></p>
+<p align="center"><sub>Copyright © 2026 Deepu Gupta · Licensed under the Apache License 2.0</sub></p>
