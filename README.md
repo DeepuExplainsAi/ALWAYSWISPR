@@ -41,8 +41,8 @@ All downloads are on one page: **[Latest release](https://github.com/DeepuExplai
 | **macOS, Intel** | `…-mac-x64.dmg` | |
 | **Linux (any distro)** | `…-linux-x86_64.AppImage` | `chmod +x` it and run. |
 | **Debian / Ubuntu / Mint** | `…-linux-amd64.deb` | `sudo apt install ./file.deb` |
-| **Android 8.0+, voice keyboard** | `Keyboard-Wispr-v<version>.apk` | No Accessibility. Choose this if you use Google Pay. |
-| **Android 8.0+, floating orb** | `Wispr-by-Deepu-Gupta-v<version>.apk` | Needs Accessibility; Play Protect or Google Pay may block it. |
+| **Android 8.0+, voice keyboard (Recommended)** | `Keyboard-Wispr-v<version>.apk` | Built-in keyboard. Switch to it any time: long-press the space bar. |
+| **Android 8.0+, floating orb** | `Wispr-by-Deepu-Gupta-v<version>.apk` | Turn on Accessibility; the orb appears when your keyboard opens. |
 
 First start: the builds are not code-signed yet. Windows SmartScreen: **More info → Run anyway**. macOS: right-click → **Open**. Then paste your free Groq key from [console.groq.com/keys](https://console.groq.com/keys) and you are ready.
 
@@ -111,11 +111,11 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 
 **Pick one APK.** Installing one replaces the other; your key and settings stay.
 
-| | Voice keyboard | Floating orb |
+| | Voice keyboard (**Recommended**) | Floating orb |
 | --- | --- | --- |
 | File | `Keyboard-Wispr-v….apk` | `Wispr-by-Deepu-Gupta-v….apk` |
-| Accessibility permission | **Not needed** | Needed |
-| How it types | Switch to the Wispr keyboard | Orb appears over your normal keyboard |
+| Accessibility permission | Not needed | Turn it on |
+| How it works | Built in: long-press the space bar on your keyboard and pick Wispr | Orb appears when your keyboard opens |
 
 **Install**
 1. Open the APK. Android asks once to allow **Install unknown apps**.
@@ -185,7 +185,7 @@ Allow Microphone, Accessibility (to paste into other apps) in System Settings �
 - **Bubble over every keyboard (orb APK).** Tap the orange orb, talk, tap ✓. Text is typed where your cursor is (✕ cancels).
 - **Never deletes your notes.** Wispr only *adds* text. It never replaces what's already in Notes, Keep, Docs or Word.
 - **Hold the bubble: mini window.** Write / Polish / Translate, target language, Hindi ⇄ Hinglish, AI models, **AI chat**.
-- **Wispr Voice Keyboard (keyboard APK).** No Accessibility; dark by default, with Write / Polish / Translate on top. The orb APK hides its bubble in payment and banking apps.
+- **Wispr Voice Keyboard (keyboard APK).** No Accessibility; dark by default, with Write / Polish / Translate on top.
 - **AI chat anywhere.** Type or speak; tap **Insert** to drop the answer into the box you were in.
 - **Hinglish by default.** Hindi toggle OFF = always Roman Hinglish ("kal meeting hai"). ON = Devanagari.
 - **Your own free Groq key.** Stored with Android Keystore (AES-256-GCM). No Wispr server, no account, no tracking.
@@ -246,7 +246,7 @@ Every installed Wispr checks this repo's latest GitHub Release (app open: every 
 | `Inserter.kt` | Safe typing into other apps (paste only, never overwrites) |
 | `Panel.kt` + `assets/web/panel.html` | Floating mini window |
 | `Assistant.kt` | AI chat, voice-to-chat |
-| `WisprImeService.kt`, `PaymentShield.kt` | Voice keyboard (no Accessibility) and payment-app protection |
+| `WisprImeService.kt`, `PaymentShield.kt` | Voice keyboard (no Accessibility) |
 | `Engine.kt` | Dictation pipeline: record → Whisper → Hinglish / Polish / Translate, auto-retry |
 | `Groq.kt`, `Models.kt`, `Prompts.kt` | Groq API client, model catalog, prompts |
 | `Store.kt`, `Crypto.kt` | Encrypted settings + history |

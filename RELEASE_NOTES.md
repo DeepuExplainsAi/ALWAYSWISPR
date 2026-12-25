@@ -5,8 +5,8 @@
 ### Download for Android: any ONE of the two APKs
 | APK | What you get |
 | --- | --- |
-| **WITHOUT Accessibility**: `Keyboard-Wispr-v5.7.0.apk` | Voice keyboard. Choose this if you use Google Pay or the install gets blocked. |
-| **WITH Accessibility**: `Wispr-by-Deepu-Gupta-v5.7.0.apk` | Floating orange orb over your normal keyboard. No voice keyboard. Play Protect or Google Pay may block it. |
+| **Recommended: WITHOUT Accessibility**<br>`Keyboard-Wispr-v5.7.0.apk` | Voice keyboard, built in. Switch any time: long-press the space bar on your keyboard and pick Wispr. |
+| **WITH Accessibility**<br>`Wispr-by-Deepu-Gupta-v5.7.0.apk` | For those who want to turn Accessibility on: an orange orb appears when your keyboard opens. |
 
 Installing one replaces the other; your key and settings stay. **PC:** Windows `.exe`, macOS `.dmg`, Linux `.AppImage` / `.deb` are below.
 
@@ -49,10 +49,8 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 
 ## Wispr v5.3.0 (Android, Windows, macOS, Linux) (previous)
 
-**Google Pay blocked, or install blocked? Download `Keyboard-Wispr-v5.3.0.apk`.** It has no Accessibility: no restricted setting, nothing for Google Pay to block. Dictate with the Wispr Voice Keyboard. If you already have Wispr, install it over the top, then restart the phone once.
+**`Keyboard-Wispr-v5.3.0.apk`**: voice keyboard, no Accessibility needed.
 
-- **Pay with GPay button** (orb version): switches the orb off before Google Pay opens, and offers to turn it back on afterwards.
-- If Google Pay already showed the block, restart the phone once.
 
 ## Wispr v5.2.7 (Android, Windows, macOS, Linux) (previous)
 
