@@ -324,10 +324,12 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
       <section class="perms hidden" id="perms" aria-label="Finish setup">
         <h2>Finish setup</h2>
         <p>Allow these once. Wispr then works over every keyboard, in every app.</p>
+        <p class="privacy" style="margin:0 0 var(--space-md)"><b>Wispr does not collect your passwords, card numbers or personal data.</b> Your key and history stay on this phone. No Wispr server, no account, no tracking. Only what you dictate or edit goes to Groq, using your own key.</p>
+        <p class="privacy" style="margin:0 0 var(--space-md)">When you turn on the keyboard, Android shows a standard warning. It appears for every keyboard you install. Tap OK.</p>
         <ul class="plist" id="permList"></ul>
         <div class="tip hidden" id="restrictedTip">Android says <b>"Restricted setting"</b>? Tap <button class="link" data-perm="appinfo">Open App info</button>, then <b>&#8942;</b> (top right) &rarr; <b>Allow restricted settings</b>. Then come back and turn on Wispr orb.</div>
       </section>
-      <button class="btn hidden" id="payBtn" style="margin-bottom:var(--space-md)">Pay with GPay (pauses orb)</button>
+      <button class="btn hidden" id="payBtn" style="margin-bottom:var(--space-md)">Pay now (pauses orb)</button>
       <div class="editor">
         <label for="out" class="sr">Your text</label>
         <textarea id="out" placeholder="Tap the mic and start talking. Your words land here, at the cursor."></textarea>
@@ -393,7 +395,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
       <span class="eyebrow">Look &amp; orb</span>
       <div class="row"><label for="darkSw">Dark mode</label><input type="checkbox" class="switch" id="darkSw"></div>
       <div class="row"><label for="bubbleSw">Orb over keyboard<small>Shows up over any keyboard. Tap the orb to speak, ✓ types it at the cursor (✕ cancels). Auto-hides on payment &amp; banking apps.</small></label><input type="checkbox" class="switch" id="bubbleSw"></div>
-      <div class="row"><label for="payPauseSw">Auto-pause on payment apps<small>Instantly pauses Accessibility when a UPI or banking app opens before you pay. If Google Pay already blocked, restart the phone. Tap the notification or Quick Settings tile to resume.</small></label><input type="checkbox" class="switch" id="payPauseSw"></div>
+      <div class="row"><label for="payPauseSw">Auto-pause on payment apps<small>Instantly pauses Accessibility when a UPI or banking app opens before you pay. Tap the notification or Quick Settings tile to resume.</small></label><input type="checkbox" class="switch" id="payPauseSw"></div>
       <div class="row"><label for="holdSel">Hold the orb<small>Mini window: modes, Hindi toggle, Edit text, AI models, AI chat</small></label>
         <select class="sel" id="holdSel"><option value="panel">Mini window</option><option value="talk">Push-to-talk</option></select></div>
     </div>
@@ -524,8 +526,8 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   /* ---------- permissions ---------- */
   const PERMS = [
     ["mic","Microphone","So Wispr can hear you"],
-    ["a11y","Floating orb over keyboard","Optional. Google Pay may block payments while this is on"],
-    ["ime","Wispr Voice Keyboard","No Accessibility or restricted setting needed; safe with Google Pay"],
+    ["a11y","Floating orb over keyboard","Optional. An orange orb appears over your keyboard"],
+    ["ime","Wispr Voice Keyboard","Speak and type in any app. No Accessibility needed"],
     ["notif","Notifications","Tells you if something fails, with a Retry button"],
     ["battery","Run in background","Keeps the orb ready, so the phone doesn't kill it"]
   ];
