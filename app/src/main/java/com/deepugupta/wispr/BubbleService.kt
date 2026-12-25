@@ -208,7 +208,8 @@ class BubbleService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val pkg = event?.packageName?.toString()
-        if (PaymentShield.isProtected(pkg)) {
+        // only when that app is really on screen: its pop-ups and notifications must not switch Wispr off everywhere
+        if (PaymentShield.isProtected(pkg) && pkg == runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()) {
             if (store.bool("payPause")) {
                 pauseNow()
                 return

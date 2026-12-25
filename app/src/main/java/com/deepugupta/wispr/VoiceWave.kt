@@ -42,13 +42,13 @@ class VoiceWave {
     }
 
     fun draw(c: Canvas, left: Float, width: Float, cy: Float, height: Float) {
-        paint.strokeWidth = height / 55f
+        paint.strokeWidth = height / 45f
         for (i in 0 until STRANDS) {
             val k = i / (STRANDS - 1f)
             path.reset()
             for (n in 0..POINTS) {
                 val x = n / POINTS.toFloat()
-                val env = sin(PI.toFloat() * x).pow(1.3f) * (0.65f + 0.35f * sin(14f * x - 0.7f * phase))
+                val env = sin(PI.toFloat() * x).coerceAtLeast(0f).pow(1.3f) /* float PI overshoots: a negative here is NaN and Android drops the whole path */ * (0.65f + 0.35f * sin(14f * x - 0.7f * phase))
                 val wave = 0.65f * sin(19f * x - phase + 3.6f * k) + 0.35f * sin(31f * x + 0.6f * phase + 6f * k)
                 val y = cy + height * 0.6f * level * env * wave * (0.45f + 0.55f * k)
                 if (n == 0) path.moveTo(left, y) else path.lineTo(left + width * x, y)
