@@ -275,3 +275,12 @@ test("cleanup may not reply to the speaker or cut what was said", () => {
   const long = "first we will check the build then we will test the app on phone and after that we will publish the release page today";
   assert.strictEqual(run(long, "First we will check the build."), long);
 });
+
+test("fillers go, lists and corrections survive the guard", () => {
+  const run = (raw, out) => TranscriptCore.applyPostProcessGuards(raw, out, "sys").text;
+  assert.strictEqual(run("um send uh the file", "um send uh the file"), "send the file");
+  assert.strictEqual(run("अं कल आना", "अं कल आना"), "कल आना");
+  assert.strictEqual(run("hum umbrella lao", "Hum umbrella lao."), "Hum umbrella lao.");
+  const list = "- Doodh\n- Bread\n- Ande";
+  assert.strictEqual(run("um points mein likho doodh bread aur ande", list), list);
+});

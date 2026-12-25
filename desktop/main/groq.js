@@ -126,7 +126,7 @@ async function complete(key, model, messages, temperature, maxTokens, customBase
 async function completeOnce(key, model, messages, temperature, maxTokens, extras, customBase) {
   const p = { model, messages, temperature, max_completion_tokens: maxTokens };
   if (extras) {
-    if (model.startsWith("openai/gpt-oss")) p.reasoning_effort = model.endsWith("120b") ? "medium" : "low";
+    if (model.startsWith("openai/gpt-oss")) p.reasoning_effort = "low";
     if (model.startsWith("qwen/")) p.reasoning_format = "hidden";
   }
   const body = await postJson(key, "chat/completions", p, customBase);

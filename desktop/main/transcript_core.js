@@ -237,13 +237,13 @@ function appearsToHaveExecutedInstruction(rawTranscript, cleanedTranscript, isTr
 const sounds = (text) => Translit.toRoman(String(text || "")).toLowerCase().replace(/ph/g, "f").replace(/w/g, "v")
   .split(/[^\p{L}]+/u).filter(Boolean).map((w) => w[0] + w.slice(1).replace(/[aeiouy]/g, "").replace(/(.)\1+/g, "$1"));
 
-const CORRECTION = /\b(sorry|no actually|i mean|wait|rather|scratch|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\b|सॉरी|मतलब|नहीं नहीं|काट|हटा/i;
+const CORRECTION = /\b(sorry|no actually|i mean|wait|rather|scratch|actually|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\b|सॉरी|मतलब|नहीं नहीं|काट|हटा/i;
 
 /** The model replied to the speaker, or dropped a big part of what was said. */
 const REPLY = /^\W*(thank|thanks|you're welcome|you are welcome|welcome|sure|no problem|my pleasure|happy to|glad)\b/i;
 
 function changedWhatWasSaid(raw, out) {
-  const said = sounds(raw), written = sounds(out);
+  const said = sounds(stripFillers(raw)), written = sounds(out);
   if (!said.length || !written.length) return false;
   const heard = new Set(said);
   // spellings can't be compared across scripts ("क्वेश्चन" -> "question"), so there only look for a reply
@@ -251,10 +251,19 @@ function changedWhatWasSaid(raw, out) {
     if (REPLY.test(out) && !/थैंक|धन्यवाद|शुक्रिया|श्योर|वेलकम|شکریہ/.test(raw)) return true;
   } else if (written.filter((w) => heard.has(w)).length < written.length * 0.4) return true;
   if (/[?？]\s*$/.test(raw) && !/[?？]/.test(out)) return true;
-  return said.length >= 20 && written.length < said.length * 0.5 && !CORRECTION.test(raw);
+  return said.length >= 20 && written.length < said.length * 0.35 && !CORRECTION.test(raw);
 }
 
-function applyPostProcessGuards(rawTranscript, llmOutput, systemPrompt, isTranslateMode = false) {
+function applyPostProcessGuards(...args) {
+  const r = guard(...args);
+  return { ...r, text: stripFillers(r.text) };
+}
+
+/** Pure hesitation sounds; safe to remove from any language. */
+const HESITATION = /(?<![\p{L}\p{M}])(u+m+|u+h+m*|h+m+|e+r+m+|अं+|उम्+)(?![\p{L}\p{M}])[,.…]* */giu;
+const stripFillers = (text) => String(text).replace(HESITATION, "").trim();
+
+function guard(rawTranscript, llmOutput, systemPrompt, isTranslateMode = false) {
   const cleaned = sanitizePostProcessed(llmOutput, rawTranscript);
   if (!cleaned) {
     if (shouldDistrustEmptyCleanup(rawTranscript)) {

@@ -53,7 +53,6 @@ class BubbleView(ctx: Context) : View(ctx) {
     private val pillW get() = d(116f)
     private val pillH get() = d(32f)
 
-    private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
     private val body = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -132,18 +131,7 @@ class BubbleView(ctx: Context) : View(ctx) {
         val key = "${cx.toInt()}_${cy.toInt()}_${r.toInt()}_${mode.ordinal}"
         if (shaderKey == key) return
         shaderKey = key
-        glow.shader = RadialGradient(
-            cx, cy, r * 1.48f,
-            intArrayOf(Color.argb(120, 255, 132, 24), Color.argb(44, 232, 93, 4), Color.TRANSPARENT),
-            floatArrayOf(0.35f, 0.72f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        body.shader = RadialGradient(
-            cx, cy * 0.8f, r * 0.96f,
-            intArrayOf(Color.parseColor("#471E05"), Color.parseColor("#170802"), Color.parseColor("#0B0401")),
-            floatArrayOf(0f, 0.72f, 1f),
-            Shader.TileMode.CLAMP
-        )
+        body.shader = LinearGradient(cx, cy - r, cx, cy + r, Color.parseColor("#FFAE5C"), Color.parseColor("#F26A0A"), Shader.TileMode.CLAMP)
     }
 
     override fun onDraw(c: Canvas) {
@@ -163,7 +151,6 @@ class BubbleView(ctx: Context) : View(ctx) {
         val r = min(width, height) * 0.38f * reveal
         ensureOrbShaders(cx, cy, r)
 
-        c.drawCircle(cx, cy, r * 1.42f, glow)
         c.drawCircle(cx, cy, r, body)
 
         when (mode) {
@@ -188,12 +175,12 @@ class BubbleView(ctx: Context) : View(ctx) {
                         val amp = r * 0.40f * sin(PI.toFloat() * u)
                         val y = cy + sin(u * PI.toFloat() * 2f + phase + off * 0.85f) * amp * (1f - abs(off) * 0.35f) + off * r * 0.14f
                         val a = ((0.26f + 0.58f * sin(PI.toFloat() * u)) * (1f - abs(off) * 0.5f) * 255f).toInt().coerceIn(0, 255)
-                        val g = (145 + (65 * (1f - abs(off))).toInt()).coerceIn(0, 255)
-                        dot.color = Color.argb(a, 255, g, 55)
+                        val g = 245
+                        dot.color = Color.argb(a, 255, g, 230)
                         c.drawCircle(x, y, max(1.1f, r * 0.025f * (1.2f - abs(off) * 0.45f)), dot)
                     }
                 }
-                line.color = Color.parseColor("#FFD29A")
+                line.color = Color.WHITE
                 line.strokeWidth = max(1.2f, r * 0.038f)
                 path.reset()
                 for (i in 0..40) {
@@ -207,7 +194,7 @@ class BubbleView(ctx: Context) : View(ctx) {
             }
         }
 
-        rim.color = if (mode == Mode.RETRY) Color.parseColor("#FF5C5C") else Color.argb(225, 255, 148, 45)
+        rim.color = if (mode == Mode.RETRY) Color.parseColor("#FF5C5C") else Color.argb(200, 255, 255, 255)
         rim.strokeWidth = d(1.3f)
         c.drawCircle(cx, cy, r - d(0.6f), rim)
 

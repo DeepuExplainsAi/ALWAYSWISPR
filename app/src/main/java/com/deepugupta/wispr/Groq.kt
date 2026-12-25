@@ -190,7 +190,7 @@ object Groq {
         val p = JSONObject().put("model", model).put("messages", messages)
             .put("temperature", temperature).put("max_completion_tokens", maxTokens)
         if (extras) {
-            if (model.startsWith("openai/gpt-oss")) p.put("reasoning_effort", if (model.endsWith("120b")) "medium" else "low")
+            if (model.startsWith("openai/gpt-oss")) p.put("reasoning_effort", "low")
             if (model.startsWith("qwen/")) p.put("reasoning_format", "hidden")
         }
         val body = postJson(key, "chat/completions", p, baseUrl)

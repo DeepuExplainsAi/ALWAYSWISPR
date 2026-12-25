@@ -38,6 +38,19 @@ class BubbleViewTest {
     }
 
     @Test
+    fun orbHasNoHalo() {
+        val v = BubbleView(RuntimeEnvironment.getApplication())
+        val any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        v.measure(any, any)
+        v.layout(0, 0, v.measuredWidth, v.measuredHeight)
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(b))
+        File("build/wave").mkdirs()
+        File("build/wave/orb.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        assertTrue("halo around the orb", Color.alpha(b.getPixel(v.width / 20, v.height / 2)) == 0)
+    }
+
+    @Test
     fun waveIsDrawn() {
         val room = List(20) { 0.004f }
         val silent = waveHeight("silent", listOf(0f) + room)
