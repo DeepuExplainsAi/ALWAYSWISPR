@@ -285,13 +285,19 @@ object TranscriptCore {
 
     private val CORRECTION = Regex("\\b(sorry|no actually|i mean|wait|rather|scratch|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\\b|सॉरी|मतलब|नहीं नहीं|काट|हटा", RegexOption.IGNORE_CASE)
 
+    private val REPLY = Regex("^\\W*(thank|thanks|you're welcome|you are welcome|welcome|sure|no problem|my pleasure|happy to|glad)\\b", RegexOption.IGNORE_CASE)
+    private val SPOKEN_REPLY = Regex("थैंक|धन्यवाद|शुक्रिया|श्योर|वेलकम|شکریہ")
+
     /** The model replied to the speaker, or dropped a big part of what was said. */
     private fun changedWhatWasSaid(raw: String, out: String): Boolean {
         val said = sounds(raw)
         val written = sounds(out)
         if (said.isEmpty() || written.isEmpty()) return false
         val heard = said.toSet()
-        if (written.count { it in heard } < written.size * 0.4) return true
+        // spellings can't be compared across scripts ("क्वेश्चन" -> "question"), so there only look for a reply
+        if (Translit.hasNonLatinIndic(raw) && !Translit.hasNonLatinIndic(out)) {
+            if (REPLY.containsMatchIn(out) && !SPOKEN_REPLY.containsMatchIn(raw)) return true
+        } else if (written.count { it in heard } < written.size * 0.4) return true
         if (Regex("[?？]\\s*$").containsMatchIn(raw) && out.none { it == '?' || it == '？' }) return true
         return said.size >= 20 && written.size < said.size * 0.5 && !CORRECTION.containsMatchIn(raw)
     }

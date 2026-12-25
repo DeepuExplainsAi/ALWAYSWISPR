@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 ## Download
 
-**Latest: v5.2.3** (Android, Windows, macOS, Linux): small orange waveform that moves only with your voice; better microphone detection on PC. See [release notes](RELEASE_NOTES.md).
+**Latest: v5.2.4** — small orange voice wave; types what you say instead of replying to it.
 
 All downloads are on one page: **[Latest release](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest)**. Pick the file for your device.
 

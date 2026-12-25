@@ -268,6 +268,10 @@ test("cleanup may not reply to the speaker or cut what was said", () => {
   assert.strictEqual(run("tum kahan ho?", "Main ghar par hoon."), "tum kahan ho?");
   assert.strictEqual(run("कल मीटिंग है", "Kal meeting hai."), "Kal meeting hai.");
   assert.strictEqual(run("meet at five no actually eight", "Meet at 8."), "Meet at 8.");
+  assert.strictEqual(run("अरे यार तुमने बहुत अच्छा किया", "Thank you!"), "अरे यार तुमने बहुत अच्छा किया");
+  assert.strictEqual(run("क्वेश्चन नंबर फाइव", "Question number 5."), "Question number 5.");
+  assert.strictEqual(run("आई एम गोइंग टू द ऑफिस", "I am going to the office."), "I am going to the office.");
+  assert.strictEqual(run("நாளைக்கு meeting இருக்கு", "naalaikku meeting irukku"), "naalaikku meeting irukku");
   const long = "first we will check the build then we will test the app on phone and after that we will publish the release page today";
   assert.strictEqual(run(long, "First we will check the build."), long);
 });

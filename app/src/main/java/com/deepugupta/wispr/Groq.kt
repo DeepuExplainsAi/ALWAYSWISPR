@@ -163,7 +163,7 @@ object Groq {
         val msgs = JSONArray()
             .put(JSONObject().put("role", "system").put("content", system))
             .put(JSONObject().put("role", "user").put("content", "<dictation>\n$text\n</dictation>"))
-        val maxOut = (text.length * 2 + 2048).coerceIn(2048, 6144)
+        val maxOut = (text.length * 2 + 1536).coerceAtMost(4096)
         return complete(key, model, msgs, 0.1, maxOut, baseUrl)
     }
 

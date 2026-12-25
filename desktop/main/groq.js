@@ -143,7 +143,7 @@ async function chat(key, model, system, text, customBase) {
     { role: "system", content: system },
     { role: "user", content: `<dictation>\n${text}\n</dictation>` },
   ];
-  const maxOut = Math.min(6144, text.length * 2 + 2048);
+  const maxOut = Math.min(4096, text.length * 2 + 1536);
   return complete(key, model, msgs, 0.1, maxOut, customBase);
 }
 

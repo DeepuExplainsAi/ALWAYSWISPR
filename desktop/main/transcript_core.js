@@ -240,11 +240,16 @@ const sounds = (text) => Translit.toRoman(String(text || "")).toLowerCase().repl
 const CORRECTION = /\b(sorry|no actually|i mean|wait|rather|scratch|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\b|सॉरी|मतलब|नहीं नहीं|काट|हटा/i;
 
 /** The model replied to the speaker, or dropped a big part of what was said. */
+const REPLY = /^\W*(thank|thanks|you're welcome|you are welcome|welcome|sure|no problem|my pleasure|happy to|glad)\b/i;
+
 function changedWhatWasSaid(raw, out) {
   const said = sounds(raw), written = sounds(out);
   if (!said.length || !written.length) return false;
   const heard = new Set(said);
-  if (written.filter((w) => heard.has(w)).length < written.length * 0.4) return true;
+  // spellings can't be compared across scripts ("क्वेश्चन" -> "question"), so there only look for a reply
+  if (Translit.hasNonLatinIndic(raw) && !Translit.hasNonLatinIndic(out)) {
+    if (REPLY.test(out) && !/थैंक|धन्यवाद|शुक्रिया|श्योर|वेलकम|شکریہ/.test(raw)) return true;
+  } else if (written.filter((w) => heard.has(w)).length < written.length * 0.4) return true;
   if (/[?？]\s*$/.test(raw) && !/[?？]/.test(out)) return true;
   return said.length >= 20 && written.length < said.length * 0.5 && !CORRECTION.test(raw);
 }
