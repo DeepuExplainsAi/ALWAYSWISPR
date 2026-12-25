@@ -28,8 +28,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          GROQ_TEST_KEY: ${{ secrets.GROQ_TEST_KEY }}
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
-          script: gradle :app:connectedKeyboardDebugAndroidTest --no-daemon || { adb logcat -d -s Wispr:E AndroidRuntime:E TestRunner:E | tail -150; exit 1; }
+          script: gradle :app:connectedKeyboardDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.groqKey="$GROQ_TEST_KEY" || { adb logcat -d -s Wispr:E AndroidRuntime:E TestRunner:E | tail -150; exit 1; }

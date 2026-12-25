@@ -7,6 +7,7 @@ import androidx.test.rule.GrantPermissionRule
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -94,6 +95,26 @@ class DictationTest {
         check(rec.start())
         repeat(30) { Thread.sleep(100); rec.level() }
         assertEquals("ok", dictate(rec.stop()!!, ""))
+    }
+
+    /** Real Groq, when CI has a key: every mode, loud and quiet, with and without text already in the box. */
+    @Test
+    fun realGroq() {
+        val key = InstrumentationRegistry.getArguments().getString("groqKey").orEmpty()
+        assumeTrue(key.isNotBlank())
+        val st = Store.get(app)
+        st.apiKey = key
+        st.put("baseUrl", "")
+        val failed = mutableListOf<String>()
+        for (mode in listOf("write", "polish", "translate"))
+            for (audio in listOf("loud.m4a", "quiet.m4a"))
+                for (typed in listOf("", "Kal ki meeting ke baare mein")) {
+                    st.put("mode", mode)
+                    val r = dictate(asset(audio), typed)
+                    if (r != "ok") failed += "$mode/$audio/$typed -> $r"
+                    Thread.sleep(8000) // free plan limits
+                }
+        assertEquals("", failed.joinToString("\n"))
     }
 
     /** The real provider with a made-up key must answer "401", which proves the request leaves the phone intact. */
