@@ -12,7 +12,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="author" content="Deepu Gupta">
 <meta name="copyright" content="Copyright 2026 Deepu Gupta. Apache-2.0">
-<title>Wispr by Deepu Gupta</title>
+<title>Wispr</title>
 <style>
 :root{
   --bg: #fbf7f2;
@@ -62,7 +62,6 @@ header{display:flex;align-items:center;justify-content:space-between;padding-blo
 .brand{display:flex;align-items:baseline;gap:var(--space-xs)}
 .wordmark{font-size:1.75rem;font-weight:800;letter-spacing:-0.045em;line-height:1;display:flex;align-items:center;gap:6px}
 .wordmark .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block;transform:translateY(-1px)}
-.byline{font-size:.8125rem;color:var(--ink-2);font-weight:500}
 .icon-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);transition:background .2s var(--ease-out),color .2s}
 .icon-btn:hover{background:var(--sunk);color:var(--ink)}
 .icon-btn:active{transform:scale(.94)}
@@ -267,7 +266,6 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   <header>
     <div class="brand">
       <div class="wordmark" aria-label="Wispr">wispr<i class="dot"></i></div>
-      <div class="byline">by Deepu Gupta</div>
     </div>
     <div class="head-actions">
     <button class="icon-btn" id="themeBtn" aria-label="Dark mode" aria-pressed="false"><svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
@@ -432,8 +430,8 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
     </div>
 
     <div class="group">
-      <p class="about"><strong>Wispr</strong> by Deepu Gupta · v<span id="ver"></span> · Uses your own Groq key; Groq's own limits apply.</p>
-      <p class="legal" id="legal">&copy; 2026 Deepu Gupta. Open source under the Apache License 2.0. Free to use, modify and share under its terms; provided as is, without warranty.</p>
+      <p class="about"><strong>Wispr</strong> · v<span id="ver"></span> · Uses your own Groq key; Groq's own limits apply.</p>
+      <p class="legal" id="legal">Copyright &copy; 2026 Deepu Gupta · Licensed under the Apache License 2.0</p>
     </div>
   </div>
 </dialog>
@@ -446,7 +444,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
 (() => {
   "use strict";
   const N = window.WisprNative;
-  if (!N) { document.body.innerHTML = '<p style="padding:24px;font-family:sans-serif">Wispr by Deepu Gupta runs inside its Android app.</p>'; return; }
+  if (!N) { document.body.innerHTML = '<p style="padding:24px;font-family:sans-serif">Wispr runs inside its Android app.</p>'; return; }
 
   /* ---------- data ---------- */
   const LANGS = [

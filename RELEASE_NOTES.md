@@ -1,16 +1,17 @@
-## Wispr v5.7.0: free AI voice typing in Hinglish, Hindi and English (Android, Windows, macOS, Linux)
+## Wispr v5.7.1: free AI voice typing in Hinglish, Hindi and English (Android, Windows, macOS, Linux)
 
-**Bol kar likhiye:** speak, and Wispr types clean text into WhatsApp, Gmail, Docs or any other app. Free and open-source Wispr Flow alternative; you use your own free Groq key.
+**Speak instead of typing:** and Wispr types clean text into WhatsApp, Gmail, Docs or any other app. Free and open-source Wispr Flow alternative; you use your own free Groq key.
 
 ### Download for Android: any ONE of the two APKs
 | APK | What you get |
 | --- | --- |
-| **Recommended: WITHOUT Accessibility**<br>`Keyboard-Wispr-v5.7.0.apk` | Voice keyboard, built in. Switch any time: long-press the space bar on your keyboard and pick Wispr. |
-| **WITH Accessibility**<br>`Wispr-by-Deepu-Gupta-v5.7.0.apk` | For those who want to turn Accessibility on: an orange orb appears when your keyboard opens. |
+| **WITHOUT Accessibility (Recommended)**<br>`Keyboard-Wispr-v5.7.1.apk` | Voice keyboard, built in. Switch any time: long-press the space bar on your keyboard and pick Wispr. |
+| **WITH Accessibility**<br>`Wispr-Orb-v5.7.1.apk` | For those who want to turn Accessibility on: an orange orb appears when your keyboard opens. |
 
 Installing one replaces the other; your key and settings stay. **PC:** Windows `.exe`, macOS `.dmg`, Linux `.AppImage` / `.deb` are below.
 
-### New in v5.7.0
+### New in v5.7
+- Cleaner look: simpler app and file names.
 - **Better AI model by default:** Qwen 3.8 27B for clean-up, translate, edit and chat. It got more misheard words right in our tests. GPT-OSS 120B is the backup.
 - **Fixed:** after one rate limit the app stayed on the backup model for good.
 - Speech recognition stays on Whisper Large v3, the more accurate one in our tests.
@@ -27,7 +28,7 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 ### Accuracy
 - Words that only sound like what you said are fixed to fit the topic.
 - Better handling when you switch between Hindi and English.
-- A soft, quiet recording is turned up before it is written down (Android).
+- A soft, quiet recording is turned up before it is written down (Android and PC).
 - The text already in the box (last 400 characters, never passwords) is sent to your AI provider as context (Android).
 
 ### Everything Wispr does
@@ -39,6 +40,8 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 - Custom spellings, history with retry.
 - PC: global shortcut, types where your cursor is.
 - No Wispr account and no Wispr server. Your key is stored encrypted on your device.
+
+<sub>Copyright © 2026 Deepu Gupta · Licensed under the Apache License 2.0</sub>
 
 ## Wispr v5.6.1 (Android, Windows, macOS, Linux) (previous)
 

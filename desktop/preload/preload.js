@@ -28,6 +28,20 @@ async function anyMic(md, first) {
   throw first;
 }
 
+/** Quiet speech (same rule as Android's Louder.kt): a 16 kHz WAV turned up, or null if it is loud enough. */
+function amplify(pcm) {
+  const peak = Float32Array.from(pcm, Math.abs).sort()[Math.floor((pcm.length - 1) * 0.995)];
+  if (!(peak > 0 && peak <= 0.25)) return null;
+  const gain = Math.min(0.7 / peak, 10);
+  const wav = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+  const tag = (at, s) => [...s].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
+  tag(0, "RIFF"); tag(8, "WAVEfmt "); tag(36, "data");
+  for (const [at, v] of [[4, 36 + pcm.length * 2], [16, 16], [24, 16000], [28, 32000], [40, pcm.length * 2]]) wav.setUint32(at, v, true);
+  for (const [at, v] of [[20, 1], [22, 1], [32, 2], [34, 16]]) wav.setUint16(at, v, true);
+  pcm.forEach((v, i) => wav.setInt16(44 + i * 2, Math.max(-32768, Math.min(32767, Math.round(v * gain * 32767))), true));
+  return wav.buffer;
+}
+
 function makeRecorder() {
   let error = "", ready = null, rec = null, stream = null, ctx = null, timer = 0, maxTimer = 0, chunks = [], t0 = 0, lvl = 0, cancelled = false;
 
@@ -81,7 +95,15 @@ function makeRecorder() {
     const type = r.mimeType || "audio/webm";
     cleanup();
     if (ms < MIN_MS) return { err: "Too short. Speak a little longer." };
-    return { buf: await new Blob(chunks, { type }).arrayBuffer(), mime: type.split(";")[0] };
+    const buf = await new Blob(chunks, { type }).arrayBuffer();
+    if (ms <= 5 * 60_000) {
+      try {
+        // decoding into a 16 kHz context resamples; slice() because decoding empties the buffer it is given
+        const loud = amplify((await new OfflineAudioContext(1, 1, 16000).decodeAudioData(buf.slice(0))).getChannelData(0));
+        if (loud) return { buf: loud, mime: "audio/wav" };
+      } catch {} // keep the original
+    }
+    return { buf, mime: type.split(";")[0] };
   }
 
   function cancel() { cancelled = true; ready?.then(cleanup); }

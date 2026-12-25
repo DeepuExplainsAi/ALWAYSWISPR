@@ -19,7 +19,7 @@ const MacUpdate = require("./macupdate");
 
 const ROOT = path.join(__dirname, "..");
 const KEY_RE = /^gsk_[A-Za-z0-9_-]{20,200}$/;
-const NOTICE = "Wispr by Deepu Gupta. Copyright 2026 Deepu Gupta. Open source under the Apache License, Version 2.0: you may use, modify and share it under that licence's terms. Provided \"as is\", without warranty of any kind.";
+const NOTICE = "Copyright © 2026 Deepu Gupta · Licensed under the Apache License 2.0";
 const MAC = process.platform === "darwin";
 const VERSION = require("../package.json").version;
 
