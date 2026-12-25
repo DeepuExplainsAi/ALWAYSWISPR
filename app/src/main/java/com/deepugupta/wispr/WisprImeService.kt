@@ -97,7 +97,7 @@ class WisprImeService : InputMethodService() {
         }
         keyboardBox = box
 
-        // Modes, theme, mini window
+        // Back to typing, modes, mini window
         val modes = LinearLayout(this).apply {
             background = round(c.key, 12)
             setPadding(dp(3), dp(3), dp(3), dp(3))
@@ -113,9 +113,23 @@ class WisprImeService : InputMethodService() {
             }
         }
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val back = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            background = round(c.strong, 14)
+            contentDescription = "Switch to your typing keyboard"
+            setOnClickListener { switchKeyboard() }
+            pressable()
+            addView(ImageView(context).apply { setImageResource(R.drawable.kb_keyboard); setColorFilter(c.onStrong) }, dp(22), dp(22))
+            addView(TextView(context).apply {
+                text = "ABC"
+                setTextColor(c.onStrong)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(6), 0, 0, 0)
+            })
+        }
+        top.addView(back, LinearLayout.LayoutParams(dp(76), dp(42)).apply { marginEnd = dp(6) })
         top.addView(modes, LinearLayout.LayoutParams(0, dp(42), 1f))
-        top.addView(iconKey(R.drawable.kb_theme, "Dark or light keyboard", c.key, c.ink) { toggleTheme() },
-            LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(6) })
         top.addView(iconKey(R.drawable.kb_window, "All features", c.key, c.ink) { if (!recording && !busy) openMiniPanel("home") },
             LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(6) })
         box.addView(top)
@@ -159,24 +173,10 @@ class WisprImeService : InputMethodService() {
         stage.addView(orb, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         box.addView(stage, LinearLayout.LayoutParams(-1, dp(68)))
 
-        // Back to the typing keyboard | space | enter
+        // Theme | space | enter
         val bottom = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        val back = LinearLayout(this).apply {
-            gravity = Gravity.CENTER
-            background = round(c.strong, 14)
-            contentDescription = "Switch to your typing keyboard"
-            setOnClickListener { switchKeyboard() }
-            pressable()
-            addView(ImageView(context).apply { setImageResource(R.drawable.kb_keyboard); setColorFilter(c.onStrong) }, dp(26), dp(26))
-            addView(TextView(context).apply {
-                text = "ABC"
-                setTextColor(c.onStrong)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(dp(8), 0, 0, 0)
-            })
-        }
-        bottom.addView(back, LinearLayout.LayoutParams(0, dp(52), 1.3f))
+        bottom.addView(iconKey(R.drawable.kb_theme, "Dark or light keyboard", c.key, c.ink) { toggleTheme() },
+            LinearLayout.LayoutParams(0, dp(52), 0.8f))
         val space = TextView(this).apply {
             text = "space"
             gravity = Gravity.CENTER
@@ -185,7 +185,7 @@ class WisprImeService : InputMethodService() {
             setOnClickListener { currentInputConnection?.commitText(" ", 1) }
             pressable()
         }
-        bottom.addView(space, LinearLayout.LayoutParams(0, dp(52), 1.6f).apply { marginStart = dp(6); marginEnd = dp(6) })
+        bottom.addView(space, LinearLayout.LayoutParams(0, dp(52), 2.4f).apply { marginStart = dp(6); marginEnd = dp(6) })
         bottom.addView(iconKey(R.drawable.kb_enter, "Enter", c.key, c.ink) { sendKeyChar('\n') }, LinearLayout.LayoutParams(0, dp(52), 0.8f))
         box.addView(bottom, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
 
