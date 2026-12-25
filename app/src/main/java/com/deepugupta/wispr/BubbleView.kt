@@ -28,7 +28,7 @@ import kotlin.math.sin
 /**
  * Floating Wispr Orb & compact luminous orange 3D silk-ribbon recording pill:
  *  - Idle: 56dp glowing dark-glass orange particle orb.
- *  - Recording: compact 116x32dp dark pill [X] [voice wave] [✓].
+ *  - Recording: compact 116x32dp transparent bar [X] [voice wave] [✓].
  *  - Writing: orbiting luminous amber arc around the orb.
  */
 class BubbleView(ctx: Context) : View(ctx) {
@@ -226,20 +226,13 @@ class BubbleView(ctx: Context) : View(ctx) {
         val pad = d(2f)
         val rad = (h - pad * 2) / 2f
 
-        // solid dark pill so the wave is visible over any app
-        fill.color = Color.parseColor("#F2170802")
-        c.drawRoundRect(pad, pad, w - pad, h - pad, rad, rad, fill)
-        rim.color = Color.argb(150, 255, 138, 31)
-        rim.strokeWidth = d(1f)
-        c.drawRoundRect(pad, pad, w - pad, h - pad, rad, rad, rim)
-
         // Left Cancel button [✕]
         val br = d(11f)
         val lx = pad + d(3f) + br
         val cy = h / 2f
-        fill.color = Color.parseColor("#2B231D")
+        fill.color = Color.parseColor("#FFF1E5")
         c.drawCircle(lx, cy, br, fill)
-        stroke.color = Color.WHITE
+        stroke.color = Color.parseColor("#E85D04")
         stroke.strokeWidth = d(1.7f)
         val xs = d(4.5f)
         c.drawLine(lx - xs, cy - xs, lx + xs, cy + xs, stroke)

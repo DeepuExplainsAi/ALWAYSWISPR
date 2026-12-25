@@ -41,7 +41,7 @@ class VoiceWave {
     }
 
     fun draw(c: Canvas, left: Float, width: Float, cy: Float, height: Float) {
-        paint.strokeWidth = height / 40f
+        paint.strokeWidth = height / 30f
         for (i in 0 until STRANDS) {
             val k = i / (STRANDS - 1f)
             path.reset()
@@ -52,8 +52,8 @@ class VoiceWave {
                 val y = cy + height / 2f * level * env * wave * (0.45f + 0.55f * k)
                 if (n == 0) path.moveTo(left, y) else path.lineTo(left + width * x, y)
             }
-            // theme orange (#FF8A1F) at the back, lighter towards the front
-            paint.color = Color.argb(90 + (150 * k).toInt(), 255, 138 + (70 * k).toInt(), 31 + (110 * k).toInt())
+            // deep to theme orange (#E85D04 to #FF8A1F): no backdrop, so it must read on white and black
+            paint.color = Color.argb(130 + (125 * k).toInt(), 232 + (23 * k).toInt(), 93 + (45 * k).toInt(), 4 + (27 * k).toInt())
             c.drawPath(path, paint)
         }
     }
