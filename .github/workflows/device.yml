@@ -34,7 +34,7 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
-          script: gradle :app:connectedKeyboardDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.groqKey="$GROQ_TEST_KEY" && gradle :app:connectedKeyboardReleaseAndroidTest --no-daemon -Pwispr.shrunkTest -Pandroid.testInstrumentationRunnerArguments.class=com.deepugupta.wispr.DictationTest#realGroq -Pandroid.testInstrumentationRunnerArguments.groqKey="$GROQ_TEST_KEY" || { adb logcat -d -s Wispr:E AndroidRuntime:E TestRunner:E | tail -150; exit 1; }
+          script: gradle :app:connectedKeyboardDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.groqKey="$GROQ_TEST_KEY" && gradle :app:connectedKeyboardReleaseAndroidTest --no-daemon -Pwispr.shrunkTest -Pandroid.testInstrumentationRunnerArguments.class=com.deepugupta.wispr.DictationTest#realGroq -Pandroid.testInstrumentationRunnerArguments.groqKey="$GROQ_TEST_KEY"; adb logcat -d -s Wispr:E AndroidRuntime:E TestRunner:E | tail -120; ! grep -rq "<failure" app/build/outputs/androidTest-results
       - name: What ran
         if: always()
-        run: grep -rhE '<testsuite |<testcase |<skipped' app/build/outputs/androidTest-results || true
+        run: grep -rhE -A15 '<testsuite |<testcase |<skipped|<failure' app/build/outputs/androidTest-results || true
