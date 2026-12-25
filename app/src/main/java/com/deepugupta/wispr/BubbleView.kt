@@ -93,7 +93,7 @@ class BubbleView(ctx: Context) : View(ctx) {
         if (wasExp != expanded) {
             requestLayout()
             revealAnim?.cancel()
-            revealAnim = // the pill spreads out from the orb; the orb pops back when it closes
+            // the pill spreads out from the orb; the orb pops back when it closes
             reveal = 1f
             if (isAttachedToWindow) revealAnim = ValueAnimator.ofFloat(if (expanded) 0f else 0.5f, 1f).apply {
                 duration = 300
