@@ -449,13 +449,13 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
 
   /* ---------- data ---------- */
   const LANGS = [
-    ["hinglish","Hinglish (Roman Hindi)"],["hi","हिन्दी Hindi (Devanagari)"],["en","English only"],["bn","বাংলা Bengali"],["ta","தமிழ் Tamil"],["te","తెలుగు Telugu"],
+    ["auto","Auto detect"],["en","English only"],["bn","বাংলা Bengali"],["ta","தமிழ் Tamil"],["te","తెలుగు Telugu"],
     ["mr","मराठी Marathi"],["gu","ગુજરાતી Gujarati"],["kn","ಕನ್ನಡ Kannada"],["ml","മലയാളം Malayalam"],["pa","ਪੰਜਾਬੀ Punjabi"],
     ["or","ଓଡ଼ିଆ Odia"],["as","অসমীয়া Assamese"],["ur","اردو Urdu"],["ne","नेपाली Nepali"],["sd","سنڌي Sindhi"],["si","සිංහල Sinhala"],
     ["ar","العربية Arabic"],["es","Español"],["fr","Français"],["de","Deutsch"],["pt","Português"],["ru","Русский"],
-    ["zh","中文 Chinese"],["ja","日本語 Japanese"],["ko","한국어 Korean"],["id","Bahasa Indonesia"],["auto","Auto detect"]
+    ["zh","中文 Chinese"],["ja","日本語 Japanese"],["ko","한국어 Korean"],["id","Bahasa Indonesia"]
   ];
-  const TARGETS = [["hinglish","Hinglish (Roman Hindi)"], ...LANGS.filter(l => l[0] !== "auto" && l[0] !== "hinglish").map(([c,n]) => [c, c === "en" ? "English" : n])];
+  const TARGETS = [["hinglish","Hinglish (Roman Hindi)"], ["hi","हिन्दी Hindi (Devanagari)"], ...LANGS.filter(l => l[0] !== "auto").map(([c,n]) => [c, c === "en" ? "English" : n])];
   const langName = c => c === "hinglish" ? "Hinglish" : c === "hi" ? "Hindi" : (LANGS.find(l => l[0] === c) || [,"English"])[1].replace(/^\S+\s(?=[A-Z])/,"").replace(" only","").replace(/\s*\(.*\)$/,"");
 
   const $ = id => document.getElementById(id);
@@ -490,7 +490,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   /* ---------- UI setup ---------- */
   const fill = (sel, list, val) => { sel.innerHTML = list.map(([c,n]) => `<option value="${c}">${n}</option>`).join(""); sel.value = val; };
   fill($("lang"), LANGS, S.lang); fill($("target"), TARGETS, S.target);
-  $("lang").onchange = e => { const l = e.target.value; set("lang", l); if (l === "hi") set("deva", true); else if (l === "hinglish") set("deva", false); writesIn(); };
+  $("lang").onchange = e => { set("lang", e.target.value); writesIn(); };
   function writesIn(){
     const l = S.lang, el = $("writesIn"); if (!el) return;
     el.textContent = l === "hinglish" ? "Hinglish (Roman letters): \u201ckal meeting hai\u201d"
@@ -769,7 +769,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
     $("holdSel").value = S.hold || "panel"; $("fixWrite").checked = S.fixWrite !== false;
     $("autoCopy").checked = S.autoCopy; $("keepHist").checked = S.keepHist; $("sounds").checked = S.sounds; $("spell").value = S.spell;
     $("bubbleSw").checked = S.bubble; $("payPauseSw").checked = S.payPause !== false; $("darkSw").checked = !!S.dark; $("ver").textContent = S.version;
-    $("hindiSw").checked = S.lang === "hi" || (!!S.deva && S.lang !== "hinglish"); writesIn();
+    $("hindiSw").checked = !!S.deva; writesIn();
     renderPerms();
     dlg.showModal();
   };
@@ -817,9 +817,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   $("sounds").onchange = e => set("sounds", e.target.checked);
   $("hindiSw").onchange = e => {
     const on = e.target.checked; set("deva", on);
-    if (on && S.lang === "hinglish") set("lang", "hi");
-    if (!on && S.lang === "hi") set("lang", "hinglish");
-    $("lang").value = S.lang; writesIn(); toast(on ? "Hindi in Devanagari" : "Hindi in Hinglish (Roman)");
+    writesIn(); toast(on ? "Hindi in Devanagari" : "Hindi in Hinglish (Roman)");
   };
   let spellT; $("spell").oninput = e => { clearTimeout(spellT); const v = e.target.value; spellT = setTimeout(() => set("spell", v), 400); };
 

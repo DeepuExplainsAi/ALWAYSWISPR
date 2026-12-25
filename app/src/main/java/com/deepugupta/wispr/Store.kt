@@ -52,6 +52,12 @@ class Store private constructor(private val app: Context) {
                 settings.put("schema", 4)
                 changed = true
             }
+            // v5.2.7: always Auto detect; the Hindi switch alone picks Devanagari or Hinglish.
+            val old = settings.optString("lang")
+            if (old == "hi" || old == "hinglish") {
+                settings.put("deva", old == "hi").put("lang", "auto")
+                changed = true
+            }
             if (changed) writeEnc("s", settings.toString())
         }
     }
@@ -208,7 +214,7 @@ class Store private constructor(private val app: Context) {
     companion object {
         const val MAX = 40
         val DEF: Map<String, Any> = linkedMapOf<String, Any>(
-            "key" to "", "mode" to "polish", "lang" to "hinglish", "deva" to false, "target" to "en",
+            "key" to "", "mode" to "polish", "lang" to "auto", "deva" to false, "target" to "en",
             "stt" to Models.DEFAULT_STT, "llm" to Models.DEFAULT_LLM,
             "chatModel" to Models.DEFAULT_LLM, "baseUrl" to "",
             "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to true,

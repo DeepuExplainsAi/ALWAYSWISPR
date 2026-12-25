@@ -175,7 +175,7 @@ object Engine {
     }
 
     internal fun whisperPrompt(st: Store, lang: String): String? {
-        val style = when (lang) {
+        val style = if (lang == "auto" && st.bool("deva")) Prompts.HI_HINT else when (lang) {
             "hinglish" -> Prompts.HINGLISH_HINT
             "hi" -> Prompts.HI_HINT
             "auto", "en" -> Prompts.AUTO_HINT
@@ -261,16 +261,17 @@ object Engine {
             if (auto && !hasHindiScript(first)) return first
             return forceRoman(app, st, key, first, base, onStatus)
         }
+        val native = lang == "hi" || (lang == "auto" && deva)
         var t = try {
             when {
                 mode != "polish" && fix -> runGuarded(Prompts.FIX_ONLY, raw)
                 mode != "polish" -> raw
-                lang == "hi" -> runGuarded(Prompts.POLISH_NATIVE, raw)
+                native -> runGuarded(Prompts.POLISH_NATIVE, raw)
                 else -> runGuarded(Prompts.POLISH, raw)
             }
         } catch (e: GroqError) { raw }
         if (t.isEmpty()) return ""
-        if (lang == "hi" && Translit.hasArabic(t)) {
+        if (native && Translit.hasArabic(t)) {
             val src = t
             t = try { runGuarded(Prompts.TO_DEVANAGARI, src) } catch (e: GroqError) { src }
         }

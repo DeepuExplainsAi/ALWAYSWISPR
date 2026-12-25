@@ -213,12 +213,12 @@ button{background:none;border:0;cursor:pointer}
 
   /* languages (same list as the app) */
   const LANGS = [
-    ["hinglish","Hinglish"],["hi","हिन्दी Hindi"],["en","English"],["auto","Auto detect"],["bn","বাংলা"],["ta","தமிழ்"],["te","తెలుగు"],
+    ["auto","Auto detect"],["en","English"],["bn","বাংলা"],["ta","தமிழ்"],["te","తెలుగు"],
     ["mr","मराठी"],["gu","ગુજરાતી"],["kn","ಕನ್ನಡ"],["ml","മലയാളം"],["pa","ਪੰਜਾਬੀ"],["or","ଓଡ଼ିଆ"],["as","অসমীয়া"],["ur","اردو"],
     ["ne","नेपाली"],["sd","سنڌي"],["si","සිංහල"],["ar","العربية"],["es","Español"],["fr","Français"],["de","Deutsch"],["pt","Português"],
     ["ru","Русский"],["zh","中文"],["ja","日本語"],["ko","한국어"],["id","Indonesia"]
   ];
-  const TARGETS = LANGS.filter(l => l[0] !== "auto");
+  const TARGETS = [["hinglish","Hinglish"], ["hi","हिन्दी Hindi"], ...LANGS.filter(l => l[0] !== "auto")];
 
   function chips(el, list, cur, onPick){
     el.innerHTML = list.map(([c,n]) => `<button class="chip" data-v="${c}" aria-pressed="${c === cur}">${esc(n)}</button>`).join("");
@@ -252,21 +252,19 @@ button{background:none;border:0;cursor:pointer}
   function renderHome(){
     document.querySelectorAll("#modeSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === S.mode)));
     $("targetWrap").classList.toggle("hidden", S.mode !== "translate");
-    chips($("langChips"), LANGS, S.lang, v => { set("lang", v); if (v === "hi") set("deva", true); else if (v === "hinglish") set("deva", false); renderHindi(); });
+    chips($("langChips"), LANGS, S.lang, v => set("lang", v));
     chips($("targetChips"), TARGETS, S.target, v => set("target", v));
     renderHindi();
     $("dictLbl").textContent = N.hasTarget() ? "Speak into the text box" : "Speak (tap a text box first)";
   }
   function renderHindi(){
-    const on = S.lang === "hi" || (!!S.deva && S.lang !== "hinglish");
+    const on = !!S.deva;
     $("hindiSw").checked = on;
     $("hindiNote").textContent = on ? "On = Devanagari: “कल मीटिंग है”" : "Off = Hinglish: “kal meeting hai”";
   }
   $("modeSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; set("mode", b.dataset.mode); renderHome(); toast(b.textContent + " mode"); };
   $("hindiSw").onchange = e => {
     const on = e.target.checked; set("deva", on);
-    if (on && S.lang === "hinglish") set("lang", "hi");
-    if (!on && S.lang === "hi") set("lang", "hinglish");
     renderHome(); toast(on ? "Hindi in Devanagari" : "Hindi in Hinglish (Roman)");
   };
   $("dictate").onclick = () => N.dictate();

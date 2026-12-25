@@ -1,4 +1,10 @@
-## Wispr v5.2.6 (Android, Windows, macOS, Linux)
+## Wispr v5.2.7 (Android, Windows, macOS, Linux)
+
+- **Auto detect is the default:** speak any language and it is written in that language. Existing Hinglish and Hindi settings move to Auto.
+- **Hindi switch:** off (default) writes Hindi as Hinglish; on writes it in Devanagari.
+- **Orb (Android):** deeper orange with three clean waves.
+
+## Wispr v5.2.6 (Android, Windows, macOS, Linux) (previous)
 
 - **Points:** counted or listed items come out as a numbered or "-" list; "points mein likho" works.
 - **Fillers:** "umm, uh, hmm" and similar are removed even if AI cleanup fails.
