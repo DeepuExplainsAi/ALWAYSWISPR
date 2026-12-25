@@ -383,8 +383,6 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
         <select class="sel" id="llmModel"></select></div>
       <div class="row"><label for="chatModel">AI chat<small>Compound models can search the web</small></label>
         <select class="sel" id="chatModel"></select></div>
-      <div class="row"><label for="baseUrl">Custom API URL (optional)<small>Leave blank for Groq, or enter Ollama / LM Studio / OpenAI URL</small></label>
-        <input class="field" id="baseUrl" type="url" placeholder="https://api.groq.com/openai/v1" style="width:14rem"></div>
       <div class="row"><label for="refreshModelsBtn">Live Groq models<small id="refreshModelsNote">Fetch new models or remove deprecated ones anytime</small></label>
         <button class="btn" id="refreshModelsBtn" type="button">↻ Refresh</button></div>
       <p class="legal">Every model here is on Groq's free plan. If Groq adds or removes a model, tap Refresh to fetch the latest list automatically.</p>
@@ -793,8 +791,6 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   $("sttModel").onchange = e => set("stt", e.target.value);
   $("llmModel").onchange = e => set("llm", e.target.value);
   $("chatModel").onchange = e => set("chatModel", e.target.value);
-  $("baseUrl").value = S.baseUrl || "";
-  $("baseUrl").onchange = e => set("baseUrl", e.target.value.trim());
   $("refreshModelsBtn").onclick = () => {
     const note = $("refreshModelsNote"), btn = $("refreshModelsBtn");
     if (!N.refreshModels) return;

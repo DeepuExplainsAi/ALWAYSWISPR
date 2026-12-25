@@ -105,6 +105,14 @@ class DictationTest {
         assertEquals(r, true, "Custom API URL" in r)
     }
 
+    @Test
+    fun oldCustomUrlIsDropped() {
+        val st = Store.get(app)
+        st.put("baseUrl", "qwe")
+        Store::class.java.getDeclaredMethod("migrate").apply { isAccessible = true }.invoke(st)
+        assertEquals("", st.str("baseUrl"))
+    }
+
     /** Real Groq, when CI has a key: every mode, loud and quiet, with and without text already in the box. */
     @Test
     fun realGroq() {
