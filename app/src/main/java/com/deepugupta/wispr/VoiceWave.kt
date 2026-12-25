@@ -16,6 +16,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Fine orange mesh wave driven by the voice: flat and still in silence. Same maths as desktop/ui/bubble.html. */
 class VoiceWave {
@@ -32,8 +33,8 @@ class VoiceWave {
         var target = 0f
         if (amplitude > 0f) { // a recorder that is still starting reports 0, which is not the room
             val db = 20f * log10(amplitude)
-            floorDb = min(min(db, floorDb + 0.4f), -30f)
-            target = ((db - max(floorDb, -55f) - 8f) / 24f).coerceIn(0f, 1f)
+            floorDb = min(min(db, floorDb + 0.1f), -30f)
+            target = sqrt(((db - max(floorDb, -55f) - 6f) / 24f).coerceIn(0f, 1f))
         }
         level += (target - level) * if (target > level) 0.5f else 0.2f
         if (level < 0.02f) level = 0f
@@ -49,7 +50,7 @@ class VoiceWave {
                 val x = n / POINTS.toFloat()
                 val env = sin(PI.toFloat() * x).pow(1.3f) * (0.65f + 0.35f * sin(14f * x - 0.7f * phase))
                 val wave = 0.65f * sin(19f * x - phase + 2.2f * k) + 0.35f * sin(31f * x + 0.6f * phase + 4f * k)
-                val y = cy + height / 2f * level * env * wave * (0.45f + 0.55f * k)
+                val y = cy + height * 0.6f * level * env * wave * (0.45f + 0.55f * k)
                 if (n == 0) path.moveTo(left, y) else path.lineTo(left + width * x, y)
             }
             // deep to theme orange (#E85D04 to #FF8A1F): no backdrop, so it must read on white and black
