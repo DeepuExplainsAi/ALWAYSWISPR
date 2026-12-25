@@ -1,16 +1,16 @@
-## Wispr v5.7.2: free AI voice typing in Hinglish, Hindi and English (Android, Windows, macOS, Linux)
+## Wispr v5.7.3: free AI voice typing in Hinglish, Hindi and English (Android, Windows, macOS, Linux)
 
 **Speak instead of typing:** Wispr types clean text into WhatsApp, Gmail, Docs or any other app. Free and open-source Wispr Flow alternative; you use your own free Groq key.
 
 ### Download for Android: any ONE of the two APKs
 | APK | What you get |
 | --- | --- |
-| **WITHOUT Accessibility (Recommended)**<br>`Keyboard-Wispr-v5.7.2.apk` | Voice keyboard, built in. Switch any time: long-press the space bar on your keyboard and pick Wispr. |
-| **WITH Accessibility**<br>`Wispr-Orb-v5.7.2.apk` | For those who want to turn Accessibility on: an orange orb appears when your keyboard opens. |
+| **WITHOUT Accessibility (Recommended)**<br>`Keyboard-Wispr-v5.7.3.apk` | Voice keyboard, built in. Switch any time: long-press the space bar on your keyboard and pick Wispr. |
+| **WITH Accessibility**<br>`Wispr-Orb-v5.7.3.apk` | For those who want to turn Accessibility on: an orange orb appears when your keyboard opens. |
 
 Installing one replaces the other; your key and settings stay. **PC:** Windows `.exe`, macOS `.dmg`, Linux `.AppImage` / `.deb` are below.
 
-### New in v5.7.2
+### New in v5.7.3
 - **Fixed:** repeated "Didn't catch that". If one speech model hears nothing, the other one now tries.
 - Short sentences are no longer dropped by the clean-up step.
 - A recording that still can't be read is kept: open Wispr and tap Retry.

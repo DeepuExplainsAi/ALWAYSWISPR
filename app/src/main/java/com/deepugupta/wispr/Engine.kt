@@ -133,7 +133,7 @@ object Engine {
             if (!st.bool("keepHist")) st.removeItem(id)
             post { onDone(true, text, id) }
         } catch (e: NoSpeech) {
-            val msg = "Didn't catch that. Audio saved in Wispr, tap Retry there."
+            val msg = "Didn't catch that. Audio saved, tap Retry."
             st.patchItem(id) { it.put("status", "failed"); it.put("err", msg) }
             post { onDone(false, msg, id) }
         } catch (e: Exception) {

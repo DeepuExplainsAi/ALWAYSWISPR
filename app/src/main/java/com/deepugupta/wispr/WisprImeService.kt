@@ -60,6 +60,7 @@ class WisprImeService : InputMethodService() {
     private var panelOpen = false
     private var navInset = 0
     private var statusView: TextView? = null
+    private var retryKey: TextView? = null
     private var modeButtons: List<Pair<String, TextView>> = emptyList()
     private var orb: BubbleView? = null
     private var keyboardBox: LinearLayout? = null
@@ -144,7 +145,21 @@ class WisprImeService : InputMethodService() {
             setTextColor(c.hint)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
         }
-        box.addView(statusView, LinearLayout.LayoutParams(-1, dp(34)))
+        retryKey = TextView(this).apply {
+            text = "↻ Retry"
+            gravity = Gravity.CENTER
+            setTextColor(c.onStrong)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = Typeface.DEFAULT_BOLD
+            background = round(c.strong, 15)
+            setPadding(dp(14), 0, dp(14), 0)
+            visibility = View.GONE
+            pressable()
+        }
+        val status = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        status.addView(statusView, LinearLayout.LayoutParams(0, -1, 1f))
+        status.addView(retryKey, LinearLayout.LayoutParams(-2, dp(30)))
+        box.addView(status, LinearLayout.LayoutParams(-1, dp(34)))
 
         // Edit | orb | delete. The orb and its recording pill are the same view the floating orb uses.
         val stage = FrameLayout(this)
@@ -567,6 +582,7 @@ class WisprImeService : InputMethodService() {
             return
         }
         recording = true
+        retryKey?.visibility = View.GONE
         Beep.play(this, true)
         show(BubbleView.Mode.REC)
         statusView?.text = "Listening… tap ✓ to type"
@@ -605,18 +621,34 @@ class WisprImeService : InputMethodService() {
             file,
             typedSoFar(),
             onStatus = { msg -> h.post { statusView?.text = msg } },
-            onDone = { ok, text, _ ->
-                h.post {
-                    busy = false
-                    show(BubbleView.Mode.IDLE)
-                    if (ok && text.isNotBlank()) {
-                        commitDirect(text)
-                    } else {
-                        resetUi(text.ifBlank { "Didn't catch that. Try again." })
-                    }
-                }
-            }
+            onDone = ::finishDictation
         )
+    }
+
+    private fun retryDictation(id: String) {
+        if (recording || busy) return
+        busy = true
+        retryKey?.visibility = View.GONE
+        show(BubbleView.Mode.WORK)
+        statusView?.text = "Writing it down…"
+        Engine.retry(applicationContext, id, onStatus = { msg -> h.post { statusView?.text = msg } }, onDone = ::finishDictation)
+    }
+
+    /** Types the result; a failed one keeps its audio, so offer Retry right here. */
+    private fun finishDictation(ok: Boolean, text: String, id: String) {
+        h.post {
+            busy = false
+            show(BubbleView.Mode.IDLE)
+            if (ok && text.isNotBlank()) {
+                commitDirect(text)
+                return@post
+            }
+            resetUi(text.ifBlank { "Didn't catch that. Try again." })
+            if (id.isNotEmpty()) retryKey?.apply {
+                setOnClickListener { retryDictation(id) }
+                visibility = View.VISIBLE
+            }
+        }
     }
 
     /** What is already in the box, so misheard words can be fixed to fit the topic. Never from password boxes. */
