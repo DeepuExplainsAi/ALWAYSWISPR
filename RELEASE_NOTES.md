@@ -1,11 +1,12 @@
 ## Wispr v5.4.0 (Android, Windows, macOS, Linux)
 
-**Android: pick ONE of the two APKs**
+**Android: download any ONE of these two APKs**
 
-| File | Accessibility | For you if |
-|---|---|---|
-| `Keyboard-Wispr-v5.4.0.apk` | **Without** | You use Google Pay or the install gets blocked. Voice keyboard only. |
-| `Wispr-by-Deepu-Gupta-v5.4.0.apk` | **With** | You want the floating orb (no voice keyboard). Play Protect or Google Pay may block it. |
+### 1. APK WITHOUT Accessibility
+**`Keyboard-Wispr-v5.4.0.apk`**: voice keyboard only. Choose this if you use Google Pay or the install gets blocked.
+
+### 2. APK WITH Accessibility
+**`Wispr-by-Deepu-Gupta-v5.4.0.apk`**: floating orb only, no voice keyboard. Play Protect or Google Pay may block it.
 
 - The two APKs are separate: installing one replaces the other, and your key and settings stay.
 - **New voice keyboard:** clean, dark by default with a light switch, Write / Polish / Translate on top, big ABC button back to your typing keyboard.
