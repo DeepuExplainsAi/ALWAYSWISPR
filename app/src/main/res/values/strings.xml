@@ -3,7 +3,7 @@
 <resources>
     <string name="app_name">Wispr</string>
     <string name="a11y_label">Wispr orb</string>
-    <string name="a11y_desc">Wispr by Deepu Gupta uses this to notice when a keyboard is open, show the mic orb, and type your spoken words into the text box you picked (it only adds text, never deletes). It does not read, save or send what you type, and nothing is sent unless you ask. Your voice recordings go only to Groq, with your own key.</string>
+    <string name="a11y_desc">Wispr uses this to notice when a keyboard is open, show the mic orb, and type your spoken words into the text box you picked (it only adds text, never deletes). It does not read, save or send what you type, and nothing is sent unless you ask. Your voice recordings go only to Groq, with your own key.</string>
     <string name="a11y_summary">Mic orb over every keyboard and mini AI window</string>
     <string name="copyright">Wispr by Deepu Gupta. Copyright 2026 Deepu Gupta. Licensed under the Apache License, Version 2.0.</string>
 </resources>

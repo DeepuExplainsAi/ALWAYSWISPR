@@ -1,8 +1,8 @@
 {
   "name": "wispr-desktop",
   "productName": "Wispr",
-  "version": "5.7.0",
-  "description": "Wispr by Deepu Gupta for Windows, macOS and Linux: speak in Hinglish, Hindi, English or 25+ languages and it types into any app.",
+  "version": "5.7.1",
+  "description": "Wispr for Windows, macOS and Linux: speak in Hinglish, Hindi, English or 25+ languages and it types into any app.",
   "author": "Deepu Gupta",
   "license": "Apache-2.0",
   "homepage": "https://github.com/DeepuExplainsAi/ALWAYSWISPR",
@@ -25,7 +25,7 @@
     "appId": "com.deepugupta.wispr.desktop",
     "npmRebuild": false,
     "productName": "Wispr",
-    "artifactName": "Wispr-by-Deepu-Gupta-${version}-${os}-${arch}.${ext}",
+    "artifactName": "Wispr-${version}-${os}-${arch}.${ext}",
     "copyright": "Copyright 2026 Deepu Gupta. Apache-2.0",
     "files": [
       "main/**",
@@ -71,7 +71,7 @@
       "deleteAppDataOnUninstall": false
     },
     "portable": {
-      "artifactName": "Wispr-by-Deepu-Gupta-${version}-portable.${ext}"
+      "artifactName": "Wispr-${version}-portable.${ext}"
     },
     "mac": {
       "target": [

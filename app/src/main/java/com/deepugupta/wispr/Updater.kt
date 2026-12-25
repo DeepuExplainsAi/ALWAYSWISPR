@@ -318,7 +318,7 @@ object Updater {
             val loc = r.header("Location") ?: throw IOException("GitHub ${r.code}")
             val tag = Uri.decode(loc.substringAfter("/releases/tag/", "").substringBefore('?'))
             if (tag.isBlank()) throw UpdateError("No release published yet on github.com/$repo", noRelease = true)
-            val name = if (BuildConfig.ORB) "Wispr-by-Deepu-Gupta-$tag.apk" else "Keyboard-Wispr-$tag.apk"
+            val name = if (BuildConfig.ORB) "Wispr-Orb-$tag.apk" else "Keyboard-Wispr-$tag.apk"
             val dl = "$WEB$repo/releases/download/$tag/"
             return Release(tag.removePrefix("v"), tag, "Wispr $tag", "", "$WEB$repo/releases/tag/$tag", dl + name, name, 0, "", dl + "SHA256SUMS.txt")
         }
