@@ -515,7 +515,7 @@ object Updater {
             PackageInstaller.STATUS_FAILURE_ABORTED -> "Update cancelled."
             PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> KEY_MISMATCH
             PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough free space for the update."
-            PackageInstaller.STATUS_FAILURE_BLOCKED -> "Android blocked the install (Play Protect or a device policy). Use the GitHub page instead."
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> "Android blocked the install. Use the GitHub page instead."
             PackageInstaller.STATUS_FAILURE_INVALID -> "The update file was invalid. Try again."
             else -> "Install failed" + (message?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: ".")
         }

@@ -329,7 +329,6 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
         <ul class="plist" id="permList"></ul>
         <div class="tip hidden" id="restrictedTip">Android says <b>"Restricted setting"</b>? Tap <button class="link" data-perm="appinfo">Open App info</button>, then <b>&#8942;</b> (top right) &rarr; <b>Allow restricted settings</b>. Then come back and turn on Wispr orb.</div>
       </section>
-      <button class="btn hidden" id="payBtn" style="margin-bottom:var(--space-md)">Pay now (pauses orb)</button>
       <div class="editor">
         <label for="out" class="sr">Your text</label>
         <textarea id="out" placeholder="Tap the mic and start talking. Your words land here, at the cursor."></textarea>
@@ -536,14 +535,12 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
     try { p = JSON.parse(N.perms()); } catch {}
     const orb = p.orb !== false, list = PERMS.filter(([k]) => orb ? k !== "ime" : k !== "a11y" && k !== "battery");
     ["bubbleSw","payPauseSw","holdSel"].forEach(id => $(id).closest(".row").classList.toggle("hidden", !orb));
-    $("payBtn").classList.toggle("hidden", !p.a11y);
     if (!orb) $("lastStep").textContent = "Allow the mic and turn on Wispr Voice Keyboard. In any app, switch to it, tap the orb and speak.";
     const html = list.map(([k,t,d]) => `<li><div><b>${t}</b><small>${d}</small></div>${p[k] ? '<span class="ok-tag">On</span>' : `<button class="btn sm" data-perm="${k}">Allow</button>`}</li>`).join("");
     $("permList").innerHTML = html; $("permList2").innerHTML = html;
     $("perms").classList.toggle("hidden", list.every(([k]) => p[k]));
     $("restrictedTip").classList.toggle("hidden", !orb || !!p.a11y);
   }
-  $("payBtn").onclick = () => N.payWithGPay();
   document.addEventListener("click", e => { const b = e.target.closest("[data-perm]"); if (b) N.requestPerm(b.dataset.perm); });
 
   /* ---------- recording (native, encrypted, auto-retry) ---------- */

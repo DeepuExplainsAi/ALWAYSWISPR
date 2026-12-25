@@ -203,22 +203,6 @@ class MainActivity : Activity() {
     }
 
     // ---------- payments ----------
-    private val gpay = "com.google.android.apps.nbu.paisa.user"
-
-    /** Turn the service off BEFORE Google Pay opens: once it has seen it on, only a restart clears the block. */
-    private fun payWithGPay() {
-        BubbleService.instance?.pauseNow()
-        AlertDialog.Builder(this)
-            .setTitle("Wispr orb is off")
-            .setMessage("If Google Pay still says \"Payments blocked for safety\", restart your phone once and pay. Other downloaded apps with Accessibility on can also cause it.")
-            .setPositiveButton("Open Google Pay") { _, _ ->
-                val i = packageManager.getLaunchIntentForPackage(gpay)
-                if (i == null || !safeStart(i)) Toast.makeText(this, "Google Pay is not installed", Toast.LENGTH_LONG).show()
-            }
-            .setNegativeButton("Close", null)
-            .show()
-    }
-
     /** One tap back to the orb after a payment pause. */
     private fun offerResume() {
         val sp = getSharedPreferences("bubble_pos", MODE_PRIVATE)
@@ -429,7 +413,6 @@ class MainActivity : Activity() {
         fun requestPerm(name: String) { runOnUiThread { openPerm(name) } }
 
         @JavascriptInterface
-        fun payWithGPay() { runOnUiThread { this@MainActivity.payWithGPay() } }
 
         @JavascriptInterface
         fun notice(): String = Owner.NOTICE
