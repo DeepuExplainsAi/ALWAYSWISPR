@@ -60,8 +60,13 @@ android {
         }
     }
 
+    // CI can run the device test against the shrunk (R8) build that users actually install.
+    val shrunkTest = providers.gradleProperty("wispr.shrunkTest").isPresent
+    if (shrunkTest) testBuildType = "release"
+
     buildTypes {
         release {
+            if (shrunkTest) proguardFile("proguard-devicetest.pro")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
