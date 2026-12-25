@@ -149,6 +149,7 @@ class BubbleService : AccessibilityService() {
                 if (dragging) {
                     lp.x = if (rightSide && !centred) startX - dx.toInt() else startX + dx.toInt()
                     lp.y = startY + dy.toInt()
+                    if (centred) { val m = (screenW() - v.width) / 2; lp.x = lp.x.coerceIn(-m, m) }
                     relayout()
                 }
             }
@@ -189,7 +190,9 @@ class BubbleService : AccessibilityService() {
 
     private fun snap() {
         if (centred) { // the recording bar stays exactly where it was dropped
-            pos().edit().putInt("recx", lp.x).putInt("recy", lp.y - imeTop).apply()
+            val e = pos().edit().putInt("recx", lp.x)
+            if (imeTop > 0) e.putInt("recy", lp.y - imeTop)
+            e.apply()
             return
         }
         val sw = screenW()

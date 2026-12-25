@@ -1,4 +1,13 @@
-## Wispr v5.2.5 (Android, Windows, macOS, Linux)
+## Wispr v5.2.6 (Android, Windows, macOS, Linux)
+
+- **Points:** counted or listed items come out as a numbered or "-" list; "points mein likho" works.
+- **Fillers:** "umm, uh, hmm" and similar are removed even if AI cleanup fails.
+- **Language:** with English, Hindi or Hinglish selected, audio detected as another language is heard again in yours.
+- **Recording bar:** drag it anywhere; it stays where you leave it.
+- **Orb:** lighter, without the glow around it.
+- Cleanup uses less of your Groq limit again, so it falls back to raw text less often.
+
+## Wispr v5.2.5 (Android, Windows, macOS, Linux) (previous)
 
 - **Phone:** the voice wave was invisible while recording. Fixed.
 - **Phone:** a pop-up or notification from a payment-like app could switch Wispr off everywhere. Now it pauses only when that app is on screen.
