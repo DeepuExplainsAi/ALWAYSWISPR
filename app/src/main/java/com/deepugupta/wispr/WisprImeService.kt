@@ -22,6 +22,8 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowManager
 import android.view.WindowInsetsController
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -83,12 +85,16 @@ class WisprImeService : InputMethodService() {
         val outer = FrameLayout(this).apply {
             setBackgroundColor(c.bg)
             // Android 15+ draws the keyboard behind the navigation bar: keep the bottom row above it.
-            // A view rebuilt by the theme button must start with the room already there, or its last row is cut off.
+            // Take that room before the first measure: padding that only arrives later can leave the window
+            // too short, which cuts off the last row.
+            if (Build.VERSION.SDK_INT >= 30) navInset = getSystemService(WindowManager::class.java)
+                .maximumWindowMetrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom
             setPadding(0, 0, 0, navInset)
             setOnApplyWindowInsetsListener { v, insets ->
                 @Suppress("DEPRECATION")
                 navInset = insets.systemWindowInsetBottom
                 v.setPadding(0, 0, 0, navInset)
+                v.post { v.requestLayout() } // measure again with the new room
                 insets
             }
         }
