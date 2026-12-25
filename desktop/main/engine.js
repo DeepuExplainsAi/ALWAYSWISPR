@@ -50,7 +50,6 @@ async function transcribeAny(st, key, audio, lang, prompt, mime) {
   for (const m of Cooldown.preferHealthy(Models.sttChain(chosen))) {
     try {
       const t = await Groq.transcribe(key, audio, m, lang, prompt, mime, baseUrl);
-      if (m !== chosen && !baseUrl) st.put("stt", m);
       return t;
     } catch (e) {
       if (e instanceof GroqError && e.code === 429) {
@@ -84,7 +83,6 @@ async function chatAnyGuarded(st, key, system, rawText, isTranslateMode = false)
     try {
       const llmOut = await Groq.chat(key, m, enrichedSystem, rawText, baseUrl);
       const guarded = TranscriptCore.applyPostProcessGuards(rawText, llmOut, enrichedSystem, isTranslateMode);
-      if (m !== chosen && !baseUrl) st.put("llm", m);
       return guarded;
     } catch (e) {
       if (e instanceof GroqError && e.code === 429) {

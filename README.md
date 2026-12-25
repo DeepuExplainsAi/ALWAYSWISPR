@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 ## Download
 
-**Latest: v5.6.1** — new voice keyboard (dark by default), Edit fixed.
+**Latest: v5.7.0** — better default AI model (Qwen 3.8 27B).
 
 Previous v5.3.0 — new keyboard-only APK (`Keyboard-Wispr-…apk`): no Accessibility, so no restricted setting and no Google Pay block.
 
@@ -197,7 +197,7 @@ Allow Microphone, Accessibility (to paste into other apps) in System Settings �
 | Use | Model | Notes |
 | --- | --- | --- |
 | Speech | `whisper-large-v3` (default), `whisper-large-v3-turbo` | 20 req/min, 2,000/day, 8 h audio/day |
-| Polish / translate / chat | `openai/gpt-oss-120b` (default), `openai/gpt-oss-20b` | 30 req/min, 1,000/day |
+| Polish / translate / chat | `qwen/qwen3.8-27b` (default), `openai/gpt-oss-120b` (backup) | free-tier limits apply |
 | Chat with live web search | `groq/compound`, `groq/compound-mini` | 250/day |
 
 "Check what's live on Groq" in the mini window's **Models** tab lists every model your key can use, including new ones. Add a model permanently with one line in `Models.kt`.
