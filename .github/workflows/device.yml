@@ -10,6 +10,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: 1 # one free Groq key, one job at a time
       matrix:
         api: [34, 36]
     steps:

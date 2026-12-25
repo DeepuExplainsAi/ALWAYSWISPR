@@ -6,6 +6,7 @@
  */
 package com.deepugupta.wispr
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -54,7 +55,9 @@ object Groq {
     fun normalizeBase(baseUrl: String?): String {
         val t = baseUrl?.trim().orEmpty()
         if (t.isEmpty()) return DEFAULT_BASE
-        return if (t.endsWith("/")) t else "$t/"
+        val url = if (t.endsWith("/")) t else "$t/"
+        if (url.toHttpUrlOrNull() == null) throw GroqError("The Custom API URL in Settings is wrong. Clear that box.", false, auth = true)
+        return url
     }
 
     /**

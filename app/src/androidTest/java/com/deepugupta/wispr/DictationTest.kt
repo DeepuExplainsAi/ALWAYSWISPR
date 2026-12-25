@@ -58,7 +58,7 @@ class DictationTest {
         val done = CountDownLatch(1)
         var result = "timed out"
         Engine.submit(app, audio, typed, {}) { ok, text, _ -> result = if (ok) "ok" else text; done.countDown() }
-        done.await(60, TimeUnit.SECONDS)
+        done.await(200, TimeUnit.SECONDS)
         return result
     }
 
@@ -95,6 +95,14 @@ class DictationTest {
         check(rec.start())
         repeat(30) { Thread.sleep(100); rec.level() }
         assertEquals("ok", dictate(rec.stop()!!, ""))
+    }
+
+    @Test
+    fun wrongCustomUrlSaysSo() {
+        setUp()
+        Store.get(app).put("baseUrl", "api.groq.com/openai/v1")
+        val r = dictate(asset("loud.m4a"), "")
+        assertEquals(r, true, "Custom API URL" in r)
     }
 
     /** Real Groq, when CI has a key: every mode, loud and quiet, with and without text already in the box. */
