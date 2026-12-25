@@ -65,7 +65,8 @@ async function transcribeAny(st, key, audio, lang, prompt, mime) {
 }
 
 function whisperPrompt(st, lang) {
-  const style = lang === "auto" && st.bool("deva") ? P.HI_HINT : { hinglish: P.HINGLISH_HINT, hi: P.HI_HINT, auto: P.AUTO_HINT, en: P.AUTO_HINT }[lang];
+  // Auto and English get no example sentence: Whisper copied it into the text and stuck to one language.
+  const style = { hinglish: P.HINGLISH_HINT, hi: P.HI_HINT }[lang];
   const vocab = st.vocabulary().slice(0, 40).join(", ");
   const p = [style, vocab && `Words: ${vocab}.`].filter(Boolean).join(" ");
   return p.slice(0, 600) || null;

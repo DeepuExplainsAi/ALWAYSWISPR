@@ -28,7 +28,7 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 ### Accuracy
 - Words that only sound like what you said are fixed to fit the topic.
 - Better handling when you switch between Hindi and English.
-- A soft, quiet recording is turned up before it is written down (Android).
+- A soft, quiet recording is turned up before it is written down (Android and PC).
 - The text already in the box (last 400 characters, never passwords) is sent to your AI provider as context (Android).
 
 ### Everything Wispr does

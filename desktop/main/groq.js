@@ -99,7 +99,7 @@ async function listModels(key, customBase) {
 
 async function transcribe(key, audio, model, lang, prompt, mime = "audio/webm", customBase, force = null) {
   const f = new FormData();
-  f.append("file", new Blob([audio], { type: mime }), `speech.${mime.includes("mp4") ? "m4a" : "webm"}`);
+  f.append("file", new Blob([audio], { type: mime }), `speech.${mime.includes("mp4") ? "m4a" : mime.includes("wav") ? "wav" : "webm"}`);
   f.append("model", model);
   f.append("response_format", TranscriptCore.responseFormat(model));
   f.append("temperature", "0");
