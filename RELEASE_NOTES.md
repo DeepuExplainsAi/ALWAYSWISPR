@@ -1,6 +1,6 @@
 ## Wispr v5.7.1: free AI voice typing in Hinglish, Hindi and English (Android, Windows, macOS, Linux)
 
-**Speak instead of typing:** and Wispr types clean text into WhatsApp, Gmail, Docs or any other app. Free and open-source Wispr Flow alternative; you use your own free Groq key.
+**Speak instead of typing:** Wispr types clean text into WhatsApp, Gmail, Docs or any other app. Free and open-source Wispr Flow alternative; you use your own free Groq key.
 
 ### Download for Android: any ONE of the two APKs
 | APK | What you get |
