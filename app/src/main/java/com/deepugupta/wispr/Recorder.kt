@@ -25,6 +25,10 @@ class Recorder(private val ctx: Context) {
 
     val isRecording: Boolean get() = mr != null
 
+    /** True when [level] never saw any signal: Android or another app is holding the mic. */
+    var silent = false
+        private set
+
     @Suppress("DEPRECATION")
     private fun newRecorder(): MediaRecorder = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(ctx) else MediaRecorder()
 
@@ -39,6 +43,7 @@ class Recorder(private val ctx: Context) {
     @Synchronized
     fun start(): Boolean {
         if (mr != null) return true
+        silent = true
         for (c in configs) if (tryStart(c)) return true
         return false
     }
@@ -69,7 +74,9 @@ class Recorder(private val ctx: Context) {
 
     fun level(): Float {
         val r = mr ?: return 0f
-        return try { r.maxAmplitude / 32767f } catch (e: Exception) { 0f }
+        val v = try { r.maxAmplitude / 32767f } catch (e: Exception) { 0f }
+        if (v > 0f) silent = false
+        return v
     }
 
     @Synchronized

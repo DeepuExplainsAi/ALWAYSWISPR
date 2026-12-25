@@ -348,6 +348,13 @@ class BubbleService : AccessibilityService() {
             evaluate()
             return
         }
+        if (recorder.silent) {
+            f.delete()
+            toast("The mic gave only silence. Close other apps using the mic, then try again.")
+            setState(St.IDLE)
+            evaluate()
+            return
+        }
         setState(St.WORK)
         val typed = inserter.focusedEditable()?.takeIf { !it.isPassword && !it.isShowingHintText && !numeric(it) }?.text?.toString().orEmpty()
         Engine.submit(this, f, typed, { m -> toast(m) }) { ok, text, id -> onResult(ok, text, id) }

@@ -592,6 +592,11 @@ class WisprImeService : InputMethodService() {
             resetUi("Too short — speak a bit longer.")
             return
         }
+        if (recorder.silent) {
+            file.delete()
+            resetUi("The mic gave only silence. Close other apps using the mic, then try again.")
+            return
+        }
         busy = true
         show(BubbleView.Mode.WORK)
         statusView?.text = "Writing it down…"

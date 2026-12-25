@@ -4,7 +4,7 @@
 const Translit = require("./translit");
 
 const HALLUCINATION_NO_SPEECH_THRESHOLD = 0.1;
-const MIN_CHARS_TO_DISTRUST_EMPTY = 60;
+const MIN_CHARS_TO_DISTRUST_EMPTY = 12;
 
 const HALLUCINATION_PHRASES = new Set([
   "thank you",
