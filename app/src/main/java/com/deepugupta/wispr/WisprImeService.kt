@@ -410,6 +410,7 @@ class WisprImeService : InputMethodService() {
         /** Edit works on the selection, else on the whole box: nothing can be typed inside a keyboard. */
         @JavascriptInterface fun sourceText(): String {
             val ic = currentInputConnection ?: return ""
+            if (secretBox()) return ""
             val sel = ic.getSelectedText(0)
             return if (!sel.isNullOrEmpty()) sel.toString()
             else ic.getExtractedText(ExtractedTextRequest(), 0)?.text?.toString().orEmpty()
@@ -652,16 +653,18 @@ class WisprImeService : InputMethodService() {
     }
 
     /** What is already in the box, so misheard words can be fixed to fit the topic. Never from password boxes. */
-    private fun typedSoFar(): String {
+    private fun secretBox(): Boolean {
         val type = currentInputEditorInfo?.inputType ?: 0
         val variation = type and InputType.TYPE_MASK_VARIATION
-        val secret = when (type and InputType.TYPE_MASK_CLASS) {
+        return when (type and InputType.TYPE_MASK_CLASS) {
             InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
                 variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
             else -> true // numbers, phones, dates: nothing there helps with words
         }
-        return if (secret) "" else currentInputConnection?.getTextBeforeCursor(400, 0)?.toString().orEmpty()
     }
+
+    private fun typedSoFar(): String =
+        if (secretBox()) "" else currentInputConnection?.getTextBeforeCursor(400, 0)?.toString().orEmpty()
 
     private fun resetUi(msg: String) {
         show(BubbleView.Mode.IDLE)
