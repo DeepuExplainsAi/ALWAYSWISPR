@@ -137,6 +137,7 @@ object Engine {
             st.patchItem(id) { it.put("status", "failed"); it.put("err", msg) }
             post { onDone(false, msg, id) }
         } catch (e: Exception) {
+            android.util.Log.e("Wispr", "dictation failed", e)
             val base = (e as? GroqError)?.message ?: "Something went wrong (${e.javaClass.simpleName})."
             val msg = if (e is GroqError && e.auth) base else "$base Audio saved, tap Retry."
             st.patchItem(id) { it.put("status", "failed"); it.put("err", msg) }
