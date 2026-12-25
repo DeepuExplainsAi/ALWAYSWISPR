@@ -28,7 +28,7 @@ import kotlin.math.sin
 /**
  * Floating Wispr Orb & compact luminous orange 3D silk-ribbon recording pill:
  *  - Idle: 56dp glowing dark-glass orange particle orb.
- *  - Recording: compact 176x42dp dark pill [X] [voice bars] [✓].
+ *  - Recording: compact 140x36dp dark pill [X] [voice wave] [✓].
  *  - Writing: orbiting luminous amber arc around the orb.
  */
 class BubbleView(ctx: Context) : View(ctx) {
@@ -46,7 +46,7 @@ class BubbleView(ctx: Context) : View(ctx) {
     private var revealAnim: ValueAnimator? = null
     private var phase = 0f
     private var lastT = 0L
-    private val bars = VoiceBars()
+    private val wave = VoiceWave()
 
     // Larger 56dp Orb, compact 176x42dp waveform pill
     private val orbBox get() = d(56f)
@@ -84,7 +84,7 @@ class BubbleView(ctx: Context) : View(ctx) {
         mode = m
         expanded = m == Mode.REC
         if (expanded) {
-            bars.reset()
+            wave.reset()
         }
         contentDescription = when (m) {
             Mode.IDLE -> "Start Wispr dictation"
@@ -107,7 +107,7 @@ class BubbleView(ctx: Context) : View(ctx) {
     }
 
     fun pushLevel(amplitude: Float) {
-        bars.push(amplitude)
+        wave.push(amplitude)
         invalidate()
     }
 
@@ -262,6 +262,6 @@ class BubbleView(ctx: Context) : View(ctx) {
         val wl = lx + br + d(6f)
         val wr = rx - br - d(6f)
         val ww = max(10f, wr - wl)
-        bars.draw(c, wl, ww, cy, h - d(12f))
+        wave.draw(c, wl, ww, cy, h - d(12f))
     }
 }

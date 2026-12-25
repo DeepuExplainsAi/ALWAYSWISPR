@@ -38,12 +38,12 @@ function makeRecorder() {
     rec = stream = ctx = null;
   };
 
-  // Same recipe as the Android Recorder (speech-recognition mic path, mono, 32 kHz, 64 kbps): call-style echo/noise filters smear fast words and make Whisper write wrong ones.
+  // Mono 32 kHz, 64 kbps with auto gain (quiet or distant speech): call-style echo/noise filters smear fast words and make Whisper write wrong ones.
   /** Returns at once (like the Android bridge); mic problems show up in stop(). */
   function start(onMax, onReady, onFail) {
     cancelled = false; chunks = [];
     const md = navigator.mediaDevices;
-    ready = md.getUserMedia({ audio: { channelCount: 1, sampleRate: 32000, echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+    ready = md.getUserMedia({ audio: { channelCount: 1, sampleRate: 32000, echoCancellation: false, noiseSuppression: false, autoGainControl: true } })
       .catch((e) => anyMic(md, e))
       .then((s) => {
       if (cancelled) { s.getTracks().forEach((t) => t.stop()); return false; }

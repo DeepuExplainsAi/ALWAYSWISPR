@@ -14,7 +14,7 @@ import java.io.File
 
 /**
  * Mono AAC tuned for speech recognition (v4 accuracy fix):
- *  - VOICE_RECOGNITION source: the phone's ASR-tuned mic path (no heavy call-style processing that smears fast words);
+ *  - MIC source first: most phones apply gain on it, so quiet or distant speech is still heard (VOICE_RECOGNITION has none);
  *  - 32 kHz / 64 kbps: clearer consonants than the old 16 kHz / 32 kbps (~480 KB per minute, 15 min = ~7 MB, far under Groq's 25 MB).
  * Falls back to the plain MIC / 16 kHz setup on phones that refuse it.
  */
@@ -31,8 +31,8 @@ class Recorder(private val ctx: Context) {
     private class Cfg(val source: Int, val rate: Int, val bits: Int)
 
     private val configs = listOf(
-        Cfg(MediaRecorder.AudioSource.VOICE_RECOGNITION, 32000, 64000),
         Cfg(MediaRecorder.AudioSource.MIC, 32000, 64000),
+        Cfg(MediaRecorder.AudioSource.VOICE_RECOGNITION, 32000, 64000),
         Cfg(MediaRecorder.AudioSource.MIC, 16000, 32000)
     )
 

@@ -64,7 +64,7 @@ class WisprImeService : InputMethodService() {
     private var idleRow: LinearLayout? = null
     private var recPill: LinearLayout? = null
     private var orbView: OrbMicView? = null
-    private var waveView: VoiceBarsView? = null
+    private var waveView: VoiceWaveView? = null
     private var panelBox: FrameLayout? = null
     private var panelWeb: WebView? = null
 
@@ -72,7 +72,7 @@ class WisprImeService : InputMethodService() {
         override fun run() {
             if (!recording) return
             waveView?.pushLevel(recorder.level())
-            h.postDelayed(this, 60)
+            h.postDelayed(this, 40)
         }
     }
 
@@ -203,7 +203,7 @@ class WisprImeService : InputMethodService() {
         }.apply {
             layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
         }
-        waveView = VoiceBarsView(this).apply {
+        waveView = VoiceWaveView(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(26), 1f).apply {
                 marginStart = dp(6)
                 marginEnd = dp(6)
@@ -709,12 +709,12 @@ class WisprImeService : InputMethodService() {
         }
     }
 
-    private class VoiceBarsView(ctx: Context) : View(ctx) {
-        private val bars = VoiceBars()
+    private class VoiceWaveView(ctx: Context) : View(ctx) {
+        private val wave = VoiceWave()
 
-        fun reset() { bars.reset(); invalidate() }
-        fun pushLevel(amplitude: Float) { bars.push(amplitude); invalidate() }
+        fun reset() { wave.reset(); invalidate() }
+        fun pushLevel(amplitude: Float) { wave.push(amplitude); invalidate() }
 
-        override fun onDraw(canvas: Canvas) = bars.draw(canvas, 0f, width.toFloat(), height / 2f, height.toFloat())
+        override fun onDraw(canvas: Canvas) = wave.draw(canvas, 0f, width.toFloat(), height / 2f, height.toFloat())
     }
 }
