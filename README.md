@@ -1,6 +1,6 @@
-<h1 align="center">Wispr: free, open-source Wispr Flow alternative</h1>
+<h1 align="center">Wispr: free AI voice typing app, an open-source Wispr Flow alternative</h1>
 
-<p align="center"><b>Voice typing for Windows, macOS, Linux and Android.</b><br>
+<p align="center"><b>Voice to text for Android, Windows, macOS and Linux: voice keyboard and AI dictation.</b><br>
 Speak in Hinglish, Hindi, English or 25+ languages. Wispr types it into any app, in seconds.<br>
 Free, private, no account. Bring your own free Groq key.</p>
 
@@ -16,7 +16,7 @@ Free, private, no account. Bring your own free Groq key.</p>
     <td align="center" valign="top"><b>Windows 10 / 11</b><br>Press <code>Ctrl+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>Ctrl+Shift+W</code> mini window</td>
     <td align="center" valign="top"><b>macOS</b><br>Press <code>⌘+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>⌘+Shift+W</code> mini window</td>
     <td align="center" valign="top"><b>Linux</b><br>Press <code>Ctrl+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>Ctrl+Shift+W</code> mini window</td>
-    <td align="center" valign="top"><b>Android 8.0+</b><br>Tap the orange orb, speak,<br>tap ✓ to type (✕ cancels).<br>Hold the orb for the mini window</td>
+    <td align="center" valign="top"><b>Android 8.0+</b><br>Voice keyboard or floating orange orb.<br>Tap the orb, speak,<br>tap ✓ to type (✕ cancels)</td>
   </tr>
 </table>
 
@@ -32,10 +32,6 @@ https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 ## Download
 
-**Latest: v5.7.0** — better default AI model (Qwen 3.8 27B).
-
-Previous v5.3.0 — new keyboard-only APK (`Keyboard-Wispr-…apk`): no Accessibility, so no restricted setting and no Google Pay block.
-
 All downloads are on one page: **[Latest release](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest)**. Pick the file for your device.
 
 | Your device | File to download | Notes |
@@ -45,7 +41,8 @@ All downloads are on one page: **[Latest release](https://github.com/DeepuExplai
 | **macOS, Intel** | `…-mac-x64.dmg` | |
 | **Linux (any distro)** | `…-linux-x86_64.AppImage` | `chmod +x` it and run. |
 | **Debian / Ubuntu / Mint** | `…-linux-amd64.deb` | `sudo apt install ./file.deb` |
-| **Android 8.0+** | `Wispr-by-Deepu-Gupta-v<version>.apk` | Updates itself from GitHub Releases. |
+| **Android 8.0+, voice keyboard** | `Keyboard-Wispr-v<version>.apk` | No Accessibility. Choose this if you use Google Pay. |
+| **Android 8.0+, floating orb** | `Wispr-by-Deepu-Gupta-v<version>.apk` | Needs Accessibility; Play Protect or Google Pay may block it. |
 
 First start: the builds are not code-signed yet. Windows SmartScreen: **More info → Run anyway**. macOS: right-click → **Open**. Then paste your free Groq key from [console.groq.com/keys](https://console.groq.com/keys) and you are ready.
 
@@ -112,26 +109,24 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 
 ### Android 8.0+
 
-**Download:** `Wispr-by-Deepu-Gupta-v<version>.apk`
+**Pick one APK.** Installing one replaces the other; your key and settings stay.
 
-**Pick one APK:** `Keyboard-Wispr-v….apk` (recommended: voice keyboard, no Accessibility, safe with Google Pay) or `Wispr-by-Deepu-Gupta-v….apk` (floating orb only, no voice keyboard; needs Accessibility, which Google Pay may block).
+| | Voice keyboard | Floating orb |
+| --- | --- | --- |
+| File | `Keyboard-Wispr-v….apk` | `Wispr-by-Deepu-Gupta-v….apk` |
+| Accessibility permission | **Not needed** | Needed |
+| How it types | Switch to the Wispr keyboard | Orb appears over your normal keyboard |
 
 **Install**
-1. Open the APK. Android asks once to allow **Install unknown apps** for your browser or file manager.
+1. Open the APK. Android asks once to allow **Install unknown apps**.
 2. Open Wispr, paste your free Groq key and tap **Verify**.
-3. Allow the microphone and turn on the **Wispr bubble** (Accessibility). If Android says "Restricted setting": App info → ⋮ → **Allow restricted settings**, then turn it on again.
+3. Allow the microphone. Keyboard: turn on **Wispr Voice Keyboard** and select it. Orb: turn on the **Wispr bubble** in Accessibility (if Android says "Restricted setting": App info → ⋮ → **Allow restricted settings**).
 
-**How to use (no keyboard shortcuts on a phone, you use the bubble)**
+**Use:** tap the orange orb, speak, tap ✓ to type or ✕ to cancel.
 
-| Action | Gesture |
-| --- | --- |
-| Start talking | Tap the orange orb over any keyboard |
-| Type it into the box | Tap ✓ |
-| Cancel | Tap ✕ |
-| Open the mini window (modes, AI chat) | Hold the orb |
+## Bol kar likhne wala keyboard (Hindi / Hinglish voice typing)
 
-Updates: the app shows an update card and installs the new version over the old one; your key and settings stay.
-
+WhatsApp message, email ya notes type karne ki jagah boliye. Wispr Hinglish ko Roman mein likhta hai; Hindi switch on karne par Devanagari mein. PC par Word ya browser mein bhi **Hindi voice typing** ek shortcut se chalti hai.
 
 ## Why Wispr
 
@@ -141,7 +136,7 @@ Wispr is a free alternative to Wispr Flow, Superwhisper and paid dictation apps.
 - **Hinglish first.** "kal meeting hai" stays Roman Hinglish. Turn on Hindi to get Devanagari. 25+ languages, plus translate while you speak.
 - **Fast and accurate.** Whisper large-v3 on Groq for speech, then an AI pass that fixes punctuation, removes filler words and keeps your meaning.
 - **Private by design.** No Wispr server, no account, no tracking. Audio goes straight from your device to Groq over HTTPS with your own key, which is stored encrypted in the system keychain.
-- **Free.** Groq's free plan is enough for daily use. The app, the source code and updates cost nothing.
+- **Free.** Groq has a free plan, with daily limits per model. The app, the source code and updates cost nothing.
 - **More than dictation.** AI chat in a mini window, Edit mode (change text by voice command), custom spellings, history with one-tap retry.
 - **Open source.** Apache-2.0. Read it, fork it, audit it.
 
@@ -168,7 +163,7 @@ No. Speech recognition runs on Groq. Your recordings are saved encrypted on your
 </details>
 
 <details><summary><b>Is my voice or screen sent anywhere?</b></summary>
-Only to Groq, using your own key, and only when you dictate. Wispr never reads what you type and never sends data on its own.
+Only to Groq, using your own key, and only when you dictate. On Android, the text already in the box (last 400 characters, never passwords) goes with your dictation so the AI knows the topic. Nothing is sent on its own.
 </details>
 
 <details><summary><b>Linux: it copies but does not paste.</b></summary>
@@ -186,10 +181,11 @@ Allow Microphone, Accessibility (to paste into other apps) in System Settings �
 ## Features
 
 
-- **Bubble over every keyboard.** Tap the orange orb, talk, tap ✓. Text is typed where your cursor is (✕ cancels).
+- **Two Android apps.** A voice keyboard without Accessibility, or a floating orb.
+- **Bubble over every keyboard (orb APK).** Tap the orange orb, talk, tap ✓. Text is typed where your cursor is (✕ cancels).
 - **Never deletes your notes.** Wispr only *adds* text. It never replaces what's already in Notes, Keep, Docs or Word.
 - **Hold the bubble: mini window.** Write / Polish / Translate, target language, Hindi ⇄ Hinglish, AI models, **AI chat**.
-- **Wispr Voice Keyboard (v5).** A built-in voice keyboard that needs no Accessibility, so payment and banking apps (PhonePe, Paytm, BHIM, CRED) keep working. The floating bubble hides itself in those apps.
+- **Wispr Voice Keyboard (keyboard APK).** No Accessibility; dark by default, with Write / Polish / Translate on top. The orb APK hides its bubble in payment and banking apps.
 - **AI chat anywhere.** Type or speak; tap **Insert** to drop the answer into the box you were in.
 - **Hinglish by default.** Hindi toggle OFF = always Roman Hinglish ("kal meeting hai"). ON = Devanagari.
 - **Your own free Groq key.** Stored with Android Keystore (AES-256-GCM). No Wispr server, no account, no tracking.
@@ -261,7 +257,7 @@ Every installed Wispr checks this repo's latest GitHub Release (app open: every 
 
 - Update checks only ask GitHub for this repo's latest release (no personal data, no key). Turn them off in Settings → Updates.
 
-Audio, and screen text when **you** tap Understand, go only to Groq over HTTPS, using your key. Wispr never reads what you type, and it never sends your data on its own.
+Audio and dictated text go to Groq over HTTPS with your key (or to the custom API URL you set). On Android, up to 400 characters already in the box are included as context, never from password fields. Nothing is sent on its own.
 
 ## License
 
