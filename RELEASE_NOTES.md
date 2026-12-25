@@ -1,4 +1,11 @@
-## Wispr v5.2.7 (Android, Windows, macOS, Linux)
+## Wispr v5.3.0 (Android, Windows, macOS, Linux)
+
+**Google Pay blocked, or install blocked? Download `Keyboard-Wispr-v5.3.0.apk`.** It has no Accessibility: no restricted setting, nothing for Google Pay to block. Dictate with the Wispr Voice Keyboard. If you already have Wispr, install it over the top, then restart the phone once.
+
+- **Pay with GPay button** (orb version): switches the orb off before Google Pay opens, and offers to turn it back on afterwards.
+- If Google Pay already showed the block, restart the phone once.
+
+## Wispr v5.2.7 (Android, Windows, macOS, Linux) (previous)
 
 - **Auto detect is the default:** speak any language and it is written in that language. Existing Hinglish and Hindi settings move to Auto.
 - **Hindi switch:** off (default) writes Hindi as Hinglish; on writes it in Devanagari.

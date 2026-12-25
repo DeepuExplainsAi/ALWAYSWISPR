@@ -175,7 +175,7 @@ object Notif {
         val n = Notification.Builder(ctx, CH)
             .setSmallIcon(R.drawable.ic_stat_mic)
             .setContentTitle("Wispr paused for payment app")
-            .setContentText("Tap here after your payment to turn Wispr orb back on.")
+            .setContentText("Still blocked? Restart your phone. Tap here after paying to turn the orb on.")
             .setAutoCancel(true)
             .setContentIntent(resume)
             .build()

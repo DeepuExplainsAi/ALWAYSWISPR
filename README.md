@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 ## Download
 
-**Latest: v5.2.7** — Auto detect by default, one Hindi switch for Hinglish or Devanagari, richer orb.
+**Latest: v5.3.0** — new keyboard-only APK (`Keyboard-Wispr-…apk`): no Accessibility, so no restricted setting and no Google Pay block.
 
 All downloads are on one page: **[Latest release](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest)**. Pick the file for your device.
 
@@ -111,6 +111,8 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 ### Android 8.0+
 
 **Download:** `Wispr-by-Deepu-Gupta-v<version>.apk`
+
+**Pick one APK:** `Keyboard-Wispr-v….apk` (recommended: voice keyboard, no Accessibility, safe with Google Pay) or `Wispr-by-Deepu-Gupta-v….apk` (adds the floating orb; needs Accessibility, which Google Pay may block).
 
 **Install**
 1. Open the APK. Android asks once to allow **Install unknown apps** for your browser or file manager.

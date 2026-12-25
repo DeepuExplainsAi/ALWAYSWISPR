@@ -6,6 +6,7 @@
  */
 package com.deepugupta.wispr
 
+import android.app.AlertDialog
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -164,6 +165,7 @@ class MainActivity : Activity() {
         Updater.listener = onUpdate
         applyBars()
         js("window.WisprOnResume&&WisprOnResume()")
+        offerResume()
         if (Updater.pendingInstall && Updater.canInstall(this)) startUpdate() else Updater.maybeCheck(this, background = false)
     }
 
@@ -198,6 +200,36 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Mic allowed. You can now use Wispr Voice Keyboard.", Toast.LENGTH_LONG).show()
             moveTaskToBack(true)
         }
+    }
+
+    // ---------- payments ----------
+    private val gpay = "com.google.android.apps.nbu.paisa.user"
+
+    /** Turn the service off BEFORE Google Pay opens: once it has seen it on, only a restart clears the block. */
+    private fun payWithGPay() {
+        BubbleService.instance?.pauseNow()
+        AlertDialog.Builder(this)
+            .setTitle("Wispr orb is off")
+            .setMessage("If Google Pay still says \"Payments blocked for safety\", restart your phone once and pay. Other downloaded apps with Accessibility on can also cause it.")
+            .setPositiveButton("Open Google Pay") { _, _ ->
+                val i = packageManager.getLaunchIntentForPackage(gpay)
+                if (i == null || !safeStart(i)) Toast.makeText(this, "Google Pay is not installed", Toast.LENGTH_LONG).show()
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    /** One tap back to the orb after a payment pause. */
+    private fun offerResume() {
+        val sp = getSharedPreferences("bubble_pos", MODE_PRIVATE)
+        if (!sp.getBoolean("paused", false) || Perms.a11y(this)) return
+        sp.edit().remove("paused").apply()
+        AlertDialog.Builder(this)
+            .setTitle("Turn Wispr orb back on?")
+            .setMessage("It was paused for a payment.")
+            .setPositiveButton("Turn on") { _, _ -> openPerm("a11y") }
+            .setNegativeButton("Not now", null)
+            .show()
     }
 
     // ---------- permissions ----------
@@ -395,6 +427,9 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun requestPerm(name: String) { runOnUiThread { openPerm(name) } }
+
+        @JavascriptInterface
+        fun payWithGPay() { runOnUiThread { this@MainActivity.payWithGPay() } }
 
         @JavascriptInterface
         fun notice(): String = Owner.NOTICE

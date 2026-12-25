@@ -61,6 +61,6 @@ object Perms {
         ctx.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) ?: true
 
     fun json(ctx: Context): String = JSONObject()
-        .put("mic", mic(ctx)).put("a11y", a11y(ctx)).put("ime", ime(ctx)).put("notif", notif(ctx)).put("battery", battery(ctx))
+        .put("orb", BuildConfig.ORB).put("mic", mic(ctx)).put("a11y", a11y(ctx)).put("ime", ime(ctx)).put("notif", notif(ctx)).put("battery", battery(ctx))
         .toString()
 }

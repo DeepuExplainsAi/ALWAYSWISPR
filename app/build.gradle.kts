@@ -40,6 +40,14 @@ android {
         buildConfigField("boolean", "SELF_UPDATE", selfUpdate.toString())
     }
 
+    // "keyboard" declares no AccessibilityService: Play Protect doesn't block its install, there is no
+    // "Restricted setting" step, and Google Pay has nothing to block. Same app id and key, so either updates the other.
+    flavorDimensions += "typing"
+    productFlavors {
+        create("full") { dimension = "typing"; buildConfigField("boolean", "ORB", "true") }
+        create("keyboard") { dimension = "typing"; buildConfigField("boolean", "ORB", "false") }
+    }
+
     signingConfigs {
         if (ksFile != null) {
             create("release") {

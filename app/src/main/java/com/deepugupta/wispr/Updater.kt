@@ -296,7 +296,7 @@ object Updater {
             val name = a.optString("name")
             val url = a.optString("browser_download_url")
             if (name.equals("SHA256SUMS.txt", true)) sums = url
-            if (!name.endsWith(".apk", true)) continue
+            if (!name.endsWith(".apk", true) || name.startsWith("Keyboard-") == BuildConfig.ORB) continue
             val score = (if (name.contains("wispr", true)) 2 else 0) + (if (name.contains("release", true) || !name.contains("debug", true)) 1 else 0)
             if (score > bestScore) {
                 bestScore = score; apkUrl = url; apkName = name; size = a.optLong("size")
@@ -318,7 +318,7 @@ object Updater {
             val loc = r.header("Location") ?: throw IOException("GitHub ${r.code}")
             val tag = Uri.decode(loc.substringAfter("/releases/tag/", "").substringBefore('?'))
             if (tag.isBlank()) throw UpdateError("No release published yet on github.com/$repo", noRelease = true)
-            val name = "Wispr-by-Deepu-Gupta-$tag.apk"
+            val name = if (BuildConfig.ORB) "Wispr-by-Deepu-Gupta-$tag.apk" else "Keyboard-Wispr-$tag.apk"
             val dl = "$WEB$repo/releases/download/$tag/"
             return Release(tag.removePrefix("v"), tag, "Wispr $tag", "", "$WEB$repo/releases/tag/$tag", dl + name, name, 0, "", dl + "SHA256SUMS.txt")
         }

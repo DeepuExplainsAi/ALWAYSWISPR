@@ -304,7 +304,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
           </div>
           <p class="status" id="keyStatus" role="status"></p>
         </div></li>
-        <li><div><h2>Allow permissions and talk</h2><p>Allow the mic and the Wispr orb once. Then open any keyboard in any app, tap the orb, speak, and your words get typed right there.</p></div></li>
+        <li><div><h2>Allow permissions and talk</h2><p id="lastStep">Allow the mic and the Wispr orb once. Then open any keyboard in any app, tap the orb, speak, and your words get typed right there.</p></div></li>
       </ol>
       <p class="privacy">Your key is locked with Android Keystore encryption on this phone and never shown again. Audio goes straight from your phone to Groq over HTTPS. No Wispr server, no account, no tracking.</p>
     </section>
@@ -329,6 +329,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
         <ul class="plist" id="permList"></ul>
         <div class="tip hidden" id="restrictedTip">Android says <b>"Restricted setting"</b>? Tap <button class="link" data-perm="appinfo">Open App info</button>, then <b>&#8942;</b> (top right) &rarr; <b>Allow restricted settings</b>. Then come back and turn on Wispr orb.</div>
       </section>
+      <button class="btn hidden" id="payBtn" style="margin-bottom:var(--space-md)">Pay with GPay (pauses orb)</button>
       <div class="editor">
         <label for="out" class="sr">Your text</label>
         <textarea id="out" placeholder="Tap the mic and start talking. Your words land here, at the cursor."></textarea>
@@ -394,7 +395,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
       <span class="eyebrow">Look &amp; orb</span>
       <div class="row"><label for="darkSw">Dark mode</label><input type="checkbox" class="switch" id="darkSw"></div>
       <div class="row"><label for="bubbleSw">Orb over keyboard<small>Shows up over any keyboard. Tap the orb to speak, ✓ types it at the cursor (✕ cancels). Auto-hides on payment &amp; banking apps.</small></label><input type="checkbox" class="switch" id="bubbleSw"></div>
-      <div class="row"><label for="payPauseSw">Auto-pause on payment apps<small>Instantly pauses Accessibility when a UPI or banking app opens so payments never get blocked. Tap the notification or Quick Settings tile to resume.</small></label><input type="checkbox" class="switch" id="payPauseSw"></div>
+      <div class="row"><label for="payPauseSw">Auto-pause on payment apps<small>Instantly pauses Accessibility when a UPI or banking app opens before you pay. If Google Pay already blocked, restart the phone. Tap the notification or Quick Settings tile to resume.</small></label><input type="checkbox" class="switch" id="payPauseSw"></div>
       <div class="row"><label for="holdSel">Hold the orb<small>Mini window: modes, Hindi toggle, Edit text, AI models, AI chat</small></label>
         <select class="sel" id="holdSel"><option value="panel">Mini window</option><option value="talk">Push-to-talk</option></select></div>
     </div>
@@ -525,19 +526,24 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   /* ---------- permissions ---------- */
   const PERMS = [
     ["mic","Microphone","So Wispr can hear you"],
-    ["a11y","Floating orb over keyboard","Pops up over any keyboard; auto-hides on payment and banking apps"],
-    ["ime","Wispr Voice Keyboard (optional)","Zero-Accessibility backup keyboard with orb and mini window"],
+    ["a11y","Floating orb over keyboard","Optional. Google Pay may block payments while this is on"],
+    ["ime","Wispr Voice Keyboard","No Accessibility or restricted setting needed; safe with Google Pay"],
     ["notif","Notifications","Tells you if something fails, with a Retry button"],
     ["battery","Run in background","Keeps the orb ready, so the phone doesn't kill it"]
   ];
   function renderPerms(){
     let p = {};
     try { p = JSON.parse(N.perms()); } catch {}
-    const html = PERMS.map(([k,t,d]) => `<li><div><b>${t}</b><small>${d}</small></div>${p[k] ? '<span class="ok-tag">On</span>' : `<button class="btn sm" data-perm="${k}">Allow</button>`}</li>`).join("");
+    const orb = p.orb !== false, list = PERMS.filter(([k]) => orb || (k !== "a11y" && k !== "battery"));
+    ["bubbleSw","payPauseSw","holdSel"].forEach(id => $(id).closest(".row").classList.toggle("hidden", !orb));
+    $("payBtn").classList.toggle("hidden", !p.a11y);
+    if (!orb) $("lastStep").textContent = "Allow the mic and turn on Wispr Voice Keyboard. In any app, switch to it, tap the orb and speak.";
+    const html = list.map(([k,t,d]) => `<li><div><b>${t}</b><small>${d}</small></div>${p[k] ? '<span class="ok-tag">On</span>' : `<button class="btn sm" data-perm="${k}">Allow</button>`}</li>`).join("");
     $("permList").innerHTML = html; $("permList2").innerHTML = html;
-    $("perms").classList.toggle("hidden", PERMS.every(([k]) => p[k]));
-    $("restrictedTip").classList.toggle("hidden", !!p.a11y);
+    $("perms").classList.toggle("hidden", list.every(([k]) => p[k]));
+    $("restrictedTip").classList.toggle("hidden", !orb || !!p.a11y);
   }
+  $("payBtn").onclick = () => N.payWithGPay();
   document.addEventListener("click", e => { const b = e.target.closest("[data-perm]"); if (b) N.requestPerm(b.dataset.perm); });
 
   /* ---------- recording (native, encrypted, auto-retry) ---------- */
