@@ -9,6 +9,8 @@
 **`Wispr-by-Deepu-Gupta-v5.5.0.apk`**: floating orb only, no voice keyboard. Play Protect or Google Pay may block it.
 
 - The two APKs are separate: installing one replaces the other, and your key and settings stay.
+- **Keyboard layout:** the ABC button is now at the top left, theme button at the bottom left.
+- **Fixed:** the bottom row was cut off after switching light/dark.
 - **Bigger recording bar** with a solid done button, on the keyboard and the floating orb.
 - **Smooth animations:** the orb opens into the bar and back, windows slide in and out, buttons respond to your touch.
 
