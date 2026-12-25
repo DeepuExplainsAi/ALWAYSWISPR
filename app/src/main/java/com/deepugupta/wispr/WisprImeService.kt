@@ -9,9 +9,7 @@ package com.deepugupta.wispr
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
@@ -20,6 +18,7 @@ import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
@@ -54,18 +53,16 @@ class WisprImeService : InputMethodService() {
     private var panelOpen = false
     private var statusView: TextView? = null
     private var modeButtons: List<Pair<String, TextView>> = emptyList()
-    private var micButton: ImageButton? = null
+    private var orb: BubbleView? = null
     private var keyboardBox: LinearLayout? = null
-    private var idleRow: LinearLayout? = null
-    private var recPill: LinearLayout? = null
-    private var waveView: WaveView? = null
+    private var sideKeys: List<View> = emptyList()
     private var panelBox: FrameLayout? = null
     private var panelWeb: WebView? = null
 
     private val levelRun = object : Runnable {
         override fun run() {
             if (!recording) return
-            waveView?.pushLevel(recorder.level())
+            orb?.pushLevel(recorder.level())
             h.postDelayed(this, 40)
         }
     }
@@ -117,7 +114,7 @@ class WisprImeService : InputMethodService() {
         showMode()
 
         statusView = TextView(this).apply {
-            text = "Tap the mic and speak"
+            text = "Tap the orb and speak"
             gravity = Gravity.CENTER
             maxLines = 2
             setTextColor(c.hint)
@@ -125,26 +122,30 @@ class WisprImeService : InputMethodService() {
         }
         box.addView(statusView, LinearLayout.LayoutParams(-1, dp(34)))
 
-        // Edit | mic | delete, replaced by cancel | wave | done while recording
+        // Edit | orb | delete. The orb and its recording pill are the same view the floating orb uses.
         val stage = FrameLayout(this)
-        idleRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        idleRow?.addView(iconKey(R.drawable.kb_edit, "Edit text", c.key, c.ink) { if (!recording && !busy) openMiniPanel("edit") },
-            LinearLayout.LayoutParams(dp(56), dp(48)))
-        val micWrap = FrameLayout(this)
-        micButton = iconKey(R.drawable.kb_mic, "Speak", ACCENT, Color.WHITE, 36) { if (!busy && !recording) startRecording() }
-        micWrap.addView(micButton, FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER))
-        idleRow?.addView(micWrap, LinearLayout.LayoutParams(0, -1, 1f))
-        idleRow?.addView(iconKey(R.drawable.kb_backspace, "Delete", c.key, c.ink) { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) },
-            LinearLayout.LayoutParams(dp(56), dp(48)))
-        stage.addView(idleRow, FrameLayout.LayoutParams(-1, -1))
-
-        recPill = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE }
-        recPill?.addView(iconKey(R.drawable.kb_close, "Cancel", c.key, c.ink) { cancelRecording() }, LinearLayout.LayoutParams(dp(56), dp(56)))
-        waveView = WaveView(this)
-        recPill?.addView(waveView, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(12); marginEnd = dp(12) })
-        recPill?.addView(iconKey(R.drawable.kb_check, "Done", ACCENT, Color.WHITE) { stopAndDictate() }, LinearLayout.LayoutParams(dp(56), dp(56)))
-        stage.addView(recPill, FrameLayout.LayoutParams(-1, -1))
-        box.addView(stage, LinearLayout.LayoutParams(-1, dp(84)))
+        val edit = iconKey(R.drawable.kb_edit, "Edit text", c.key, c.ink) { if (!recording && !busy) openMiniPanel("edit") }
+        val delete = iconKey(R.drawable.kb_backspace, "Delete", c.key, c.ink) { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) }
+        sideKeys = listOf(edit, delete)
+        stage.addView(edit, FrameLayout.LayoutParams(dp(56), dp(48), Gravity.START or Gravity.CENTER_VERTICAL))
+        stage.addView(delete, FrameLayout.LayoutParams(dp(56), dp(48), Gravity.END or Gravity.CENTER_VERTICAL))
+        orb = BubbleView(this).apply {
+            var downX = 0f
+            setOnTouchListener { _, e ->
+                if (e.action == MotionEvent.ACTION_DOWN) downX = e.x
+                false
+            }
+            setOnClickListener {
+                when {
+                    busy -> {}
+                    !recording -> startRecording()
+                    zoneAt(downX) == BubbleView.Zone.CANCEL -> cancelRecording()
+                    zoneAt(downX) == BubbleView.Zone.DONE -> stopAndDictate()
+                }
+            }
+        }
+        stage.addView(orb, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        box.addView(stage, LinearLayout.LayoutParams(-1, dp(68)))
 
         // Back to the typing keyboard | space | enter
         val bottom = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -470,9 +471,10 @@ class WisprImeService : InputMethodService() {
     }
 
     // ---------- Dictation ----------
-    private fun micWorking(on: Boolean) {
-        micButton?.isEnabled = !on
-        micButton?.alpha = if (on) 0.45f else 1f
+    /** Orb, pill or spinning orb. The side keys make room for the pill. */
+    private fun show(mode: BubbleView.Mode) {
+        orb?.setMode(mode)
+        sideKeys.forEach { it.visibility = if (mode == BubbleView.Mode.REC) View.INVISIBLE else View.VISIBLE }
     }
 
     private fun openWispr(ask: String?) {
@@ -498,9 +500,7 @@ class WisprImeService : InputMethodService() {
         }
         recording = true
         Beep.play(this, true)
-        idleRow?.visibility = View.GONE
-        recPill?.visibility = View.VISIBLE
-        waveView?.reset()
+        show(BubbleView.Mode.REC)
         statusView?.text = "Listening… tap ✓ to type"
         h.removeCallbacks(levelRun)
         h.post(levelRun)
@@ -525,9 +525,7 @@ class WisprImeService : InputMethodService() {
             return
         }
         busy = true
-        recPill?.visibility = View.GONE
-        idleRow?.visibility = View.VISIBLE
-        micWorking(true)
+        show(BubbleView.Mode.WORK)
         statusView?.text = "Writing it down…"
         Engine.submit(
             applicationContext,
@@ -536,7 +534,7 @@ class WisprImeService : InputMethodService() {
             onDone = { ok, text, _ ->
                 h.post {
                     busy = false
-                    micWorking(false)
+                    show(BubbleView.Mode.IDLE)
                     if (ok && text.isNotBlank()) {
                         commitDirect(text)
                     } else {
@@ -548,9 +546,7 @@ class WisprImeService : InputMethodService() {
     }
 
     private fun resetUi(msg: String) {
-        recPill?.visibility = View.GONE
-        idleRow?.visibility = View.VISIBLE
-        micWorking(false)
+        show(BubbleView.Mode.IDLE)
         statusView?.text = msg
     }
 
@@ -572,29 +568,5 @@ class WisprImeService : InputMethodService() {
     companion object {
         private const val HOST = "appassets.androidplatform.net"
         private val ACCENT = Color.parseColor("#E8620A")
-    }
-
-    /** Voice level as plain bars, newest on the right. */
-    private class WaveView(ctx: Context) : View(ctx) {
-        private val levels = FloatArray(28)
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACCENT; strokeCap = Paint.Cap.ROUND }
-
-        fun reset() { levels.fill(0f); invalidate() }
-
-        fun pushLevel(level: Float) {
-            levels.copyInto(levels, 0, 1)
-            levels[levels.lastIndex] = (level * 5f).coerceIn(0f, 1f)
-            invalidate()
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            val step = width / levels.size.toFloat()
-            paint.strokeWidth = step * 0.5f
-            levels.forEachIndexed { i, v ->
-                val x = step * (i + 0.5f)
-                val half = v * (height / 2f - paint.strokeWidth)
-                canvas.drawLine(x, height / 2f - half, x, height / 2f + half, paint)
-            }
-        }
     }
 }

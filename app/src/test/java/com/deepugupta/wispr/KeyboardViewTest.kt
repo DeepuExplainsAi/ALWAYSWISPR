@@ -2,7 +2,9 @@ package com.deepugupta.wispr
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.view.View
 import android.view.View.MeasureSpec
+import android.view.ViewGroup
 import org.junit.Before
 import java.io.InputStream
 import java.io.OutputStream
@@ -50,11 +52,22 @@ class KeyboardViewTest {
             val v = ime.onCreateInputView()
             v.measure(MeasureSpec.makeMeasureSpec(1080, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
             v.layout(0, 0, v.measuredWidth, v.measuredHeight)
+            shot(v, if (dark) "dark" else "light")
+            find(v)!!.apply { setMode(BubbleView.Mode.REC); listOf(0f, .004f, .004f, .15f, .2f, .1f, .18f).forEach(::pushLevel) }
+            v.measure(MeasureSpec.makeMeasureSpec(1080, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+            v.layout(0, 0, v.measuredWidth, v.measuredHeight)
+            shot(v, if (dark) "dark-rec" else "light-rec")
+        }
+    }
+
+    private fun find(v: View): BubbleView? = v as? BubbleView
+        ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
+
+    private fun shot(v: View, name: String) {
             val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
             v.draw(Canvas(b))
             File("build/wave").mkdirs()
-            File("build/wave/keyboard-${if (dark) "dark" else "light"}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        }
+            File("build/wave/keyboard-$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }
 
