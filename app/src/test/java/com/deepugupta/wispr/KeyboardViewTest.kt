@@ -20,7 +20,8 @@ class KeyboardViewTest {
     fun drawsDarkAndLight() {
         val ime = Robolectric.buildService(WisprImeService::class.java).create().get()
         for (dark in listOf(true, false)) {
-            Store.get(ime).put("kbDark", dark)
+            // Robolectric has no AndroidKeyStore: the save throws, the value in memory is still set.
+            runCatching { Store.get(ime).put("kbDark", dark) }
             val v = ime.onCreateInputView()
             v.measure(MeasureSpec.makeMeasureSpec(1080, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
             v.layout(0, 0, v.measuredWidth, v.measuredHeight)
