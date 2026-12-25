@@ -414,7 +414,6 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
 
-        @JavascriptInterface
         fun notice(): String = Owner.NOTICE
 
         /** Model catalog (all Groq free-plan models) for the Settings pickers. */
