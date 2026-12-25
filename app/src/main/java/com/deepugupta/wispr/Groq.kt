@@ -152,7 +152,7 @@ object Groq {
             .header("Authorization", "Bearer $key").post(b.build()).build()
         val body = exec(req)
         return try {
-            TranscriptCore.parseTranscriptionResponse(body)
+            TranscriptCore.parseTranscriptionResponse(body, prompt)
         } catch (e: Exception) {
             throw GroqError("Provider sent a bad transcription reply.", true)
         }
@@ -163,7 +163,7 @@ object Groq {
         val msgs = JSONArray()
             .put(JSONObject().put("role", "system").put("content", system))
             .put(JSONObject().put("role", "user").put("content", "<dictation>\n$text\n</dictation>"))
-        val maxOut = (text.length * 2 + 512).coerceIn(512, 4096)
+        val maxOut = (text.length * 2 + 2048).coerceIn(2048, 6144)
         return complete(key, model, msgs, 0.1, maxOut, baseUrl)
     }
 
@@ -190,7 +190,7 @@ object Groq {
         val p = JSONObject().put("model", model).put("messages", messages)
             .put("temperature", temperature).put("max_completion_tokens", maxTokens)
         if (extras) {
-            if (model.startsWith("openai/gpt-oss")) p.put("reasoning_effort", "low")
+            if (model.startsWith("openai/gpt-oss")) p.put("reasoning_effort", if (model.endsWith("120b")) "medium" else "low")
             if (model.startsWith("qwen/")) p.put("reasoning_format", "hidden")
         }
         val body = postJson(key, "chat/completions", p, baseUrl)

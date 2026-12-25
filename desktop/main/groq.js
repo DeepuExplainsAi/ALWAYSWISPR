@@ -108,7 +108,7 @@ async function transcribe(key, audio, model, lang, prompt, mime = "audio/webm", 
   if (prompt && prompt.trim()) f.append("prompt", prompt);
   const body = await exec("audio/transcriptions", { method: "POST", headers: auth(key), body: f }, customBase);
   try {
-    return TranscriptCore.parseTranscriptionResponse(body);
+    return TranscriptCore.parseTranscriptionResponse(body, prompt);
   } catch {
     throw new GroqError("Provider sent a bad transcription reply.", true);
   }
@@ -126,7 +126,7 @@ async function complete(key, model, messages, temperature, maxTokens, customBase
 async function completeOnce(key, model, messages, temperature, maxTokens, extras, customBase) {
   const p = { model, messages, temperature, max_completion_tokens: maxTokens };
   if (extras) {
-    if (model.startsWith("openai/gpt-oss")) p.reasoning_effort = "low";
+    if (model.startsWith("openai/gpt-oss")) p.reasoning_effort = model.endsWith("120b") ? "medium" : "low";
     if (model.startsWith("qwen/")) p.reasoning_format = "hidden";
   }
   const body = await postJson(key, "chat/completions", p, customBase);
@@ -143,7 +143,7 @@ async function chat(key, model, system, text, customBase) {
     { role: "system", content: system },
     { role: "user", content: `<dictation>\n${text}\n</dictation>` },
   ];
-  const maxOut = Math.min(4096, Math.max(512, text.length * 2 + 512));
+  const maxOut = Math.min(6144, text.length * 2 + 2048);
   return complete(key, model, msgs, 0.1, maxOut, customBase);
 }
 

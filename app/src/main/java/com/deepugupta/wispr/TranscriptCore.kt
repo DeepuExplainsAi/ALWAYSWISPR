@@ -125,15 +125,29 @@ object TranscriptCore {
     /**
      * Parses Whisper JSON / verbose_json response. Returns "" if silence/hallucination is detected.
      */
-    fun parseTranscriptionResponse(body: String): String {
+    fun parseTranscriptionResponse(body: String, hint: String? = null): String {
         val json = runCatching { JSONObject(body) }.getOrNull()
         if (json != null && json.has("text")) {
-            val text = json.optString("text", "").trim()
-            if (text.isEmpty()) return ""
-            if (isHallucination(text, json.optJSONArray("segments"))) return ""
+            var text = json.optString("text", "").trim()
+            val all = json.optJSONArray("segments")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }.orEmpty()
+            val good = all.filterNot { isJunkSegment(it) }
+            if (good.size < all.size) text = good.joinToString(" ") { it.optString("text").trim() }.trim()
+            val segments = JSONArray(good)
+            if (text.isEmpty() || isHallucination(text, segments) || isHintEcho(text, hint.orEmpty(), good)) return ""
             return text
         }
         return body.lines().joinToString(" ").trim()
+    }
+
+    /** Whisper's own signs of a bad segment: unsure non-speech, or a repetition loop. */
+    private fun isJunkSegment(s: JSONObject): Boolean =
+        (s.optDouble("no_speech_prob", 0.0) > 0.6 && s.optDouble("avg_logprob", 0.0) < -1) || s.optDouble("compression_ratio", 0.0) > 2.4
+
+    /** On unclear audio Whisper writes back the style hint it was given. */
+    private fun isHintEcho(text: String, hint: String, segments: List<JSONObject>): Boolean {
+        val n = normalizeCredit(text)
+        return n.split(" ").size >= 5 && " ${normalizeCredit(hint)} ".contains(" $n ") &&
+            segments.any { it.optDouble("no_speech_prob", 0.0) >= HALLUCINATION_NO_SPEECH_THRESHOLD }
     }
 
     fun isHallucination(text: String, segments: JSONArray?): Boolean {

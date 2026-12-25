@@ -141,13 +141,25 @@ function isHallucination(text, segments) {
   ].includes(normalized);
 }
 
-function parseTranscriptionResponse(body) {
+/** Whisper's own signs of a bad segment: unsure non-speech, or a repetition loop. */
+const isJunkSegment = (s) => (s.no_speech_prob > 0.6 && s.avg_logprob < -1) || s.compression_ratio > 2.4;
+
+/** On unclear audio Whisper writes back the style hint it was given. */
+function isHintEcho(text, hint, segments) {
+  const n = normalizeCredit(text);
+  return n.split(" ").length >= 5 && ` ${normalizeCredit(hint)} `.includes(` ${n} `) &&
+    (segments || []).some((s) => s.no_speech_prob >= HALLUCINATION_NO_SPEECH_THRESHOLD);
+}
+
+function parseTranscriptionResponse(body, hint = "") {
   try {
     const json = JSON.parse(body);
     if (json && typeof json === "object" && typeof json.text === "string") {
-      const text = json.text.trim();
-      if (!text) return "";
-      if (isHallucination(text, json.segments)) return "";
+      let text = json.text.trim();
+      const segments = Array.isArray(json.segments) ? json.segments : [];
+      const good = segments.filter((s) => !isJunkSegment(s));
+      if (good.length < segments.length) text = good.map((s) => String(s.text || "").trim()).join(" ").trim();
+      if (!text || isHallucination(text, good) || isHintEcho(text, hint, good)) return "";
       return text;
     }
   } catch {

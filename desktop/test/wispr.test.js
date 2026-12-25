@@ -249,3 +249,13 @@ test("OpenAI-compatible custom baseUrl works when WISPR_GROQ_BASE is unset", () 
     if (prev !== undefined) process.env.WISPR_GROQ_BASE = prev;
   }
 });
+
+test("junk segments and echoed style hints are not typed", () => {
+  const parse = (segments, hint) => TranscriptCore.parseTranscriptionResponse(JSON.stringify({ text: segments.map((s) => s.text).join(" "), segments }), hint);
+  const seg = (text, no_speech_prob = 0, avg_logprob = -0.2, compression_ratio = 1.2) => ({ text, no_speech_prob, avg_logprob, compression_ratio });
+  const hint = "Haan bhai, kal ki meeting ke liye presentation ready hai.";
+  assert.strictEqual(parse([seg("Send the file."), seg("bla bla", 0.9, -1.5)]), "Send the file.");
+  assert.strictEqual(parse([seg("ok ok ok ok", 0, -0.3, 3)]), "");
+  assert.strictEqual(parse([seg("Kal ki meeting ke liye presentation ready hai.", 0.4)], hint), "");
+  assert.strictEqual(parse([seg("Kal ki meeting ke liye presentation ready hai.", 0.01)], hint), "Kal ki meeting ke liye presentation ready hai.");
+});
