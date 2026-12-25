@@ -46,7 +46,7 @@ async function wave() {
     });
     const at = async (amp, name) => {
       await p.evaluate((a) => (window.amp = a), amp); await sleep(1500);
-      await shot(p, name);
+      await p.screenshot({ path: path.join(shots, `${name}.png`), omitBackground: true });
       return rows();
     };
     await sleep(500); // the mic is starting and reports 0
