@@ -20,14 +20,13 @@ import android.os.SystemClock
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
 /**
  * Floating Wispr Orb & compact luminous orange 3D silk-ribbon recording pill:
- *  - Idle: 56dp glowing dark-glass orange particle orb.
+ *  - Idle: 56dp orange orb with three white waves.
  *  - Recording: compact 116x32dp transparent bar [X] [voice wave] [✓].
  *  - Writing: orbiting luminous amber arc around the orb.
  */
@@ -55,7 +54,6 @@ class BubbleView(ctx: Context) : View(ctx) {
 
     private val body = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -131,7 +129,11 @@ class BubbleView(ctx: Context) : View(ctx) {
         val key = "${cx.toInt()}_${cy.toInt()}_${r.toInt()}_${mode.ordinal}"
         if (shaderKey == key) return
         shaderKey = key
-        body.shader = LinearGradient(cx, cy - r, cx, cy + r, Color.parseColor("#FFAE5C"), Color.parseColor("#F26A0A"), Shader.TileMode.CLAMP)
+        body.shader = LinearGradient(
+            cx - r * 0.6f, cy - r, cx + r * 0.6f, cy + r,
+            intArrayOf(Color.parseColor("#FF9A2E"), Color.parseColor("#F4610A"), Color.parseColor("#D64500")),
+            null, Shader.TileMode.CLAMP
+        )
     }
 
     override fun onDraw(c: Canvas) {
@@ -165,36 +167,24 @@ class BubbleView(ctx: Context) : View(ctx) {
                 path.reset()
                 path.addCircle(cx, cy, r - 1.5f, Path.Direction.CW)
                 c.clipPath(path)
-                val rows = 7
-                val cols = 18
-                for (row in 0 until rows) {
-                    val off = (row - (rows - 1) / 2f) / ((rows - 1) / 2f)
-                    for (col in 0 until cols) {
-                        val u = col / (cols - 1f)
-                        val x = cx - r + u * 2f * r
-                        val amp = r * 0.40f * sin(PI.toFloat() * u)
-                        val y = cy + sin(u * PI.toFloat() * 2f + phase + off * 0.85f) * amp * (1f - abs(off) * 0.35f) + off * r * 0.14f
-                        val a = ((0.26f + 0.58f * sin(PI.toFloat() * u)) * (1f - abs(off) * 0.5f) * 255f).toInt().coerceIn(0, 255)
-                        val g = 245
-                        dot.color = Color.argb(a, 255, g, 230)
-                        c.drawCircle(x, y, max(1.1f, r * 0.025f * (1.2f - abs(off) * 0.45f)), dot)
+                // Three waves: a bright front one and two soft echoes behind it
+                for (k in 2 downTo 0) {
+                    line.color = Color.argb(255 - k * 85, 255, 255, 255)
+                    line.strokeWidth = r * (0.09f - k * 0.025f)
+                    path.reset()
+                    for (i in 0..40) {
+                        val u = i / 40f
+                        val x = cx - r * 0.72f + u * r * 1.44f
+                        val y = cy + sin(u * PI.toFloat() * 2f + phase + k * 0.9f) * r * (0.34f - k * 0.04f) * sin(PI.toFloat() * u)
+                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
                     }
+                    c.drawPath(path, line)
                 }
-                line.color = Color.WHITE
-                line.strokeWidth = max(1.2f, r * 0.038f)
-                path.reset()
-                for (i in 0..40) {
-                    val u = i / 40f
-                    val x = cx - r + u * 2f * r
-                    val y = cy + sin(u * PI.toFloat() * 2f + phase) * r * 0.40f * sin(PI.toFloat() * u)
-                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                c.drawPath(path, line)
                 c.restore()
             }
         }
 
-        rim.color = if (mode == Mode.RETRY) Color.parseColor("#FF5C5C") else Color.argb(200, 255, 255, 255)
+        rim.color = if (mode == Mode.RETRY) Color.parseColor("#FF5C5C") else Color.argb(110, 255, 255, 255)
         rim.strokeWidth = d(1.3f)
         c.drawCircle(cx, cy, r - d(0.6f), rim)
 

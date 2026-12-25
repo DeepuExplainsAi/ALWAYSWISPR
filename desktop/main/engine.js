@@ -66,7 +66,7 @@ async function transcribeAny(st, key, audio, lang, prompt, mime) {
 }
 
 function whisperPrompt(st, lang) {
-  const style = { hinglish: P.HINGLISH_HINT, hi: P.HI_HINT, auto: P.AUTO_HINT, en: P.AUTO_HINT }[lang];
+  const style = lang === "auto" && st.bool("deva") ? P.HI_HINT : { hinglish: P.HINGLISH_HINT, hi: P.HI_HINT, auto: P.AUTO_HINT, en: P.AUTO_HINT }[lang];
   const vocab = st.vocabulary().slice(0, 40).join(", ");
   const p = [style, vocab && `Words: ${vocab}.`].filter(Boolean).join(" ");
   return p.slice(0, 600) || null;
@@ -137,13 +137,14 @@ async function shape(st, key, raw, onStatus) {
     if (auto && !hasHindiScript(first)) return first;
     return forceRoman(st, key, first, onStatus);
   }
+  const native = lang === "hi" || (lang === "auto" && deva);
   let t = raw;
   try {
     if (mode !== "polish") t = fix ? await call(P.FIX_ONLY, raw) : raw;
-    else t = await call(lang === "hi" ? P.POLISH_NATIVE : P.POLISH, raw);
+    else t = await call(native ? P.POLISH_NATIVE : P.POLISH, raw);
   } catch { t = raw; }
   if (!t) return "";
-  if (lang === "hi" && Translit.hasArabic(t)) {
+  if (native && Translit.hasArabic(t)) {
     const src = t;
     t = await call(P.TO_DEVANAGARI, src).catch(() => src);
   }

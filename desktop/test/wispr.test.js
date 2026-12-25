@@ -295,3 +295,15 @@ test("a wrongly detected language is heard again in the chosen one", () => {
   assert.strictEqual(retry("urdu", "hi"), null);
   assert.strictEqual(retry("korean", "auto"), null);
 });
+
+test("old Hindi/Hinglish settings move to Auto, keeping the script choice", () => {
+  const { Store } = require("../main/store");
+  for (const [lang, deva] of [["hi", true], ["hinglish", false]]) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "w-"));
+    new Store(dir).put("lang", lang);
+    const s = new Store(dir);
+    assert.strictEqual(s.str("lang"), "auto");
+    assert.strictEqual(s.bool("deva"), deva);
+  }
+  assert.strictEqual(new Store(fs.mkdtempSync(path.join(os.tmpdir(), "w-"))).str("lang"), "auto");
+});

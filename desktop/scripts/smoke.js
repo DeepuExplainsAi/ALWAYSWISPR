@@ -64,7 +64,7 @@ async function wave() {
 /** The Android WebView pages with a stand-in bridge: settings and every tab must run without script errors. */
 async function androidPages() {
   const browser = await chromium.launch();
-  const settings = JSON.stringify({ hasKey: true, mode: "polish", lang: "hinglish", target: "en", spell: "", version: "x", updates: "auto" });
+  const settings = JSON.stringify({ hasKey: true, mode: "polish", lang: "auto", target: "en", spell: "", version: "x", updates: "auto" });
   for (const [file, clicks] of [["index.html", ["#openSettings"]], ["panel.html", ["[data-tab=chat]", "[data-tab=models]", "[data-tab=home]"]]]) {
     await step(`Android ${file}`, async () => {
       const p = await browser.newPage();

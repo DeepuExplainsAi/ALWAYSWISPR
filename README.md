@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 ## Download
 
-**Latest: v5.2.6** — better points and filler cleanup, right-language check, draggable recording bar, lighter orb.
+**Latest: v5.2.7** — Auto detect by default, one Hindi switch for Hinglish or Devanagari, richer orb.
 
 All downloads are on one page: **[Latest release](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest)**. Pick the file for your device.
 
