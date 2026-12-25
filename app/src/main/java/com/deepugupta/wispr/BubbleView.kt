@@ -226,29 +226,23 @@ class BubbleView(ctx: Context) : View(ctx) {
         val pad = d(2f)
         val rad = (h - pad * 2) / 2f
 
-        // Left Cancel button [✕]
-        val br = d(11f)
-        val lx = pad + d(3f) + br
+        // Cancel and done: the same quiet tinted circle with a thin orange icon; the tap area is the whole pill end
+        val br = d(10f)
+        val lx = pad + d(4f) + br
+        val rx = w - lx
         val cy = h / 2f
-        fill.color = Color.parseColor("#FFF1E5")
+        fill.color = Color.argb(56, 255, 138, 31)
         c.drawCircle(lx, cy, br, fill)
-        stroke.color = Color.parseColor("#E85D04")
-        stroke.strokeWidth = d(1.7f)
-        val xs = d(4.5f)
+        c.drawCircle(rx, cy, br, fill)
+        stroke.color = Color.parseColor("#F26A0A")
+        stroke.strokeWidth = d(1.6f)
+        val xs = d(3.2f)
         c.drawLine(lx - xs, cy - xs, lx + xs, cy + xs, stroke)
         c.drawLine(lx + xs, cy - xs, lx - xs, cy + xs, stroke)
-
-        // Right Done button [✓]
-        val rx = w - pad - d(3f) - br
-        fill.shader = LinearGradient(rx, cy - br, rx, cy + br, Color.parseColor("#FF9A3D"), Color.parseColor("#E85D04"), Shader.TileMode.CLAMP)
-        c.drawCircle(rx, cy, br, fill)
-        fill.shader = null
         path.reset()
-        path.moveTo(rx - d(5f), cy + d(0.3f))
-        path.lineTo(rx - d(1.5f), cy + d(3.8f))
-        path.lineTo(rx + d(5.2f), cy - d(3.6f))
-        stroke.color = Color.WHITE
-        stroke.strokeWidth = d(2f)
+        path.moveTo(rx - d(4f), cy + d(0.2f))
+        path.lineTo(rx - d(1.2f), cy + d(3f))
+        path.lineTo(rx + d(4.2f), cy - d(2.8f))
         c.drawPath(path, stroke)
 
         // Center orange mesh wave
