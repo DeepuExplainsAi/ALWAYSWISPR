@@ -82,6 +82,7 @@ class BubbleService : AccessibilityService() {
         yOff = sp.getInt("yoff", Int.MIN_VALUE)
         Notif.ensure(this)
         Notif.cancelPaused(this)
+        pos().edit().remove("paused").apply()
         buildViews()
         store.addListener(storeListener)
         Updater.maybeCheck(this, background = true)
@@ -211,6 +212,7 @@ class BubbleService : AccessibilityService() {
         h.removeCallbacks(evalRun)
         if (st == St.REC) cancelRec()
         hide()
+        pos().edit().putBoolean("paused", true).apply()
         Notif.pausedForPayment(this)
         runCatching { disableSelf() }
     }
