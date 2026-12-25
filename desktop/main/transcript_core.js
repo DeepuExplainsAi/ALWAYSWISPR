@@ -1,6 +1,8 @@
 // Transcript post-processing and hallucination filter (mirrors TranscriptCore.kt).
 // Wispr by Deepu Gupta. SPDX-License-Identifier: Apache-2.0
 
+const Translit = require("./translit");
+
 const HALLUCINATION_NO_SPEECH_THRESHOLD = 0.1;
 const MIN_CHARS_TO_DISTRUST_EMPTY = 60;
 
@@ -142,7 +144,7 @@ function isHallucination(text, segments) {
 }
 
 /** Whisper's own signs of a bad segment: unsure non-speech, or a repetition loop. */
-const isJunkSegment = (s) => (s.no_speech_prob > 0.6 && s.avg_logprob < -1) || s.compression_ratio > 2.4;
+const isJunkSegment = (s) => (s.no_speech_prob > 0.6 && s.avg_logprob < -1) || s.compression_ratio > 3;
 
 /** On unclear audio Whisper writes back the style hint it was given. */
 function isHintEcho(text, hint, segments) {
@@ -231,6 +233,22 @@ function appearsToHaveExecutedInstruction(rawTranscript, cleanedTranscript, isTr
     (preservedMarkers.length === 0 && overlapRatio < 0.35);
 }
 
+/** Rough sound of each word, so "मीटिंग" / "miting" / "meeting" compare equal. */
+const sounds = (text) => Translit.toRoman(String(text || "")).toLowerCase().replace(/ph/g, "f").replace(/w/g, "v")
+  .split(/[^\p{L}]+/u).filter(Boolean).map((w) => w[0] + w.slice(1).replace(/[aeiouy]/g, "").replace(/(.)\1+/g, "$1"));
+
+const CORRECTION = /\b(sorry|no actually|i mean|wait|rather|scratch|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\b|सॉरी|मतलब|नहीं नहीं|काट|हटा/i;
+
+/** The model replied to the speaker, or dropped a big part of what was said. */
+function changedWhatWasSaid(raw, out) {
+  const said = sounds(raw), written = sounds(out);
+  if (!said.length || !written.length) return false;
+  const heard = new Set(said);
+  if (written.filter((w) => heard.has(w)).length < written.length * 0.4) return true;
+  if (/[?？]\s*$/.test(raw) && !/[?？]/.test(out)) return true;
+  return said.length >= 20 && written.length < said.length * 0.5 && !CORRECTION.test(raw);
+}
+
 function applyPostProcessGuards(rawTranscript, llmOutput, systemPrompt, isTranslateMode = false) {
   const cleaned = sanitizePostProcessed(llmOutput, rawTranscript);
   if (!cleaned) {
@@ -244,6 +262,9 @@ function applyPostProcessGuards(rawTranscript, llmOutput, systemPrompt, isTransl
   }
   if (appearsToHaveExecutedInstruction(rawTranscript, cleaned, isTranslateMode)) {
     return { text: rawTranscript, isEmptyFiller: false, rejectedReason: "instruction_execution" };
+  }
+  if (!isTranslateMode && changedWhatWasSaid(rawTranscript, cleaned)) {
+    return { text: rawTranscript, isEmptyFiller: false, rejectedReason: "changed_meaning" };
   }
   return { text: cleaned, isEmptyFiller: false, rejectedReason: null };
 }

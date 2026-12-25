@@ -141,7 +141,7 @@ object TranscriptCore {
 
     /** Whisper's own signs of a bad segment: unsure non-speech, or a repetition loop. */
     private fun isJunkSegment(s: JSONObject): Boolean =
-        (s.optDouble("no_speech_prob", 0.0) > 0.6 && s.optDouble("avg_logprob", 0.0) < -1) || s.optDouble("compression_ratio", 0.0) > 2.4
+        (s.optDouble("no_speech_prob", 0.0) > 0.6 && s.optDouble("avg_logprob", 0.0) < -1) || s.optDouble("compression_ratio", 0.0) > 3
 
     /** On unclear audio Whisper writes back the style hint it was given. */
     private fun isHintEcho(text: String, hint: String, segments: List<JSONObject>): Boolean {
@@ -277,6 +277,25 @@ object TranscriptCore {
             .filter { it.length > 1 && it !in STOP_WORDS }
             .toSet()
 
+    /** Rough sound of each word, so "मीटिंग" / "miting" / "meeting" compare equal. */
+    private fun sounds(text: String): List<String> =
+        Translit.toRoman(text).lowercase().replace("ph", "f").replace("w", "v")
+            .split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
+            .map { it.take(1) + it.drop(1).replace(Regex("[aeiouy]"), "").replace(Regex("(.)\\1+"), "$1") }
+
+    private val CORRECTION = Regex("\\b(sorry|no actually|i mean|wait|rather|scratch|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\\b|सॉरी|मतलब|नहीं नहीं|काट|हटा", RegexOption.IGNORE_CASE)
+
+    /** The model replied to the speaker, or dropped a big part of what was said. */
+    private fun changedWhatWasSaid(raw: String, out: String): Boolean {
+        val said = sounds(raw)
+        val written = sounds(out)
+        if (said.isEmpty() || written.isEmpty()) return false
+        val heard = said.toSet()
+        if (written.count { it in heard } < written.size * 0.4) return true
+        if (Regex("[?？]\\s*$").containsMatchIn(raw) && out.none { it == '?' || it == '？' }) return true
+        return said.size >= 20 && written.size < said.size * 0.5 && !CORRECTION.containsMatchIn(raw)
+    }
+
     data class GuardedOutcome(
         val text: String,
         val isEmptyFiller: Boolean = false,
@@ -307,6 +326,9 @@ object TranscriptCore {
         }
         if (appearsToHaveExecutedInstruction(rawTranscript, cleaned, isTranslateMode)) {
             return GuardedOutcome(rawTranscript, rejectedReason = "instruction_execution")
+        }
+        if (!isTranslateMode && changedWhatWasSaid(rawTranscript, cleaned)) {
+            return GuardedOutcome(rawTranscript, rejectedReason = "changed_meaning")
         }
         return GuardedOutcome(cleaned)
     }
