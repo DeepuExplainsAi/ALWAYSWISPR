@@ -1,17 +1,44 @@
-## Wispr v5.7.0 (Android, Windows, macOS, Linux)
+## Wispr v5.7.0: free AI voice typing in Hinglish, Hindi and English (Android, Windows, macOS, Linux)
 
-**Android: download any ONE of these two APKs**
+**Bol kar likhiye:** speak, and Wispr types clean text into WhatsApp, Gmail, Docs or any other app. Free and open-source Wispr Flow alternative; you use your own free Groq key.
 
-### 1. APK WITHOUT Accessibility
-**`Keyboard-Wispr-v5.7.0.apk`**: voice keyboard only. Choose this if you use Google Pay or the install gets blocked.
+### Download for Android: any ONE of the two APKs
+| APK | What you get |
+| --- | --- |
+| **WITHOUT Accessibility**: `Keyboard-Wispr-v5.7.0.apk` | Voice keyboard. Choose this if you use Google Pay or the install gets blocked. |
+| **WITH Accessibility**: `Wispr-by-Deepu-Gupta-v5.7.0.apk` | Floating orange orb over your normal keyboard. No voice keyboard. Play Protect or Google Pay may block it. |
 
-### 2. APK WITH Accessibility
-**`Wispr-by-Deepu-Gupta-v5.7.0.apk`**: floating orb only, no voice keyboard. Play Protect or Google Pay may block it.
+Installing one replaces the other; your key and settings stay. **PC:** Windows `.exe`, macOS `.dmg`, Linux `.AppImage` / `.deb` are below.
 
-- The two APKs are separate: installing one replaces the other, and your key and settings stay.
-- **Better default AI model:** Qwen 3.8 27B now does clean-up, translate, edit and chat. It got more misheard words right in our tests. GPT-OSS 120B takes over when its free limit is used up.
+### New in v5.7.0
+- **Better AI model by default:** Qwen 3.8 27B for clean-up, translate, edit and chat. It got more misheard words right in our tests. GPT-OSS 120B is the backup.
 - **Fixed:** after one rate limit the app stayed on the backup model for good.
 - Speech recognition stays on Whisper Large v3, the more accurate one in our tests.
+
+### Voice keyboard (Android), new since v5.3.0
+- Redesigned, **dark by default**, with a button to switch to light.
+- **Write / Polish / Translate** on the top row; Polish is the default.
+- The same orange orb and waveform pill as the floating orb, with a bigger pill.
+- Open, close and press animations with light haptics.
+- ABC key (back to your normal keyboard) at the top left.
+- **Edit text** opens straight into the edit screen.
+- Fixed: bottom row cut off, overlap with the navigation bar, and problems opening after the screen was off.
+
+### Accuracy
+- Words that only sound like what you said are fixed to fit the topic.
+- Better handling when you switch between Hindi and English.
+- A soft, quiet recording is turned up before it is written down (Android).
+- The text already in the box (last 400 characters, never passwords) is sent to your AI provider as context (Android).
+
+### Everything Wispr does
+- Voice typing in Hinglish, Hindi (Devanagari switch), English and 25+ languages, with auto detect.
+- Translate while you speak.
+- Removes "umm" and "uh", adds punctuation, makes numbered lists from spoken points, understands self-corrections.
+- Edit mode: change selected text by voice command.
+- AI chat in a mini window.
+- Custom spellings, history with retry.
+- PC: global shortcut, types where your cursor is.
+- No Wispr account and no Wispr server. Your key is stored encrypted on your device.
 
 ## Wispr v5.6.1 (Android, Windows, macOS, Linux) (previous)
 
