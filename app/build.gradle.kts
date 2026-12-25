@@ -66,7 +66,7 @@ android {
 
     buildTypes {
         release {
-            if (shrunkTest) proguardFile("proguard-devicetest.pro")
+            if (shrunkTest) { proguardFile("proguard-devicetest.pro"); testProguardFile("proguard-devicetest.pro") }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
