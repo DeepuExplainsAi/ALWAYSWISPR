@@ -133,9 +133,9 @@ object Engine {
             if (!st.bool("keepHist")) st.removeItem(id)
             post { onDone(true, text, id) }
         } catch (e: NoSpeech) {
-            st.removeItem(id)
-            File(st.audioDir, "$id.enc").delete()
-            post { onDone(false, "Didn't catch that. Try again a bit closer to the mic.", "") }
+            val msg = "Didn't catch that. Audio saved in Wispr, tap Retry there."
+            st.patchItem(id) { it.put("status", "failed"); it.put("err", msg) }
+            post { onDone(false, msg, id) }
         } catch (e: Exception) {
             val base = (e as? GroqError)?.message ?: "Something went wrong (${e.javaClass.simpleName})."
             val msg = if (e is GroqError && e.auth) base else "$base Audio saved, tap Retry."
@@ -157,11 +157,13 @@ object Engine {
     internal fun transcribeAny(st: Store, key: String, audio: ByteArray, lang: String, prompt: String?, base: String = Groq.DEFAULT_BASE): String {
         val chosen = st.str("stt")
         var last: GroqError? = null
+        var heardNothing = false
         val chain = CooldownManager.preferHealthy(Models.sttChain(chosen))
         for (m in chain) {
             try {
                 val t = Groq.transcribe(key, audio, m, lang, prompt, base)
-                return t
+                if (t.isNotBlank()) return t
+                heardNothing = true // one model's blank is another's sentence
             } catch (e: GroqError) {
                 if (e.code == 429) {
                     CooldownManager.setCooldown(m, e.retryAfterMs, e.isDailyLimit)
@@ -172,6 +174,7 @@ object Engine {
                 last = e
             }
         }
+        if (heardNothing) return ""
         throw last ?: GroqError("No speech model available.", false)
     }
 

@@ -15,14 +15,14 @@ import java.text.Normalizer
  *  - Verbose JSON Whisper parsing with segment-level no_speech_prob hallucination filtering
  *  - Curated 12+ language subtitle-credit matcher (Amara, ZDF, QTSS, etc.)
  *  - Post-processing output sanitizer (EMPTY sentinel, quote stripping)
- *  - Distrust-EMPTY guard for real dictations (>= 60 alphanumeric chars)
+ *  - Distrust-EMPTY guard for real dictations (>= 12 alphanumeric chars)
  *  - 12-word sliding-window prompt-echo detector
  *  - Instruction-execution guard (stops LLM from answering/executing dictated instructions)
  */
 object TranscriptCore {
 
     private const val HALLUCINATION_NO_SPEECH_THRESHOLD = 0.1
-    const val MIN_CHARS_TO_DISTRUST_EMPTY = 60
+    const val MIN_CHARS_TO_DISTRUST_EMPTY = 12
 
     private val HALLUCINATION_PHRASES = setOf(
         "thank you",

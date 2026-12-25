@@ -47,10 +47,12 @@ async function transcribeAny(st, key, audio, lang, prompt, mime) {
   const chosen = st.str("stt");
   const baseUrl = st.str("baseUrl");
   let last = null;
+  let heardNothing = false;
   for (const m of Cooldown.preferHealthy(Models.sttChain(chosen))) {
     try {
       const t = await Groq.transcribe(key, audio, m, lang, prompt, mime, baseUrl);
-      return t;
+      if (t.trim()) return t;
+      heardNothing = true; // one model's blank is another's sentence
     } catch (e) {
       if (e instanceof GroqError && e.code === 429) {
         Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
@@ -61,6 +63,7 @@ async function transcribeAny(st, key, audio, lang, prompt, mime) {
       last = e;
     }
   }
+  if (heardNothing) return "";
   throw last || new GroqError("No speech model available.", false);
 }
 
@@ -212,9 +215,9 @@ async function work(st, id, onStatus = noop) {
     return { ok: true, text, id };
   } catch (e) {
     if (e instanceof NoSpeech) {
-      st.removeItem(id);
-      fs.rmSync(st.audioPath(id), { force: true });
-      return { ok: false, text: "Didn't catch that. Try again a bit closer to the mic.", id: "" };
+      const msg = "Didn't catch that. Audio saved in Wispr, click Retry there.";
+      st.patchItem(id, (o) => { o.status = "failed"; o.err = msg; });
+      return { ok: false, text: msg, id };
     }
     const base = e instanceof GroqError ? e.message : `Something went wrong (${e.constructor.name}).`;
     const msg = e instanceof GroqError && e.auth ? base : `${base} Audio saved, click Retry.`;
