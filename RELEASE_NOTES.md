@@ -9,7 +9,7 @@
 **`Wispr-by-Deepu-Gupta-v5.6.0.apk`**: floating orb only, no voice keyboard. Play Protect or Google Pay may block it.
 
 - The two APKs are separate: installing one replaces the other, and your key and settings stay.
-- **Fixed:** the keyboard's bottom row (space, enter) could be cut off, in dark and light.
+- **Fixed:** the keyboard's bottom row (space, enter) could be cut off, in dark and light, and the keyboard could fail to open properly after the screen was off.
 - **Fewer wrong words:** words that only sound like what you said are now fixed to fit the topic.
 - **Android:** the text already in the box (last 400 characters, never passwords) is sent with your dictation to your AI provider, so it knows what you are talking about.
 
