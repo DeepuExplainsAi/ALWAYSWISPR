@@ -534,7 +534,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   function renderPerms(){
     let p = {};
     try { p = JSON.parse(N.perms()); } catch {}
-    const orb = p.orb !== false, list = PERMS.filter(([k]) => orb || (k !== "a11y" && k !== "battery"));
+    const orb = p.orb !== false, list = PERMS.filter(([k]) => orb ? k !== "ime" : k !== "a11y" && k !== "battery");
     ["bubbleSw","payPauseSw","holdSel"].forEach(id => $(id).closest(".row").classList.toggle("hidden", !orb));
     $("payBtn").classList.toggle("hidden", !p.a11y);
     if (!orb) $("lastStep").textContent = "Allow the mic and turn on Wispr Voice Keyboard. In any app, switch to it, tap the orb and speak.";

@@ -197,7 +197,7 @@ class MainActivity : Activity() {
         js("window.WisprOnResume&&WisprOnResume()")
         if (fromBubble && Perms.mic(this)) {
             fromBubble = false
-            Toast.makeText(this, "Mic allowed. You can now use Wispr Voice Keyboard.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Mic allowed.", Toast.LENGTH_LONG).show()
             moveTaskToBack(true)
         }
     }

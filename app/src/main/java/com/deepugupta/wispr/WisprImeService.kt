@@ -12,9 +12,6 @@ import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RadialGradient
-import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
@@ -31,19 +28,16 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ImageView
+import android.widget.ImageButton
+import android.view.inputmethod.ExtractedTextRequest
+import android.graphics.Typeface
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 import org.json.JSONTokener
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.sin
 
 /**
  * Wispr Voice Keyboard (IME) for Android — zero Accessibility required.
@@ -59,12 +53,12 @@ class WisprImeService : InputMethodService() {
     private var busy = false
     private var panelOpen = false
     private var statusView: TextView? = null
-    private var modeBtn: Button? = null
+    private var modeButtons: List<Pair<String, TextView>> = emptyList()
+    private var micButton: ImageButton? = null
     private var keyboardBox: LinearLayout? = null
     private var idleRow: LinearLayout? = null
     private var recPill: LinearLayout? = null
-    private var orbView: OrbMicView? = null
-    private var waveView: VoiceWaveView? = null
+    private var waveView: WaveView? = null
     private var panelBox: FrameLayout? = null
     private var panelWeb: WebView? = null
 
@@ -83,186 +77,157 @@ class WisprImeService : InputMethodService() {
     }
 
     override fun onCreateInputView(): View {
-        val dark = store.bool("dark")
-        val bg = if (dark) Color.parseColor("#120D09") else Color.parseColor("#FAF6F0")
-        val surface = if (dark) Color.parseColor("#241912") else Color.parseColor("#EFE7DC")
-        val ink = if (dark) Color.parseColor("#F7EFE6") else Color.parseColor("#1C1611")
-
+        val c = colors()
         val outer = FrameLayout(this).apply {
-            setBackgroundColor(bg)
+            setBackgroundColor(c.bg)
+            // Android 15+ draws the keyboard behind the navigation bar: keep the bottom row above it.
+            setOnApplyWindowInsetsListener { v, insets ->
+                @Suppress("DEPRECATION")
+                v.setPadding(0, 0, 0, insets.systemWindowInsetBottom)
+                insets
+            }
         }
-
-        // 1. Main Voice Keyboard UI
-        keyboardBox = LinearLayout(this).apply {
+        val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(14))
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT
-            )
+            setPadding(dp(8), dp(8), dp(8), dp(8))
         }
+        keyboardBox = box
 
-        // Top bar: status | Mini Window button | Mode pill
-        val topRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        // Modes, theme, mini window
+        val modes = LinearLayout(this).apply {
+            background = round(c.key, 12)
+            setPadding(dp(3), dp(3), dp(3), dp(3))
         }
+        modeButtons = listOf("write" to "Write", "polish" to "Polish", "translate" to "Translate").map { (id, label) ->
+            id to TextView(this).apply {
+                text = label
+                gravity = Gravity.CENTER
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setOnClickListener { store.put("mode", id); showMode() }
+                modes.addView(this, LinearLayout.LayoutParams(0, dp(36), 1f))
+            }
+        }
+        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        top.addView(modes, LinearLayout.LayoutParams(0, dp(42), 1f))
+        top.addView(iconKey(R.drawable.kb_theme, "Dark or light keyboard", c.key, c.ink) { toggleTheme() },
+            LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(6) })
+        top.addView(iconKey(R.drawable.kb_window, "All features", c.key, c.ink) { if (!recording && !busy) openMiniPanel("home") },
+            LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(6) })
+        box.addView(top)
+        showMode()
+
         statusView = TextView(this).apply {
-            text = "Tap orb to speak · Hold for menu"
-            setTextColor(ink)
+            text = "Tap the mic and speak"
+            gravity = Gravity.CENTER
+            maxLines = 2
+            setTextColor(c.hint)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val menuBtn = pillButton("✦ Menu", surface, ink, 12f) {
-            if (!recording && !busy) openMiniPanel("home")
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)).apply {
-                marginEnd = dp(6)
-            }
-        }
-        modeBtn = pillButton(modeLabel(), surface, ink, 12f) {
-            val next = when (store.str("mode")) {
-                "polish" -> "write"
-                "write" -> "translate"
-                else -> "polish"
-            }
-            store.put("mode", next)
-            modeBtn?.text = modeLabel()
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34))
-        }
-        topRow.addView(statusView)
-        topRow.addView(menuBtn)
-        topRow.addView(modeBtn)
-        keyboardBox?.addView(topRow)
+        box.addView(statusView, LinearLayout.LayoutParams(-1, dp(34)))
 
-        // Center stage: Larger 76dp Glowing Orange Orb (idle/work) <-> Compact 44dp Orange Silk-Ribbon Pill (recording)
-        val stage = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(88)
-            ).apply { topMargin = dp(8) }
-        }
+        // Edit | mic | delete, replaced by cancel | wave | done while recording
+        val stage = FrameLayout(this)
+        idleRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        idleRow?.addView(iconKey(R.drawable.kb_edit, "Edit text", c.key, c.ink) { if (!recording && !busy) openMiniPanel("edit") },
+            LinearLayout.LayoutParams(dp(56), dp(48)))
+        val micWrap = FrameLayout(this)
+        micButton = iconKey(R.drawable.kb_mic, "Speak", ACCENT, Color.WHITE, 36) { if (!busy && !recording) startRecording() }
+        micWrap.addView(micButton, FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER))
+        idleRow?.addView(micWrap, LinearLayout.LayoutParams(0, -1, 1f))
+        idleRow?.addView(iconKey(R.drawable.kb_backspace, "Delete", c.key, c.ink) { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) },
+            LinearLayout.LayoutParams(dp(56), dp(48)))
+        stage.addView(idleRow, FrameLayout.LayoutParams(-1, -1))
 
-        idleRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        }
-        val editQuickBtn = pillButton("✎ Edit", surface, ink, 12.5f) {
-            if (!recording && !busy) openMiniPanel("edit")
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(dp(64), dp(44))
-        }
-        val orbWrap = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, FrameLayout.LayoutParams.MATCH_PARENT, 1f)
-        }
-        orbView = OrbMicView(this).apply {
-            contentDescription = "Tap to speak, hold for mini window"
-            layoutParams = FrameLayout.LayoutParams(dp(76), dp(76), Gravity.CENTER)
-            setOnClickListener {
-                if (!busy && !recording) startRecording()
-            }
-            setOnLongClickListener {
-                if (!busy && !recording) {
-                    openMiniPanel("home")
-                    true
-                } else false
-            }
-        }
-        orbWrap.addView(orbView)
+        recPill = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE }
+        recPill?.addView(iconKey(R.drawable.kb_close, "Cancel", c.key, c.ink) { cancelRecording() }, LinearLayout.LayoutParams(dp(56), dp(56)))
+        waveView = WaveView(this)
+        recPill?.addView(waveView, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(12); marginEnd = dp(12) })
+        recPill?.addView(iconKey(R.drawable.kb_check, "Done", ACCENT, Color.WHITE) { stopAndDictate() }, LinearLayout.LayoutParams(dp(56), dp(56)))
+        stage.addView(recPill, FrameLayout.LayoutParams(-1, -1))
+        box.addView(stage, LinearLayout.LayoutParams(-1, dp(84)))
 
-        val bkspBtn = pillButton("⌫", surface, ink, 16f) {
-            currentInputConnection?.deleteSurroundingText(1, 0)
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(dp(64), dp(44))
+        // Back to the typing keyboard | space | enter
+        val bottom = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val back = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            background = round(c.strong, 14)
+            contentDescription = "Switch to your typing keyboard"
+            setOnClickListener { switchKeyboard() }
+            addView(ImageView(context).apply { setImageResource(R.drawable.kb_keyboard); setColorFilter(c.onStrong) }, dp(26), dp(26))
+            addView(TextView(context).apply {
+                text = "ABC"
+                setTextColor(c.onStrong)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(8), 0, 0, 0)
+            })
         }
-        idleRow?.addView(editQuickBtn)
-        idleRow?.addView(orbWrap)
-        idleRow?.addView(bkspBtn)
-        stage.addView(idleRow)
+        bottom.addView(back, LinearLayout.LayoutParams(0, dp(52), 1.3f))
+        val space = TextView(this).apply {
+            text = "space"
+            gravity = Gravity.CENTER
+            setTextColor(c.ink)
+            background = round(c.key, 14)
+            setOnClickListener { currentInputConnection?.commitText(" ", 1) }
+        }
+        bottom.addView(space, LinearLayout.LayoutParams(0, dp(52), 1.6f).apply { marginStart = dp(6); marginEnd = dp(6) })
+        bottom.addView(iconKey(R.drawable.kb_enter, "Enter", c.key, c.ink) { sendKeyChar('\n') }, LinearLayout.LayoutParams(0, dp(52), 0.8f))
+        box.addView(bottom, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
 
-        // Recording pill: compact height (52dp), same sleek silk-ribbon waveform height (44dp)
-        recPill = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            visibility = View.GONE
-            background = GradientDrawable().apply { setColor(Color.parseColor("#170802")); cornerRadius = dp(20).toFloat() }
-            setPadding(dp(6), dp(4), dp(6), dp(4))
-            layoutParams = FrameLayout.LayoutParams(
-                dp(160),
-                dp(40),
-                Gravity.CENTER
-            )
-        }
-        val cancelBtn = circleButton("✕", Color.parseColor("#2B231D"), Color.WHITE) {
-            cancelRecording()
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
-        }
-        waveView = VoiceWaveView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, dp(26), 1f).apply {
-                marginStart = dp(6)
-                marginEnd = dp(6)
-            }
-        }
-        val doneBtn = circleButton("✓", Color.parseColor("#FF7A14"), Color.WHITE) {
-            stopAndDictate()
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
-        }
-        recPill?.addView(cancelBtn)
-        recPill?.addView(waveView)
-        recPill?.addView(doneBtn)
-        stage.addView(recPill)
-        keyboardBox?.addView(stage)
+        panelBox = FrameLayout(this).apply { visibility = View.GONE }
+        panelWeb?.destroy()
+        panelWeb = null
+        panelOpen = false
 
-        // Bottom row: Switch Keyboard | Space | Enter
-        val botRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(8) }
-        }
-        val switchBtn = pillButton("🌐 Keyboard", surface, ink, 13.5f) {
-            switchKeyboard()
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(6) }
-        }
-        val spaceBtn = pillButton("Space", surface, ink, 13.5f) {
-            currentInputConnection?.commitText(" ", 1)
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1.4f).apply { marginEnd = dp(6) }
-        }
-        val enterBtn = pillButton("↵ Enter", surface, ink, 13.5f) {
-            currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
-            currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f)
-        }
-        botRow.addView(switchBtn)
-        botRow.addView(spaceBtn)
-        botRow.addView(enterBtn)
-        keyboardBox?.addView(botRow)
-
-        // 2. Embedded Mini Window container (Modes, Hindi/Hinglish, Edit text, AI models, AI chat — zero Accessibility!)
-        panelBox = FrameLayout(this).apply {
-            visibility = View.GONE
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                dp(360)
-            )
-        }
-
-        outer.addView(keyboardBox)
-        outer.addView(panelBox)
+        outer.addView(box, FrameLayout.LayoutParams(-1, -2))
+        outer.addView(panelBox, FrameLayout.LayoutParams(-1, dp(360)))
         return outer
     }
+
+    private class Palette(val bg: Int, val key: Int, val ink: Int, val hint: Int, val strong: Int, val onStrong: Int)
+
+    /** Dark by default, like Gboard. */
+    private fun colors(): Palette {
+        fun c(hex: String) = Color.parseColor(hex)
+        return if (store.bool("kbDark")) Palette(c("#1B1B1F"), c("#303036"), c("#F4F4F5"), c("#B4B4BC"), c("#F4F4F5"), c("#18181B"))
+        else Palette(c("#F1F2F4"), c("#FFFFFF"), c("#18181B"), c("#55555C"), c("#2B2B31"), c("#FFFFFF"))
+    }
+
+    private fun toggleTheme() {
+        if (recording || busy) return
+        store.put("kbDark", !store.bool("kbDark"))
+        setInputView(onCreateInputView())
+    }
+
+    private fun showMode() {
+        val c = colors()
+        val mode = store.str("mode")
+        modeButtons.forEach { (id, b) ->
+            val on = id == mode
+            b.background = if (on) round(c.strong, 9) else null
+            b.setTextColor(if (on) c.onStrong else c.ink)
+            b.typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            b.isSelected = on
+        }
+    }
+
+    private fun round(color: Int, radius: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
+
+    private fun iconKey(icon: Int, label: String, bg: Int, tint: Int, size: Int = 24, onClick: () -> Unit) =
+        ImageButton(this).apply {
+            setImageResource(icon)
+            setColorFilter(tint)
+            contentDescription = label
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            background = round(bg, 36)
+            // square-ish keys get softer corners, the round mic stays round
+            if (size == 24) background = round(bg, 14)
+            val box = if (size == 24) 42 else 72
+            val pad = dp((box - size) / 2)
+            setPadding(pad, dp(9), pad, dp(9))
+            if (size != 24) setPadding(pad, pad, pad, pad)
+            setOnClickListener { onClick() }
+        }
 
     private fun switchKeyboard() {
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
@@ -273,7 +238,7 @@ class WisprImeService : InputMethodService() {
 
     // ---------- Embedded Mini Window (Panel) ----------
     @SuppressLint("SetJavaScriptEnabled")
-    private fun ensurePanelWeb(): WebView {
+    private fun ensurePanelWeb(tab: String): WebView {
         panelWeb?.let { return it }
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -310,7 +275,7 @@ class WisprImeService : InputMethodService() {
                 }
             }
             addJavascriptInterface(PanelBridge(), "WisprPanel")
-            loadUrl("https://$HOST/assets/web/panel.html")
+            loadUrl("https://$HOST/assets/web/panel.html#tab=$tab")
         }
         panelBox?.removeAllViews()
         panelBox?.addView(wv)
@@ -320,19 +285,18 @@ class WisprImeService : InputMethodService() {
 
     private fun openMiniPanel(tab: String) {
         panelOpen = true
-        ensurePanelWeb()
+        val loaded = panelWeb != null
+        ensurePanelWeb(tab)
         keyboardBox?.visibility = View.GONE
         panelBox?.visibility = View.VISIBLE
-        h.postDelayed({
-            panelJs("window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})")
-        }, 120)
+        if (loaded) panelJs("window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})")
     }
 
     private fun closeMiniPanel() {
         panelOpen = false
         panelBox?.visibility = View.GONE
         keyboardBox?.visibility = View.VISIBLE
-        modeBtn?.text = modeLabel()
+        showMode()
     }
 
     private fun panelJs(code: String) {
@@ -361,12 +325,29 @@ class WisprImeService : InputMethodService() {
     }
 
     inner class PanelBridge {
-        @JavascriptInterface fun getSettings(): String = store.publicJson()
+        @JavascriptInterface fun getSettings(): String = JSONObject(store.publicJson()).put("dark", store.bool("kbDark")).toString()
+
+        /** Edit works on the selection, else on the whole box: nothing can be typed inside a keyboard. */
+        @JavascriptInterface fun sourceText(): String {
+            val ic = currentInputConnection ?: return ""
+            val sel = ic.getSelectedText(0)
+            return if (!sel.isNullOrEmpty()) sel.toString()
+            else ic.getExtractedText(ExtractedTextRequest(), 0)?.text?.toString().orEmpty()
+        }
+
+        @JavascriptInterface fun replaceText(text: String) {
+            h.post {
+                closeMiniPanel()
+                val ic = currentInputConnection ?: return@post
+                if (ic.getSelectedText(0).isNullOrEmpty()) ic.performContextMenuAction(android.R.id.selectAll)
+                ic.commitText(text, 1)
+            }
+        }
 
         @JavascriptInterface fun setSetting(k: String, v: String): Boolean {
             val value = try { JSONTokener(v).nextValue() } catch (e: Exception) { return false }
             val ok = store.putFromUi(k, value)
-            if (ok) h.post { modeBtn?.text = modeLabel() }
+            if (ok) h.post { showMode() }
             return ok
         }
 
@@ -489,10 +470,9 @@ class WisprImeService : InputMethodService() {
     }
 
     // ---------- Dictation ----------
-    private fun modeLabel(): String {
-        val m = store.str("mode").replaceFirstChar { it.uppercase() }
-        val l = if (store.str("lang") == "hinglish") "Hinglish" else store.str("lang").uppercase()
-        return "$m · $l"
+    private fun micWorking(on: Boolean) {
+        micButton?.isEnabled = !on
+        micButton?.alpha = if (on) 0.45f else 1f
     }
 
     private fun openWispr(ask: String?) {
@@ -547,7 +527,7 @@ class WisprImeService : InputMethodService() {
         busy = true
         recPill?.visibility = View.GONE
         idleRow?.visibility = View.VISIBLE
-        orbView?.setWorking(true)
+        micWorking(true)
         statusView?.text = "Writing it down…"
         Engine.submit(
             applicationContext,
@@ -556,7 +536,7 @@ class WisprImeService : InputMethodService() {
             onDone = { ok, text, _ ->
                 h.post {
                     busy = false
-                    orbView?.setWorking(false)
+                    micWorking(false)
                     if (ok && text.isNotBlank()) {
                         commitDirect(text)
                     } else {
@@ -570,37 +550,9 @@ class WisprImeService : InputMethodService() {
     private fun resetUi(msg: String) {
         recPill?.visibility = View.GONE
         idleRow?.visibility = View.VISIBLE
-        orbView?.setWorking(false)
+        micWorking(false)
         statusView?.text = msg
     }
-
-    private fun pillButton(label: String, bgColor: Int, textColor: Int, sp: Float, onClick: () -> Unit): Button =
-        Button(this).apply {
-            text = label
-            isAllCaps = false
-            setTextColor(textColor)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
-            background = GradientDrawable().apply {
-                setColor(bgColor)
-                cornerRadius = dp(14).toFloat()
-            }
-            setPadding(dp(10), dp(4), dp(10), dp(4))
-            setOnClickListener { onClick() }
-        }
-
-    private fun circleButton(label: String, bgColor: Int, textColor: Int, onClick: () -> Unit): Button =
-        Button(this).apply {
-            text = label
-            isAllCaps = false
-            setTextColor(textColor)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(bgColor)
-            }
-            setPadding(0, 0, 0, 0)
-            setOnClickListener { onClick() }
-        }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
 
@@ -619,102 +571,30 @@ class WisprImeService : InputMethodService() {
 
     companion object {
         private const val HOST = "appassets.androidplatform.net"
+        private val ACCENT = Color.parseColor("#E8620A")
     }
 
-    /** Larger glowing orange particle orb mic button for the keyboard. */
-    private class OrbMicView(ctx: Context) : View(ctx) {
-        private val pBg = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val pDot = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val pLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-        }
-        private val pRim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-        private val path = Path()
-        private var phase = 0f
-        private var spin = 0f
-        private var lastT = 0L
-        private var working = false
+    /** Voice level as plain bars, newest on the right. */
+    private class WaveView(ctx: Context) : View(ctx) {
+        private val levels = FloatArray(28)
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACCENT; strokeCap = Paint.Cap.ROUND }
 
-        fun setWorking(w: Boolean) {
-            working = w
+        fun reset() { levels.fill(0f); invalidate() }
+
+        fun pushLevel(level: Float) {
+            levels.copyInto(levels, 0, 1)
+            levels[levels.lastIndex] = (level * 5f).coerceIn(0f, 1f)
             invalidate()
         }
 
         override fun onDraw(canvas: Canvas) {
-            val now = SystemClock.uptimeMillis()
-            val dt = if (lastT == 0L) 0.016f else min(0.05f, (now - lastT) / 1000f)
-            lastT = now
-            phase += dt * (if (working) 5.0f else 1.8f)
-            spin += dt * 4.4f
-
-            val w = width.toFloat()
-            val h = height.toFloat()
-            val cx = w / 2f
-            val cy = h / 2f
-            val r = min(w, h) * 0.45f
-
-            pBg.shader = RadialGradient(
-                cx, cy * 0.8f, r * 0.95f,
-                intArrayOf(Color.parseColor("#471E05"), Color.parseColor("#170802"), Color.parseColor("#0B0401")),
-                floatArrayOf(0f, 0.72f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawCircle(cx, cy, r, pBg)
-
-            canvas.save()
-            path.reset()
-            path.addCircle(cx, cy, r - 2f, Path.Direction.CW)
-            canvas.clipPath(path)
-
-            val rows = 7
-            val cols = 18
-            for (row in 0 until rows) {
-                val off = (row - (rows - 1) / 2f) / ((rows - 1) / 2f)
-                for (col in 0 until cols) {
-                    val u = col / (cols - 1f)
-                    val x = cx - r + u * 2f * r
-                    val amp = r * 0.40f * sin(PI.toFloat() * u)
-                    val y = cy + sin(u * PI.toFloat() * 2f + phase + off * 0.85f) * amp * (1f - abs(off) * 0.35f) + off * r * 0.14f
-                    val alpha = ((0.26f + 0.58f * sin(PI.toFloat() * u)) * (1f - abs(off) * 0.5f) * 255f).toInt().coerceIn(0, 255)
-                    val green = (145 + (65 * (1f - abs(off))).toInt()).coerceIn(0, 255)
-                    pDot.color = Color.argb(alpha, 255, green, 55)
-                    canvas.drawCircle(x, y, max(1.2f, w * 0.011f * (1.2f - abs(off) * 0.45f)), pDot)
-                }
+            val step = width / levels.size.toFloat()
+            paint.strokeWidth = step * 0.5f
+            levels.forEachIndexed { i, v ->
+                val x = step * (i + 0.5f)
+                val half = v * (height / 2f - paint.strokeWidth)
+                canvas.drawLine(x, height / 2f - half, x, height / 2f + half, paint)
             }
-
-            pLine.color = Color.parseColor("#FFD29A")
-            pLine.strokeWidth = max(1.5f, w * 0.016f)
-            path.reset()
-            for (i in 0..44) {
-                val u = i / 44f
-                val x = cx - r + u * 2f * r
-                val y = cy + sin(u * PI.toFloat() * 2f + phase) * r * 0.40f * sin(PI.toFloat() * u)
-                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            }
-            canvas.drawPath(path, pLine)
-            canvas.restore()
-
-            pRim.color = Color.argb(225, 255, 148, 45)
-            pRim.strokeWidth = max(1.5f, w * 0.018f)
-            canvas.drawCircle(cx, cy, r - 1f, pRim)
-
-            if (working) {
-                pRim.color = Color.parseColor("#FFF1DC")
-                pRim.strokeWidth = max(2.2f, w * 0.028f)
-                val deg = (spin * 180f / PI.toFloat()) % 360f
-                canvas.drawArc(cx - r + 1f, cy - r + 1f, cx + r - 1f, cy + r - 1f, deg, 100f, false, pRim)
-            }
-            postInvalidateOnAnimation()
         }
-    }
-
-    private class VoiceWaveView(ctx: Context) : View(ctx) {
-        private val wave = VoiceWave()
-
-        fun reset() { wave.reset(); invalidate() }
-        fun pushLevel(amplitude: Float) { wave.push(amplitude); invalidate() }
-
-        override fun onDraw(canvas: Canvas) = wave.draw(canvas, 0f, width.toFloat(), height / 2f, height.toFloat())
     }
 }
