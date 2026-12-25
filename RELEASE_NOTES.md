@@ -1,4 +1,4 @@
-# Wispr v5.2.4
+## Wispr v5.2.4 (Android, Windows, macOS, Linux)
 
 - **Wave:** a small, fine orange mesh wave with no box or border behind it. Flat in silence, moves with your voice.
 - **Buttons:** smaller, quieter cancel and done buttons.
