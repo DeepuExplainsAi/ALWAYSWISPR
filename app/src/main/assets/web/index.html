@@ -194,7 +194,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 dialog.sheet{overscroll-behavior:contain}
 #newsCard{border:2px solid var(--accent);border-radius:var(--r-lg);background:var(--surface);padding:var(--space-md);margin-bottom:var(--space-md);animation:up .45s var(--ease-out)}
 #newsCard h2{font-size:1.15rem;font-weight:800}
-#newsBody{max-height:34vh;overflow:auto;overscroll-behavior:contain;margin-bottom:var(--space-md)}
+#newsBody{max-height:40vh;overflow:auto;overscroll-behavior:contain;margin-bottom:var(--space-md)}
 #newsBody h3{font-size:.9rem;margin-top:var(--space-md)}
 #newsCard .btn{width:100%}
 dialog.sheet{
@@ -266,6 +266,8 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 .upd .msg.err{color:var(--err);font-weight:600}
 .upd .notes{font-size:.8125rem;color:var(--ink-2);white-space:pre-wrap;max-height:4.4em;overflow:hidden;position:relative}
 .upd .notes.open{max-height:40vh;overflow:auto}
+.news li{margin-bottom:6px}
+.news b{color:var(--ink)}
 .news{margin:4px 0 10px;padding-left:18px;font-size:.8125rem;color:var(--ink-2)}
 .upd .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bar2{height:6px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent);overflow:hidden}
@@ -340,6 +342,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     <section id="work" class="hidden" style="display:flex;flex-direction:column;flex:1">
       <section class="hidden" id="newsCard" aria-label="What's new">
         <h2>✨ What's new</h2>
+        <p style="font-size:.8125rem;color:var(--ink-2)">Scroll inside this card to read everything.</p>
         <div id="newsBody"></div>
         <button class="btn accent" id="newsCardOk">Got it</button>
       </section>
@@ -402,44 +405,44 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     <h2 id="newsTitle">What's new</h2>
     <h3>New</h3>
     <ul class="news">
-      <li>Teach a word: type it, say it your way, and Wispr writes it correctly.</li>
-      <li>Web search button in AI chat.</li>
-      <li>Insert or copy AI chat answers.</li>
-      <li>Edit: Insert, Copy and Clear buttons.</li>
-      <li data-phone>Edit: Cut button. Tap the words you want to remove.</li>
-      <li>Clipboard history.</li>
-      <li data-phone>Emoji key on the keyboard.</li>
-      <li data-phone>Delete key: hold to remove words, or swipe left to select and remove.</li>
-      <li>Settings: see, copy or change your API key, with a link to get a free Groq key.</li>
-      <li data-phone>Settings: turn off permissions or switch keyboard.</li>
-      <li data-phone>Uninstalling offers “Keep app data” so your key and settings can stay.</li>
-      <li>This What's new card after every update.</li>
+      <li><b>Teach a word:</b> If Wispr spells a name or word wrong, open Settings, type it correctly, tap “Say it” and speak it your way. Wispr then writes it correctly.</li>
+      <li><b>Web search in AI chat:</b> Tap the search button in AI chat to get answers from the internet.</li>
+      <li><b>Use chat answers:</b> Insert or copy any AI chat answer.</li>
+      <li><b>Edit buttons:</b> Insert puts the edited text into your app, Copy copies it, Clear empties the box.</li>
+      <li data-phone><b>Cut:</b> In Edit, tap Cut, tap the words you do not want, then tap Done.</li>
+      <li><b>Clipboard history:</b> See text you copied earlier and use it again.</li>
+      <li data-phone><b>Emoji key:</b> Type emoji from the Wispr keyboard itself.</li>
+      <li data-phone><b>Delete key:</b> Hold it to remove whole words, or swipe left to select words and remove them.</li>
+      <li><b>API key in Settings:</b> See, copy or change your key. A link helps you get a free Groq key.</li>
+      <li data-phone><b>Permissions and keyboard:</b> Turn off permissions or switch to another keyboard from Settings.</li>
+      <li data-phone><b>Keep your data:</b> When you uninstall, tick “Keep app data” to keep your key and settings.</li>
+      <li><b>This card:</b> After every update it tells you what changed.</li>
     </ul>
     <h3>Improved</h3>
     <ul class="news">
-      <li>Polish arranges your words into lists, numbered points and paragraphs.</li>
-      <li>Repeated or contrasting sentences go on separate lines in Polish.</li>
-      <li>Better at half-said, fast or misheard words.</li>
-      <li>Your spelling rules now change whole words only.</li>
-      <li>AI web search knows today's date and finds current answers.</li>
-      <li>Hinglish on Auto detect stays in Roman letters.</li>
-      <li>Smoother animations when screens, buttons and Settings open and close.</li>
-      <li data-phone>Smaller mini window, so your text stays visible.</li>
-      <li data-phone>Steadier keyboard when you switch between apps.</li>
-      <li data-phone>More space between the ABC and clipboard keys.</li>
-      <li>Your key and history are encrypted on your device. Audio and text go only to Groq over HTTPS.</li>
+      <li><b>Polish mode:</b> Your words are arranged into paragraphs, lists and numbered points.</li>
+      <li><b>Similar sentences:</b> Sentences that repeat or contrast each other go on separate lines, so you can tell them apart.</li>
+      <li><b>Understanding speech:</b> Better with fast, half-said or unclear words.</li>
+      <li><b>Spelling rules:</b> They change only whole words, not parts of other words.</li>
+      <li><b>Web search:</b> It knows today's date, so answers are current.</li>
+      <li><b>Hinglish:</b> On Auto detect it stays in English letters.</li>
+      <li><b>Look and feel:</b> Screens, buttons and Settings open and close smoothly.</li>
+      <li data-phone><b>Mini window:</b> It is smaller, so your own text stays visible.</li>
+      <li data-phone><b>Switching apps:</b> The keyboard is steadier when you move between apps.</li>
+      <li data-phone><b>Keyboard spacing:</b> More room between the ABC and clipboard keys.</li>
+      <li><b>Privacy:</b> Your key and history are encrypted on your device. Audio and text go only to Groq over HTTPS.</li>
     </ul>
     <h3>Fixed</h3>
     <ul class="news">
-      <li data-phone>Edit said “pasted” but nothing appeared.</li>
-      <li>The What's new card now appears after updating.</li>
-      <li>Selected buttons can be turned off again.</li>
-      <li>Some Hindi words came out glued together.</li>
-      <li>Text and buttons no longer get cut off on small screens.</li>
-      <li>Web search no longer fails with “Tool choice is required”.</li>
-      <li>“Check what's live on Groq” works in the mini window.</li>
-      <li>The page behind Settings no longer scrolls.</li>
-      <li>Saved data is no longer overwritten if it cannot be unlocked once.</li>
+      <li><b>Update card:</b> It now appears on the front page after you update.</li>
+      <li data-phone><b>Edit paste:</b> It said “pasted” but no text appeared.</li>
+      <li><b>Buttons:</b> A selected button can be turned off again.</li>
+      <li><b>Hindi words:</b> Some words came out joined together.</li>
+      <li><b>Small screens:</b> Text and buttons are no longer cut off.</li>
+      <li><b>Web search error:</b> “Tool choice is required” no longer appears.</li>
+      <li><b>Live models:</b> “Check what's live on Groq” works in the mini window.</li>
+      <li><b>Settings scrolling:</b> The page behind no longer moves.</li>
+      <li><b>Saved data:</b> It is no longer overwritten if it cannot be unlocked once.</li>
     </ul>
     <div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
   </div>
