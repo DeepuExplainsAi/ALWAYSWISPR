@@ -321,9 +321,10 @@ class WisprImeService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         if (!restarting) {
+            // Android reuses the view across apps: build it new on every opening, so nothing old can linger
             settle()
-            // the view is reused across apps: an old error and its Retry must not come back (the audio stays in the app's history)
-            if (!busy) { resetUi(READY); retryKey?.visibility = View.GONE }
+            setInputView(onCreateInputView())
+            if (busy) { show(BubbleView.Mode.WORK); statusView?.text = "Writing it down…" } // still finishing the last one
             keyboardBox?.popIn()
         }
         ClipHistory.capture(applicationContext)

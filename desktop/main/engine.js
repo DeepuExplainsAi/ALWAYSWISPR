@@ -218,7 +218,7 @@ async function work(st, id, onStatus = noop) {
   } catch (e) {
     if (e instanceof NoSpeech) {
       const msg = "Didn't catch that. Audio saved in Wispr, click Retry there.";
-      st.patchItem(id, (o) => { o.status = "failed"; o.err = msg; });
+      st.patchItem(id, (o) => { delete o.raw; o.status = "failed"; o.err = msg; });
       return { ok: false, text: msg, id };
     }
     const base = e instanceof GroqError ? e.message : `Something went wrong (${e.constructor.name}).`;

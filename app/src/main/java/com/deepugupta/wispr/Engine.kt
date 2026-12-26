@@ -135,7 +135,7 @@ object Engine {
             post { onDone(true, text, id) }
         } catch (e: NoSpeech) {
             val msg = "Didn't catch that. Audio saved, tap Retry."
-            st.patchItem(id) { it.put("status", "failed"); it.put("err", msg) }
+            st.patchItem(id) { it.put("status", "failed"); it.put("err", msg); it.remove("raw") } // Retry listens to the audio again
             post { onDone(false, msg, id) }
         } catch (e: Exception) {
             android.util.Log.e("Wispr", "dictation failed", e)
