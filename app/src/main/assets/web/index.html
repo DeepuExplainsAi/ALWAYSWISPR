@@ -399,14 +399,15 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
     <div class="sheet-head"><h2 id="setTitle">Settings</h2><button class="icon-btn" id="closeSettings" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
 
     <div class="group">
-      <span class="eyebrow">Connection</span>
-      <div class="keyrow" style="margin:0">
-        <input class="field" id="keyEdit" type="password" autocomplete="off" spellcheck="false" aria-label="Groq API key">
+      <span class="eyebrow">Groq API key</span>
+      <div class="row hidden" id="savedKeyRow"><label>Saved key<small id="savedKey" style="word-break:break-all"></small></label><button class="btn sm" id="keyShow">Show</button></div>
+      <a class="btn" href="https://console.groq.com/keys" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Get free Groq key ↗</a>
+      <div class="keyrow" style="margin:0;flex-direction:column">
+        <input class="field" id="keyEdit" style="flex:none;width:100%" type="password" autocomplete="off" spellcheck="false" aria-label="Groq API key">
         <button class="btn" id="keySave">Save new key</button>
       </div>
-      <p class="legal" style="margin-top:-8px">To use a different key, paste it above and tap Save new key. It replaces the old one. <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Get a free Groq key</a></p>
+      <p class="legal" style="margin-top:-8px">To use a different key, paste it above and tap Save new key. It replaces the old one.</p>
       <p class="status" id="keyEditStatus" style="margin:-8px 0 0"></p>
-      <div class="row hidden" id="savedKeyRow"><label>Saved key<small id="savedKey" style="word-break:break-all"></small></label><button class="btn sm" id="keyShow">Show</button></div>
       <p class="privacy"><b>Your data is yours.</b> Your API key, settings, history and clipboard are saved only on this phone. Wispr has no server, no account and no tracking, so nothing comes to us. Only when you dictate, edit or chat, that audio or text goes straight to Groq (where the Whisper model runs), using your own key.</p>
       <button class="link" id="removeKey" style="justify-self:start;color:var(--err)">Remove key from this device</button>
       <p class="legal">Stored encrypted (AES-256-GCM, Android Keystore). Shown only when you tap Show.</p>
