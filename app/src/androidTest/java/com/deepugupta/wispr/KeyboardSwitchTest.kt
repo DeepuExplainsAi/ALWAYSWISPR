@@ -19,7 +19,14 @@ class KeyboardSwitchTest {
 
     private fun sh(cmd: String) = device.executeShellCommand(cmd)
     private fun shot(name: String) = sh("screencap -p /sdcard/Download/kb-${android.os.Build.VERSION.SDK_INT}-$name.png")
-    private fun see(what: BySelector, step: String) = device.wait(Until.findObject(what), 15_000).also { shot(step); assertTrue("$step: $what not on screen", it != null) }!!
+    private fun see(what: BySelector, step: String) = device.wait(Until.findObject(what), 15_000).also { shot(step); if (it == null) assertTrue("$step: $what not on screen. ${state()}", false) }!!
+    private fun state(): String {
+        val xml = java.io.ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
+        val seen = Regex("(?:text|content-desc|package)=\"([^\"]+)\"").findAll(xml).map { it.groupValues[1] }.distinct().joinToString("|")
+        val ime = sh("dumpsys input_method").lines().filter { l -> listOf("mCurMethodId", "mInputShown", "mShowRequested", "mIsInputViewShown", "mSystemReady").any { it in l } }.joinToString(" ") { it.trim() }
+        return "SEEN[$seen] IME[$ime]"
+    }
+
     private fun openBox() { sh("am start -W -n $pkg/com.deepugupta.wispr.TypeActivity"); see(By.clazz("android.widget.EditText"), "box").click() }
     private fun keys(step: String) = see(By.text("space"), step)
 
