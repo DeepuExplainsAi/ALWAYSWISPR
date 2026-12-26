@@ -12,10 +12,13 @@ object ClipHistory {
 
     private fun file(ctx: Context) = File(ctx.filesDir, "clips.enc")
 
-    fun list(ctx: Context): List<String> = runCatching {
+    /** Null when a saved list exists but cannot be read right now. */
+    private fun read(ctx: Context): List<String>? = if (!file(ctx).exists()) emptyList() else runCatching {
         val a = JSONArray(String(Crypto.decrypt(file(ctx).readBytes())))
         List(a.length()) { a.getString(it) }
-    }.getOrDefault(emptyList())
+    }.getOrNull()
+
+    fun list(ctx: Context): List<String> = read(ctx).orEmpty()
 
     private fun save(ctx: Context, items: List<String>) {
         runCatching { file(ctx).writeBytes(Crypto.encrypt(JSONArray(items).toString().toByteArray())) }
@@ -23,7 +26,8 @@ object ClipHistory {
 
     fun add(ctx: Context, text: String) {
         val t = text.take(MAX_CHARS)
-        if (t.isNotBlank()) save(ctx, (listOf(t) + list(ctx).filter { it != t }).take(MAX))
+        val old = read(ctx) ?: return // never replace a list we could not read
+        if (t.isNotBlank()) save(ctx, (listOf(t) + old.filter { it != t }).take(MAX))
     }
 
     /** Takes what is on the clipboard now. Android allows this to the keyboard in use. */
@@ -35,7 +39,7 @@ object ClipHistory {
         }
     }
 
-    fun remove(ctx: Context, text: String) = save(ctx, list(ctx).filter { it != text })
+    fun remove(ctx: Context, text: String) { read(ctx)?.let { old -> save(ctx, old.filter { it != text }) } }
 
     fun clear(ctx: Context) { file(ctx).delete() }
 }

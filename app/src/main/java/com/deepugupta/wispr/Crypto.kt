@@ -21,9 +21,11 @@ object Crypto {
     private const val STORE = "AndroidKeyStore"
 
     @Synchronized
-    private fun key(): SecretKey {
+    private fun key(create: Boolean): SecretKey {
         val ks = KeyStore.getInstance(STORE).apply { load(null) }
         (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+        // A new key would make everything saved unreadable: only make one when there is none.
+        check(create && !ks.containsAlias(ALIAS)) { "Keystore key not available" }
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, STORE)
         gen.init(
             KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
@@ -37,7 +39,7 @@ object Crypto {
 
     fun encrypt(plain: ByteArray): ByteArray {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.ENCRYPT_MODE, key())
+        c.init(Cipher.ENCRYPT_MODE, key(true))
         val iv = c.iv
         val ct = c.doFinal(plain)
         return byteArrayOf(iv.size.toByte()) + iv + ct
@@ -47,7 +49,7 @@ object Crypto {
         val n = data[0].toInt()
         val iv = data.copyOfRange(1, 1 + n)
         val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
+        c.init(Cipher.DECRYPT_MODE, key(false), GCMParameterSpec(128, iv))
         return c.doFinal(data, 1 + n, data.size - 1 - n)
     }
 

@@ -323,6 +323,7 @@ class WisprImeService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         if (!restarting) {
+            store.recover()
             // Android reuses the view across apps: build it new on every opening, so nothing old can linger
             settle()
             setInputView(onCreateInputView())

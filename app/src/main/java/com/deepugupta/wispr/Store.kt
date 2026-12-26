@@ -22,8 +22,9 @@ class Store private constructor(private val app: Context) {
     private val lock = Any()
     private val main = Handler(Looper.getMainLooper())
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
-    private var unreadable = false
-    private val settings: JSONObject = readEnc("s")?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
+    /** Saved blobs that exist but could not be read: never write over them. */
+    private val unread = mutableSetOf<String>()
+    private var settings: JSONObject = readEnc("s")?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
     private var history: JSONArray = readEnc("h")?.let { runCatching { JSONArray(it) }.getOrNull() } ?: JSONArray()
 
     init { migrate() }
@@ -67,7 +68,7 @@ class Store private constructor(private val app: Context) {
             }
             // The "Custom API URL" box is gone: a stray keystroke in it broke every dictation.
             if (settings.has("baseUrl")) { settings.remove("baseUrl"); changed = true }
-            if (changed && !unreadable) writeEnc("s", settings.toString())
+            if (changed) writeEnc("s", settings.toString())
         }
     }
 
@@ -75,13 +76,23 @@ class Store private constructor(private val app: Context) {
     private fun readEnc(k: String): String? {
         val saved = sp.getString(k, null) ?: return null
         repeat(3) {
-            runCatching { return Crypto.decStr(saved) }
+            runCatching { return Crypto.decStr(saved).also { unread.remove(k) } }
             Thread.sleep(150)
         }
-        if (k == "s") unreadable = true
+        unread.add(k)
         return null
     }
-    private fun writeEnc(k: String, v: String) { sp.edit().putString(k, Crypto.encStr(v)).apply() }
+    private fun writeEnc(k: String, v: String) {
+        if (k !in unread) runCatching { sp.edit().putString(k, Crypto.encStr(v)).apply() }
+    }
+
+    /** Read again what failed at startup (Keystore is often not ready right after a restart). */
+    fun recover() {
+        synchronized(lock) {
+            if ("s" in unread) readEnc("s")?.let { runCatching { settings = JSONObject(it); migrate() } }
+            if ("h" in unread) readEnc("h")?.let { runCatching { history = JSONArray(it) } }
+        }
+    }
 
     fun str(k: String): String = synchronized(lock) {
         if (settings.has(k)) settings.optString(k) else (DEF[k] as? String ?: "")
@@ -94,9 +105,9 @@ class Store private constructor(private val app: Context) {
     fun put(k: String, v: Any) {
         synchronized(lock) {
             settings.put(k, v)
-            // saved data we could not read stays on disk until a new key is entered
-            if (k == "key") unreadable = false
-            if (!unreadable) writeEnc("s", settings.toString())
+            // a newly entered key replaces settings that cannot be read
+            if (k == "key") unread.remove("s")
+            writeEnc("s", settings.toString())
         }
         fire()
     }

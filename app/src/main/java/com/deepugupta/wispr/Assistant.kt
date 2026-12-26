@@ -56,10 +56,11 @@ object Assistant {
     private fun completeAny(st: Store, key: String, pref: String, chain: List<String>, msgs: JSONArray, maxTokens: Int): String {
         val base = st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
         var last: GroqError? = null
+        var gone = false // only a removed model replaces the saved choice, never a busy one
         for (m in CooldownManager.preferHealthy(chain)) {
             try {
                 val out = Groq.complete(key, m, msgs, 0.4, maxTokens, base)
-                if (m != st.str(pref) && base == Groq.DEFAULT_BASE) st.put(pref, m)
+                if (gone && m != st.str(pref) && base == Groq.DEFAULT_BASE) st.put(pref, m)
                 return out
             } catch (e: GroqError) {
                 if (e.code == 429) {
@@ -68,6 +69,7 @@ object Assistant {
                     continue
                 }
                 if (!e.modelGone) throw e
+                if (m == st.str(pref)) gone = true
                 last = e
             }
         }
