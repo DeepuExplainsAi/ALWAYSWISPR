@@ -13,6 +13,7 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 ### New
 - Teach a word: type it, say it your way, and Wispr writes it correctly.
 - Web search button in AI chat.
+- Insert or copy AI chat answers.
 - Edit: Insert, Copy and Clear buttons.
 - Edit: Cut button. Tap the words you want to remove. (Android)
 - Clipboard history.
@@ -27,6 +28,7 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 - Polish arranges your words into lists, numbered points and paragraphs.
 - Repeated or contrasting sentences go on separate lines in Polish.
 - Better at half-said, fast or misheard words.
+- Your spelling rules now change whole words only.
 - AI web search knows today's date and finds current answers.
 - Hinglish on Auto detect stays in Roman letters.
 - Smoother animations when screens, buttons and Settings open and close.
