@@ -34,7 +34,15 @@ class KeyboardSwitchTest {
     fun survivesAppSwitching() {
         val ime = "$pkg/com.deepugupta.wispr.WisprImeService"
         sh("settings put secure show_ime_with_hard_keyboard 1")
-        sh("ime enable $ime"); sh("ime set $ime")
+        // a just-installed app's keyboard takes a moment to be listed
+        var said = ""
+        for (i in 1..10) {
+            said = sh("ime enable $ime") + sh("ime set $ime")
+            if (sh("settings get secure default_input_method").trim().startsWith("$pkg/")) break
+            Thread.sleep(1000)
+        }
+        val now = sh("settings get secure default_input_method").trim()
+        assertTrue("keyboard not selected: $said now=$now all=${sh("ime list -a -s")}", now.startsWith("$pkg/"))
         try {
             openBox(); keys("1-open").click()
             for ((i, button) in listOf("Emoji", "Edit text", "All features", "Clipboard").withIndex()) {
