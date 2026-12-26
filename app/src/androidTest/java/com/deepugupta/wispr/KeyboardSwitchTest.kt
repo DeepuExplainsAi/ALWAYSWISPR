@@ -32,7 +32,7 @@ class KeyboardSwitchTest {
 
     @Test
     fun survivesAppSwitching() {
-        val ime = "$pkg/com.deepugupta.wispr.WisprImeService"
+        val ime = "$pkg/.WisprImeService"
         sh("settings put secure show_ime_with_hard_keyboard 1")
         // a just-installed app's keyboard takes a moment to be listed
         var said = ""
