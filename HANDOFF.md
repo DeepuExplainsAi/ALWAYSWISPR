@@ -1,6 +1,10 @@
 # Wispr handoff (read first)
 
 ## Rules from the owner (Deepu)
+- **Stable release rule (always, for every AI agent):** small changes go out as `-beta.N` pre-releases for testing.
+  The next stable release's What's new card and release notes combine ALL changes from every pre-release since the
+  previous stable (check: `git log <last stable>..HEAD` and each beta's RELEASE_NOTES.md). Phone and PC both.
+  The card never mentions free / pre-release / beta / test builds.
 - Reply in Hinglish. In-app "What's new" is English.
 - Work on branch `fix/v5.8.0`. Never push `main`, never tag without `-beta.N` (dash = pre-release, users are not updated) until he approves.
 - Don't change defaults or model choices; only improve. Keep the context-repair system in Prompts.kt.
