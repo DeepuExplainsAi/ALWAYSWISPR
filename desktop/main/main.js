@@ -146,6 +146,8 @@ function setPhase(p) {
   }
 }
 
+let job = 0;
+
 function toggleDictation() {
   if (phase === "idle") {
     if (!st.apiKey) { showMain(); return; }
@@ -156,6 +158,9 @@ function toggleDictation() {
     setPhase("work");
     toBubble("rec", "stop");
     bubble("work", "Working…");
+  } else if (phase === "work") {
+    job++; // a slow or stuck request: the second press gives up waiting, the text still lands in History
+    endDictation("Stopped waiting. See History.", true);
   }
 }
 
@@ -169,12 +174,15 @@ function cancelDictation() {
 function endDictation(msg, err) {
   setPhase("idle");
   if (!msg) return bubble("hide");
+  if (err && !st.bool("bubble")) new Notification({ title: "Wispr", body: msg }).show(); // no pill to show it on
   bubble(err ? "err" : "work", msg);
   setTimeout(() => { if (phase === "idle") bubble("hide"); }, err ? 4500 : 1400);
 }
 
 async function finishDictation(buf, mime) {
-  const r = await Engine.submit(st, Buffer.from(buf), mime, (m) => bubble("work", m));
+  const mine = ++job;
+  const r = await Engine.submit(st, Buffer.from(buf), mime, (m) => mine === job && bubble("work", m));
+  if (mine !== job) return;
   if (!r.ok) return endDictation(r.text, true);
   // a click on the pill can pull the focus to Wispr (macOS, some Linux desktops): hand it back to the app the user was typing in
   if (MAC && bubbleWin && !bubbleWin.isDestroyed() && bubbleWin.isFocused()) { app.hide(); await new Promise((r) => setTimeout(r, 150)); }

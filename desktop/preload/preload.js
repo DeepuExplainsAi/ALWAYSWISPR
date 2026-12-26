@@ -91,7 +91,7 @@ function makeRecorder() {
     if (!(await ready)) { cleanup(); return { err: error }; }
     const ms = Date.now() - t0;
     const r = rec;
-    await new Promise((done) => { r.onstop = done; r.stop(); });
+    if (r.state !== "inactive") await new Promise((done) => { r.onstop = done; r.stop(); }); // it stops by itself when the mic is unplugged
     const type = r.mimeType || "audio/webm";
     cleanup();
     if (ms < MIN_MS) return { err: "Too short. Speak a little longer." };

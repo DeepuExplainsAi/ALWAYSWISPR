@@ -308,7 +308,8 @@ object TranscriptCore {
         if (Translit.hasNonLatinIndic(raw) && !Translit.hasNonLatinIndic(out)) {
             if (REPLY.containsMatchIn(out) && !SPOKEN_REPLY.containsMatchIn(raw)) return true
         } else if (written.count { it in heard } < written.size * 0.4) return true
-        if (Regex("[?？]\\s*$").containsMatchIn(raw) && out.none { it == '?' || it == '？' }) return true
+        if (Regex("[?？]\\s*$").containsMatchIn(raw) && out.none { it == '?' || it == '？' } &&
+            written.count { it in heard } < written.size * 0.7) return true
         return said.size >= 20 && written.size < said.size * 0.35 && !CORRECTION.containsMatchIn(raw)
     }
 

@@ -51,6 +51,8 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 - Your key and history are encrypted on your device. Audio and text go only to Groq over HTTPS.
 
 ### Fixed
+- A spoken question is no longer typed raw just because the “?” was dropped.
+- On PC, a stuck “Working…” can be stopped with the shortcut key.
 - Hindi was sometimes written with wrong spellings, like “Kl mjhe bink” (Urdu script mix-up).
 - Edit text did not work. (PC)
 - The mic could stay on after closing the mini window or Settings.

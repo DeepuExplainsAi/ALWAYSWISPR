@@ -132,8 +132,9 @@ object Assistant {
     /** Voice -> text for the chat box (uses verbose_json hallucination filtering). */
     fun transcribe(ctx: Context, f: File, onStatus: (String) -> Unit, done: (Boolean, String) -> Unit) {
         val app = ctx.applicationContext
+        // read and delete the plain recording first: it must not stay behind when there is no key
+        val audio = try { f.readBytes() } finally { f.delete() }
         run(app, done) { st, key ->
-            val audio = try { f.readBytes() } finally { f.delete() }
             val lang = st.str("lang")
             val base = st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
             val raw = Engine.withRetry(app, onStatus) { Engine.transcribeAny(st, key, audio, lang, Engine.whisperPrompt(st, lang), base) }

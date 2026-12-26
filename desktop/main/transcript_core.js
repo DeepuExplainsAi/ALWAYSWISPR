@@ -261,7 +261,7 @@ function changedWhatWasSaid(raw, out) {
   if (Translit.hasNonLatinIndic(raw) && !Translit.hasNonLatinIndic(out)) {
     if (REPLY.test(out) && !/थैंक|धन्यवाद|शुक्रिया|श्योर|वेलकम|شکریہ/.test(raw)) return true;
   } else if (written.filter((w) => heard.has(w)).length < written.length * 0.4) return true;
-  if (/[?？]\s*$/.test(raw) && !/[?？]/.test(out)) return true;
+  if (/[?？]\s*$/.test(raw) && !/[?？]/.test(out) && written.filter((w) => heard.has(w)).length < written.length * 0.7) return true;
   return said.length >= 20 && written.length < said.length * 0.35 && !CORRECTION.test(raw);
 }
 
