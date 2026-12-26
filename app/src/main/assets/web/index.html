@@ -195,6 +195,10 @@ dialog.sheet{
   background:var(--surface);color:var(--ink);overflow:auto;
 }
 dialog.sheet[open]{animation:up .45s var(--ease-out)}
+#newsDlg h3{font-size:1rem;margin:var(--space-md) 0 6px}
+#newsDlg .sheet-in{display:block;padding-bottom:0}
+#newsDlg .foot{position:sticky;bottom:0;background:var(--surface);padding:var(--space-md) 0}
+#newsDlg .btn{width:100%}
 dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
 .upd,.group,.row,.news li{animation:rise .42s var(--ease-out) backwards}
 .news li:nth-child(2){animation-delay:50ms}.news li:nth-child(3){animation-delay:100ms}.news li:nth-child(4){animation-delay:150ms}.news li:nth-child(n+5){animation-delay:200ms}
@@ -327,32 +331,6 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 
     <!-- workspace -->
     <section id="work" class="hidden" style="display:flex;flex-direction:column;flex:1">
-      <!-- Shown once after each update. Rewrite this list for every release. -->
-      <section class="upd hidden" id="newsCard" aria-label="What's new">
-        <div class="row">
-          <h3 style="font-size:1rem">What's new in this update</h3>
-          <button class="btn sm accent" id="newsOk">Got it</button>
-        </div>
-        <b>New</b>
-        <ul class="news">
-          <li>Teach a word: type it, say it your way, and Wispr writes it correctly.</li>
-          <li>Better at half-said or fast words.</li>
-          <li>Web search button in AI chat.</li>
-          <li>Insert and Copy buttons in Edit.</li>
-          <li>Clipboard history.</li>
-          <li>See, copy or change your API key in Settings.</li>
-          <li data-phone>Turn off permissions or switch keyboard from Settings.</li>
-          <li data-phone>When deleting the app, tick "Keep app data" to keep your key and settings.</li>
-          <li data-phone>Delete key: hold to remove words, or swipe left.</li>
-        </ul>
-        <b>Fixed</b>
-        <ul class="news">
-          <li data-phone>Edit said "pasted" but nothing appeared.</li>
-          <li>Selected buttons can be turned off again.</li>
-          <li>Hinglish no longer comes out in Punjabi script on Auto detect.</li>
-          <li>Text and buttons no longer get cut off on small screens.</li>
-        </ul>
-      </section>
       <section class="upd hidden" id="updCard" aria-label="App update" aria-live="polite">
         <h2><span class="tag">New</span><span id="updTitle">Update available</span></h2>
         <p class="notes" id="updNotes"></p>
@@ -361,7 +339,6 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
         <div class="acts">
           <button class="btn sm accent" id="updGo">Update now</button>
           <button class="link" id="updMore">What's new</button>
-          <button class="link" id="updWeb">GitHub page</button>
           <button class="link" id="updLater" style="margin-left:auto">Later</button>
         </div>
       </section>
@@ -406,6 +383,38 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+
+<!-- Shown once after each update. Rewrite this list for every release. "Fixed" holds only verified fixes. -->
+<dialog class="sheet" id="newsDlg" aria-labelledby="newsTitle">
+  <div class="sheet-in">
+    <h2 id="newsTitle">What's new</h2>
+    <h3>New</h3>
+    <ul class="news">
+      <li>Teach a word: type it, say it your way.</li>
+      <li>Web search button in AI chat.</li>
+      <li>Insert, Copy and Clear in Edit.</li>
+      <li>Clipboard history.</li>
+      <li>See, copy or change your API key in Settings.</li>
+      <li data-phone>Turn off permissions or switch keyboard from Settings.</li>
+      <li data-phone>Delete key: hold to remove words, or swipe left to select and remove.</li>
+    </ul>
+    <h3>Improved</h3>
+    <ul class="news">
+      <li>Polish now arranges your words into lists, numbered points and paragraphs.</li>
+      <li>Better at half-said or fast words.</li>
+      <li data-phone>Smaller mini window, so your text stays visible.</li>
+      <li data-phone>Inserting edited text into apps.</li>
+      <li>Hinglish on Auto detect stays in Roman letters.</li>
+    </ul>
+    <h3>Fixed</h3>
+    <ul class="news">
+      <li>AI web search now knows today's date and finds current answers.</li>
+      <li>Selected buttons can be turned off again.</li>
+      <li>Text and buttons no longer get cut off on small screens.</li>
+    </ul>
+    <div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
+  </div>
+</dialog>
 
 <dialog class="sheet" id="settings" aria-labelledby="setTitle">
   <div class="sheet-in">
@@ -473,7 +482,6 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
         <span style="display:flex;gap:6px;flex:none"><button class="btn sm accent hidden" id="updNow">Update</button><button class="btn sm" id="updCheck">Check now</button></span></div>
       <div class="row"><label for="updMode">New versions<small>Auto: downloads on Wi-Fi and verifies it, then one tap installs. Your key and settings stay.</small></label>
         <select class="sel" id="updMode"><option value="auto">Auto download</option><option value="notify">Just notify me</option><option value="off">Off</option></select></div>
-      <button class="link" id="updWeb2" style="justify-self:start">Open releases on GitHub</button>
       <p class="legal">Every update is checked before install: same app, same signing key, checksum from GitHub. A fake APK can't sneak in.</p>
     </div>
 
@@ -914,10 +922,10 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   };
   // What's new: once per version, only for people who were already using the app.
   const ver = String(S.version).split("-")[0];
-  const seeNews = () => { localStorage.setItem("seenNews", ver); $("newsCard").classList.add("hidden"); };
-  if (!S.hasKey) seeNews(); else if (localStorage.getItem("seenNews") !== ver) $("newsCard").classList.remove("hidden");
+  const seeNews = () => { localStorage.setItem("seenNews", ver); $("newsDlg").close(); };
   $("newsOk").onclick = seeNews;
-  $("newsOpen").onclick = () => { $("settings").close(); $("newsCard").classList.remove("hidden"); $("newsCard").scrollIntoView({block:"nearest"}); };
+  $("newsOpen").onclick = () => $("newsDlg").showModal();
+  if (!S.hasKey) seeNews(); else if (localStorage.getItem("seenNews") !== ver) $("newsDlg").showModal();
   let spellT; $("spell").oninput = e => { clearTimeout(spellT); const v = e.target.value; spellT = setTimeout(() => set("spell", v), 400); };
 
   /* ---------- in-app updates (GitHub Releases) ---------- */
@@ -946,7 +954,6 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     const go = $("updGo");
     go.disabled = st === "verifying" || st === "installing";
     go.textContent = st === "downloading" ? "Cancel" : st === "ready" ? "Install" : st === "error" ? "Try again" : "Update now";
-    $("updWeb").classList.toggle("hidden", !(st === "error" || U.keyMismatch));
     $("ver2").textContent = U.current || S.version;
     const line = !U.configured ? "In-app updates turn on when built by GitHub Actions" :
       st === "checking" ? "Checking…" :
@@ -960,7 +967,6 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     $("updNow").disabled = busy;
     $("updNow").textContent = st === "ready" ? "Install" : "Update";
     $("updMode").value = U.mode || "auto";
-    $("updWeb2").classList.toggle("hidden", !U.page);
   }
   const loadUpd = () => { try { U = JSON.parse(N.updateState()); } catch { U = {}; } renderUpd(); };
   let updAsk = false, updAskT = null;
@@ -977,8 +983,6 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   $("updGo").onclick = () => { if (U.state === "downloading") N.cancelUpdate(); else N.startUpdate(); };
   $("updMore").onclick = () => { const n = $("updNotes"); n.classList.toggle("open"); $("updMore").textContent = n.classList.contains("open") ? "Less" : "What's new"; };
   $("updLater").onclick = () => { if (U.latest) N.skipUpdate(U.latest); U.skipped = U.latest; U.force = false; renderUpd(); toast("OK, it stays in Settings → Updates"); };
-  $("updWeb").onclick = () => N.openReleasePage();
-  $("updWeb2").onclick = () => N.openReleasePage();
   $("updCheck").onclick = () => {
     updAsk = true; U.state = "checking"; renderUpd(); N.checkUpdate();
     clearTimeout(updAskT); updAskT = setTimeout(() => { if (!updAsk) return; loadUpd(); if (U.state === "checking") U.state = "error"; updResult(); renderUpd(); }, 25000);

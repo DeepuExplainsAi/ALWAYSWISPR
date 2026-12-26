@@ -24,7 +24,7 @@ class DeleteKey(
     private val one: () -> Unit,
     private val before: () -> String,
     private val cut: (Int) -> Unit,
-    private val preview: (String?) -> Unit
+    private val preview: (Int?) -> Unit
 ) : View.OnTouchListener {
     private val h = Handler(Looper.getMainLooper())
     private var downX = 0f
@@ -56,17 +56,17 @@ class DeleteKey(
                 if (!swiping && repeats == 0 && dx > step) { stop(); swiping = true; text = before() }
                 if (swiping) {
                     length = wordsBack(text, (dx / step).toInt().coerceAtLeast(0))
-                    preview(text.takeLast(length))
+                    preview(length)
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 stop()
                 v.isPressed = false
                 v.press(false)
+                if (swiping) preview(null)   // cursor back first, then delete
                 if (e.actionMasked == MotionEvent.ACTION_UP) {
                     if (swiping) cut(length) else if (repeats == 0) one()
                 }
-                if (swiping) preview(null)
             }
         }
         return true

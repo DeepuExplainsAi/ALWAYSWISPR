@@ -12,15 +12,11 @@
 Edit paste, toggle-off chips, no Gurmukhi on Auto, web search button, Insert/Copy, hold/swipe delete, clipboard history,
 Teach a word, What's new card, animations, key show/copy/change, keep data on reinstall, permission off/switch, PC port.
 
-## Requested after beta.12 (status)
-- [ ] Remove "GitHub page" / open-on-GitHub option from the update card
-- [ ] Polish must differ from Write: Polish formats like Wispr Flow (lists, 1-2-3, paragraphs, order) on its own; Write only corrects
-- [ ] Clear button in Edit
-- [ ] Voice mishears names (spoke "Claude", got "Claudio"/"Kalode")
-- [ ] AI search gives stale answers (said Claude 3.5 Sonnet, 2024); must be live
-- [ ] Swipe on delete: highlight the text in the app while swiping, delete on release (like Gboard)
-- [ ] Split screen / small window: keyboard covers or hides everything; typed text must stay visible
-- [ ] "What's new" from Settings jumps to main page: open in place, scrollable, confirm button closes
+## Requested after beta.12 (in beta.13; none tried on a real phone yet)
+- Done: no GitHub links on the update card; Polish lays out lists (Write only corrects); Edit Clear; search gets today's date;
+  swipe delete selects in the app, deletes on release; smaller mini window + no fullscreen mode; What's new is its own sheet.
+- Open: split screen not reproducible here, ask the owner to confirm. Name mishearing only patched by a prompt example.
+- Open: gibberish dictation ("Let ball par kaha rakhen... neeb ma pass pass pandhar"): needs his audio recording to reproduce.
 
 ## How to
 - Desktop: `node desktop/scripts/port-prompts.js` after editing Prompts.kt; `cd desktop && npm run build:ui && npm test`.

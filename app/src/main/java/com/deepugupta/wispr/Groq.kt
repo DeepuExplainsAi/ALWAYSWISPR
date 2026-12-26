@@ -197,7 +197,7 @@ object Groq {
         val p = JSONObject().put("model", model).put("messages", messages).put("reasoning_effort", "low")
             .put("max_completion_tokens", 900).put("tool_choice", "required")
             .put("tools", JSONArray().put(JSONObject().put("type", "browser_search")))
-        return reply(postJson(key, "chat/completions", p, baseUrl)).replace(Regex("【[^】]*】"), "")
+        return reply(postJson(key, "chat/completions", p, baseUrl)).replace(Regex("【[^】]*】|\\*\\*"), "")
     }
 
     private fun completeOnce(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, extras: Boolean, baseUrl: String): String {

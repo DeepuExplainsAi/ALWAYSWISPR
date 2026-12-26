@@ -186,7 +186,7 @@ button:active{transform:scale(.95)}
 
     <!-- EDIT MODE -->
     <section id="t-edit" class="hidden">
-      <div class="lbl">Your text</div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><div class="lbl">Your text</div><button class="chip" id="editClear">Clear</button></div>
       <textarea id="editSrc" rows="3" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:inherit" placeholder="Type something in the box first, then open Edit."></textarea>
       <div class="lbl">Change it</div>
       <div class="chips" id="editChips"></div>
@@ -424,6 +424,12 @@ button:active{transform:scale(.95)}
   }
   $("editRun").onclick = () => runEdit($("editCmd").value.trim());
   $("editSrc").oninput = syncEdit;
+  // Empties only this box; the text in the app stays.
+  $("editClear").onclick = () => {
+    $("editSrc").value = ""; $("editCmd").value = ""; fromBox = false;
+    [...$("editChips").children].forEach(x => x.setAttribute("aria-pressed", "false"));
+    clearResult();
+  };
   $("editMic").onclick = async () => {
     const b = $("editMic");
     if (!editVoice) {

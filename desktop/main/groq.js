@@ -128,7 +128,7 @@ async function complete(key, model, messages, temperature, maxTokens, customBase
 /** A chat answer that looks things up on the web first. */
 async function search(key, model, messages, customBase) {
   const p = { model, messages, reasoning_effort: "low", max_completion_tokens: 900, tool_choice: "required", tools: [{ type: "browser_search" }] };
-  return reply(await postJson(key, "chat/completions", p, customBase)).replace(/【[^】]*】/g, "");
+  return reply(await postJson(key, "chat/completions", p, customBase)).replace(/【[^】]*】|\*\*/g, "");
 }
 
 async function completeOnce(key, model, messages, temperature, maxTokens, extras, customBase) {

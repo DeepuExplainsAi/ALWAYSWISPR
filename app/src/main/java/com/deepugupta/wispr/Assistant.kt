@@ -90,12 +90,14 @@ object Assistant {
         throw last ?: GroqError("Web search isn't available for this key.", false)
     }
 
+    private fun today() = " Today is " + java.text.SimpleDateFormat("d MMMM yyyy", java.util.Locale.US).format(java.util.Date()) + "."
+
     fun chat(ctx: Context, userText: String, search: Boolean, onStatus: (String) -> Unit, done: (Boolean, String) -> Unit) {
         val q = userText.trim().take(6000)
         if (q.isEmpty()) { done(false, "Type or say something first."); return }
         val app = ctx.applicationContext
         run(app, done) { st, key ->
-            val msgs = JSONArray().put(JSONObject().put("role", "system").put("content", Prompts.chatSystem(style(st))))
+            val msgs = JSONArray().put(JSONObject().put("role", "system").put("content", Prompts.chatSystem(style(st)) + if (search) today() + Prompts.SEARCH_NOTE else ""))
             val ctxTurns = synchronized(lock) { trimmed() }
             for ((r, t) in ctxTurns) msgs.put(JSONObject().put("role", r).put("content", t))
             msgs.put(JSONObject().put("role", "user").put("content", q))

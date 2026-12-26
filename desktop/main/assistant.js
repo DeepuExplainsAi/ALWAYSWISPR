@@ -77,7 +77,7 @@ async function chat(st, userText, onStatus, search = false) {
   if (!q) return { ok: false, text: "Type or say something first." };
   return run(st, async (key) => {
     const msgs = [
-      { role: "system", content: P.chatSystem(style(st)) },
+      { role: "system", content: P.chatSystem(style(st)) + (search ? ` Today is ${new Date().toDateString()}.${P.SEARCH_NOTE}` : "") },
       ...trimmed().map((t) => ({ role: t.role, content: t.text })),
       { role: "user", content: q },
     ];

@@ -179,7 +179,7 @@ class WisprImeService : InputMethodService() {
             one = { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) },
             before = { currentInputConnection?.getTextBeforeCursor(2000, 0)?.toString().orEmpty() },
             cut = { n -> if (n > 0) currentInputConnection?.deleteSurroundingText(n, 0) },
-            preview = { t -> statusView?.text = if (t == null) "" else if (t.isEmpty()) "Swipe left to delete words" else "Delete: " + t.takeLast(60) }
+            preview = ::markForDelete
         )
         delete.setOnTouchListener(deleteKey)
         sideKeys = listOf(edit, delete)
@@ -229,9 +229,28 @@ class WisprImeService : InputMethodService() {
         panelOpen = false
 
         outer.addView(box, FrameLayout.LayoutParams(-1, -2))
-        outer.addView(panelBox, FrameLayout.LayoutParams(-1, dp(360)))
+        outer.addView(panelBox, FrameLayout.LayoutParams(-1, panelHeight(300)))
         return outer
     }
+
+    private var swipeCursor = -1
+
+    /** Swipe on delete: select what will go, so it is visible in the app itself. null puts the cursor back. */
+    private fun markForDelete(n: Int?) {
+        val ic = currentInputConnection ?: return
+        if (n == null) {
+            if (swipeCursor >= 0) ic.setSelection(swipeCursor, swipeCursor)
+            swipeCursor = -1
+            statusView?.text = ""
+            return
+        }
+        if (swipeCursor < 0) ic.getExtractedText(ExtractedTextRequest(), 0)?.let { swipeCursor = it.startOffset + it.selectionStart }
+        if (swipeCursor >= 0) ic.setSelection((swipeCursor - n).coerceAtLeast(0), swipeCursor)
+        statusView?.text = if (n == 0) "Swipe left to delete words" else "Release to delete"
+    }
+
+    /** The mini window never takes more than the app can spare: split screen leaves little room. */
+    private fun panelHeight(wanted: Int) = minOf(dp(wanted), (resources.displayMetrics.heightPixels * 0.38f).toInt())
 
     /**
      * Android 15+ draws the keyboard behind the navigation bar, so the last row needs room below it.
@@ -249,6 +268,9 @@ class WisprImeService : InputMethodService() {
         }
     }
 
+    /** Never cover the whole screen with a text box of our own: the app's box stays visible. */
+    override fun onEvaluateFullscreenMode() = false
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         navInset = 0 // turned or navigation mode changed
         super.onConfigurationChanged(newConfig)
@@ -257,6 +279,7 @@ class WisprImeService : InputMethodService() {
     /** Puts the keys back exactly: an animation cut short by the screen going off must not leave them hidden. */
     private fun settle() {
         deleteKey?.stop()
+        swipeCursor = -1
         panelOpen = false
         panelBox?.animate()?.cancel()
         panelBox?.visibility = View.GONE
@@ -557,13 +580,13 @@ class WisprImeService : InputMethodService() {
         @JavascriptInterface fun sizePreset(preset: String) {
             h.post {
                 val targetDp = when (preset) {
-                    "compact", "s" -> 280
-                    "tall", "l" -> 460
-                    else -> 360
+                    "compact", "s" -> 260
+                    "tall", "l" -> 420
+                    else -> 300
                 }
                 panelBox?.layoutParams = FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
-                    dp(targetDp)
+                    panelHeight(targetDp)
                 )
                 panelBox?.requestLayout()
             }
