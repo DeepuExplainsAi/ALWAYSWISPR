@@ -1,6 +1,7 @@
 # Wispr handoff (read first)
 
 ## Rules from the owner (Deepu)
+- What's new card style: plain one-line bullets under New / Improved / Fixed (no bold titles), list every small change separately.
 - **Stable release rule (always, for every AI agent):** small changes go out as `-beta.N` pre-releases for testing.
   The next stable release's What's new card and release notes combine ALL changes from every pre-release since the
   previous stable (check: `git log <last stable>..HEAD` and each beta's RELEASE_NOTES.md). Phone and PC both.
