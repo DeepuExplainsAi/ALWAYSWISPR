@@ -380,6 +380,15 @@ class MainActivity : Activity() {
             Engine.submit(this@MainActivity, f, "", { m -> status(id, m) }) { ok, text, _ -> cb(id, ok, text) }
         }
 
+        /** "Teach a word": what the mic hears for this user's pronunciation, without clean-up or history. */
+        @JavascriptInterface
+        fun teachStop(id: String) {
+            val f = recorder.stop()
+            Beep.play(this@MainActivity, false)
+            if (f == null) return cb(id, false, "Too short. Hold on a moment longer.")
+            Assistant.transcribe(this@MainActivity, f, { m -> status(id, m) }) { ok, text -> cb(id, ok, text) }
+        }
+
         @JavascriptInterface
         fun cancelRec() { recorder.cancel() }
 

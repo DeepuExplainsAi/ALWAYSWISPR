@@ -396,6 +396,7 @@ const common = {
   copy(text) { clipboard.writeText(String(text)); return true; },
 };
 
+let clips;
 const bridge = {
   main: {
     ...common,
@@ -449,6 +450,13 @@ const bridge = {
       const r = await Assistant.chat(st, text, status(wc, id));
       reply(wc, id)(r.ok, r.text);
     },
+    async searchChat(text, id, wc) {
+      const r = await Assistant.chat(st, text, status(wc, id), true);
+      reply(wc, id)(r.ok, r.text);
+    },
+    clips: () => JSON.stringify(clips.list()),
+    removeClip: (text) => clips.remove(text),
+    clearClips: () => clips.clear(),
     understand: (mode, id, wc) => understand(wc, id),
   },
 };
@@ -518,6 +526,8 @@ app.on("window-all-closed", () => {}); // lives in the tray
 if (gotLock) app.whenReady().then(() => {
   crypto.init(app.getPath("userData"), require("electron").safeStorage);
   st = new Store(app.getPath("userData"));
+  clips = require("./clips").make(app.getPath("userData"), clipboard);
+  setInterval(() => clips.poll(), 1000); // desktop systems have no "clipboard changed" event
   Engine.env.online = () => require("electron").net.isOnline();
   st.onChange(() => mainWin?.webContents.send("js", "window.WisprHistoryChanged&&WisprHistoryChanged()"));
 

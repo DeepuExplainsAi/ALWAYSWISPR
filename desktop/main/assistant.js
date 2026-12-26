@@ -56,7 +56,23 @@ async function completeAny(st, key, pref, chain, msgs, maxTokens) {
   throw last || new GroqError("No model available.", false);
 }
 
-async function chat(st, userText, onStatus) {
+/** The Search button: only models that can really browse, so an answer from memory never passes as a search. */
+async function searchAny(st, key, msgs) {
+  let last = null;
+  for (const m of Cooldown.preferHealthy(Models.SEARCH)) {
+    try {
+      return await Groq.search(key, m, msgs, st.str("baseUrl"));
+    } catch (e) {
+      if (!(e instanceof GroqError)) throw e;
+      if (e.code === 429) Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+      else if (!e.modelGone) throw e;
+      last = e;
+    }
+  }
+  throw last || new GroqError("Web search isn't available for this key.", false);
+}
+
+async function chat(st, userText, onStatus, search = false) {
   const q = String(userText || "").trim().slice(0, 6000);
   if (!q) return { ok: false, text: "Type or say something first." };
   return run(st, async (key) => {
@@ -65,7 +81,9 @@ async function chat(st, userText, onStatus) {
       ...trimmed().map((t) => ({ role: t.role, content: t.text })),
       { role: "user", content: q },
     ];
-    const answer = await Engine.withRetry(onStatus, () => completeAny(st, key, "chatModel", Models.textChain(st.str("chatModel")), msgs, 2048));
+    const answer = await Engine.withRetry(onStatus, () => search
+      ? searchAny(st, key, msgs)
+      : completeAny(st, key, "chatModel", Models.textChain(st.str("chatModel")), msgs, 2048));
     turns.push({ role: "user", text: q }, { role: "assistant", text: answer });
     while (turns.length > MAX_TURNS) turns.shift();
     return answer;

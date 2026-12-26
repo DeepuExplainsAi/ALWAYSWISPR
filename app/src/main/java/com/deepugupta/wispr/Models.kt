@@ -43,6 +43,9 @@ object Models {
     const val DEFAULT_LLM = "qwen/qwen3.8-27b"
     const val BACKUP_LLM = "openai/gpt-oss-120b"
 
+    /** Models that browse the web with Groq's browser_search tool, cheapest first. */
+    val SEARCH = listOf("openai/gpt-oss-20b", "openai/gpt-oss-120b")
+
     val DEAD: Set<String> = setOf(
         "llama-3.3-70b-versatile", "llama-3.1-8b-instant", "llama3-70b-8192", "llama3-8b-8192",
         "qwen/qwen3-32b", "meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct",

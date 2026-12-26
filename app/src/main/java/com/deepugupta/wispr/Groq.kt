@@ -192,6 +192,14 @@ object Groq {
         if (e.badParam) completeOnce(key, model, messages, temperature, maxTokens, extras = false, baseUrl = baseUrl) else throw e
     }
 
+    /** A chat answer that looks things up on the web first. */
+    fun search(key: String, model: String, messages: JSONArray, baseUrl: String = DEFAULT_BASE): String {
+        val p = JSONObject().put("model", model).put("messages", messages).put("reasoning_effort", "low")
+            .put("max_completion_tokens", 900).put("tool_choice", "required")
+            .put("tools", JSONArray().put(JSONObject().put("type", "browser_search")))
+        return reply(postJson(key, "chat/completions", p, baseUrl)).replace(Regex("【[^】]*】"), "")
+    }
+
     private fun completeOnce(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, extras: Boolean, baseUrl: String): String {
         val p = JSONObject().put("model", model).put("messages", messages)
             .put("temperature", temperature).put("max_completion_tokens", maxTokens)
@@ -199,7 +207,10 @@ object Groq {
             if (model.startsWith("openai/gpt-oss")) p.put("reasoning_effort", if (model.endsWith("120b")) "medium" else "low")
             if (model.startsWith("qwen/")) p.put("reasoning_format", "hidden")
         }
-        val body = postJson(key, "chat/completions", p, baseUrl)
+        return reply(postJson(key, "chat/completions", p, baseUrl))
+    }
+
+    private fun reply(body: String): String {
         val out = try {
             JSONObject(body).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content")
         } catch (e: Exception) { throw GroqError("Provider sent a bad reply.", true) }

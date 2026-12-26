@@ -1,3 +1,14 @@
+## Wispr 5.8.0 (test build)
+
+- Understands half-said or mispronounced words from context ("ssblity" → "accessibility").
+- Teach a word: type it, say it your way, and Wispr writes it correctly from then on. Spelling rules now change whole words only.
+- Edit tab: Insert and Copy buttons; pasting after an edit fixed.
+- Selected buttons turn off again on a second tap.
+- Hinglish on Auto no longer comes out in Punjabi (Gurmukhi) script.
+- AI chat: Search button for real web search, with easy insert and copy.
+- Delete key: hold for whole words, swipe left to delete more.
+- Clipboard history.
+
 ## Wispr v5.7.5: free AI voice typing in Hinglish, Hindi and English (Android, Windows, macOS, Linux)
 
 **Speak instead of typing:** Wispr types clean text into WhatsApp, Gmail, Docs or any other app. Free and open-source Wispr Flow alternative; you use your own free Groq key.

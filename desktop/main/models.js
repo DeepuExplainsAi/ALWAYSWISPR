@@ -53,4 +53,7 @@ function json(live) {
   return JSON.stringify(out);
 }
 
-module.exports = { setLive, ALL, DEFAULT_STT, FAST_STT, DEFAULT_LLM, BACKUP_LLM, DEAD, find, sttChain, textChain, json };
+// Models that browse the web with Groq's browser_search tool, cheapest first.
+const SEARCH = ["openai/gpt-oss-20b", "openai/gpt-oss-120b"];
+
+module.exports = { SEARCH, setLive, ALL, DEFAULT_STT, FAST_STT, DEFAULT_LLM, BACKUP_LLM, DEAD, find, sttChain, textChain, json };

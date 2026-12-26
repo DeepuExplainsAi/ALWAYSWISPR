@@ -139,7 +139,8 @@ class Store private constructor(private val app: Context) {
             val a = line.substring(0, i).trim()
             val b = line.substring(i + 1).trim()
             if (a.isEmpty()) continue
-            t = t.replace(Regex(Regex.escape(a), RegexOption.IGNORE_CASE), Regex.escapeReplacement(b))
+            // whole words only: a rule for "blity" must not rewrite "ability"
+            t = t.replace(Regex("(?<![\\p{L}\\p{M}\\p{N}])${Regex.escape(a)}(?![\\p{L}\\p{M}\\p{N}])", RegexOption.IGNORE_CASE), Regex.escapeReplacement(b))
         }
         return t
     }

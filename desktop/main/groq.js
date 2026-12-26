@@ -125,13 +125,22 @@ async function complete(key, model, messages, temperature, maxTokens, customBase
   }
 }
 
+/** A chat answer that looks things up on the web first. */
+async function search(key, model, messages, customBase) {
+  const p = { model, messages, reasoning_effort: "low", max_completion_tokens: 900, tool_choice: "required", tools: [{ type: "browser_search" }] };
+  return reply(await postJson(key, "chat/completions", p, customBase)).replace(/【[^】]*】/g, "");
+}
+
 async function completeOnce(key, model, messages, temperature, maxTokens, extras, customBase) {
   const p = { model, messages, temperature, max_completion_tokens: maxTokens };
   if (extras) {
     if (model.startsWith("openai/gpt-oss")) p.reasoning_effort = model.endsWith("120b") ? "medium" : "low";
     if (model.startsWith("qwen/")) p.reasoning_format = "hidden";
   }
-  const body = await postJson(key, "chat/completions", p, customBase);
+  return reply(await postJson(key, "chat/completions", p, customBase));
+}
+
+function reply(body) {
   let out;
   try { out = JSON.parse(body).choices[0].message.content ?? ""; } catch { throw new GroqError("Provider sent a bad reply.", true); }
   const clean = out.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
@@ -159,7 +168,7 @@ async function commandTransform(key, model, selectedText, voiceCommand, commandP
   return complete(key, model, msgs, 0.2, maxOut, customBase);
 }
 
-module.exports = {
+module.exports = { search,
   DEFAULT_BASE,
   resolveBase,
   GroqError,

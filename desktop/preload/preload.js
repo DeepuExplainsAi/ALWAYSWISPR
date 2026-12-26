@@ -141,9 +141,9 @@ if (kind === "bubble") {
     main: ["getSettings", "setSetting", "models", "refreshModels", "perms", "requestPerm", "notice", "getHistory", "clearHistory", "copy", "share",
       "removeKey", "updateState", "checkUpdate", "startUpdate", "cancelUpdate", "skipUpdate", "openReleasePage"],
     panel: ["getSettings", "setSetting", "models", "hasTarget", "close", "keyboard", "dictate", "insert", "copy",
-      "chatHistory", "chatReset", "openApp"],
+      "chatHistory", "chatReset", "openApp", "clips", "removeClip", "clearClips"],
   }[kind];
-  const ASYNC = { main: ["verifyKey", "retry"], panel: ["refreshModels", "chat", "understand"] }[kind];
+  const ASYNC = { main: ["verifyKey", "retry"], panel: ["refreshModels", "chat", "searchChat", "understand"] }[kind];
 
   const api = {};
   for (const n of SYNC) api[n] = (...a) => ipcRenderer.sendSync("sync", n, a);
@@ -154,7 +154,10 @@ if (kind === "bubble") {
   api.level = api.voiceLevel = () => rec.level();
   api.startRec = api.voiceStart = () => { rec.start(); return true; };
   api.cancelRec = api.voiceCancel = () => rec.cancel();
-  if (kind === "main") api.stopRec = async (id) => send("dictate", id, await rec.stop());
+  if (kind === "main") {
+    api.stopRec = async (id) => send("dictate", id, await rec.stop());
+    api.teachStop = async (id) => send("voice", id, await rec.stop());
+  }
   if (kind === "panel") api.voiceStop = async (id) => send("voice", id, await rec.stop());
 
   contextBridge.exposeInMainWorld(kind === "main" ? "WisprNative" : "WisprPanel", api);

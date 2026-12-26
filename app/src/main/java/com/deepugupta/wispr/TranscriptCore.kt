@@ -124,8 +124,10 @@ object TranscriptCore {
 
     /** The language to force when the user picked English/Hindi/Hinglish but Whisper heard something else; else null. */
     fun retryLanguage(body: String, lang: String): String? {
-        if (lang !in setOf("en", "hi", "hinglish")) return null
         val heard = runCatching { JSONObject(body).optString("language") }.getOrDefault("").lowercase()
+        // Auto: Whisper often takes fast or regional Hindi for Punjabi. Real Punjabi speakers pick the Punjabi chip.
+        if (lang == "auto") return if (heard == "punjabi" || heard == "pa") "hi" else null
+        if (lang !in setOf("en", "hi", "hinglish")) return null
         if (heard.isEmpty() || heard in setOf("english", "hindi", "urdu", "en", "hi", "ur")) return null
         return if (lang == "en") "en" else "hi"
     }

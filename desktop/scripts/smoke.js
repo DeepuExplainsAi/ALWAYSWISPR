@@ -85,7 +85,7 @@ async function androidPages() {
     const bad = [];
     p.on("pageerror", (e) => bad.push(e.message));
     await p.addInitScript((s) => {
-      const reply = { getSettings: s, models: "[]", chatHistory: "[]", sourceText: "kal meeting hai" };
+      const reply = { getSettings: s, models: "[]", chatHistory: "[]", sourceText: "kal meeting hai", clips: '["pehla","doosra"]' };
       window.WisprPanel = new Proxy({}, { get: (_, n) => () => (n in reply ? reply[n] : "") });
     }, JSON.stringify({ ...JSON.parse(settings), dark: theme }));
     await p.goto(pathToFileURL(path.join(dir, "../app/src/main/assets/web/panel.html")).href + "#tab=edit");

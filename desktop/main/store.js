@@ -106,7 +106,9 @@ class Store {
       const a = line.slice(0, i).trim();
       const b = line.slice(i + 1).trim();
       if (!a) continue;
-      t = t.replace(new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), () => b);
+      // whole words only: a rule for "blity" must not rewrite "ability"
+      const word = a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      t = t.replace(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${word}(?![\\p{L}\\p{M}\\p{N}])`, "giu"), () => b);
     }
     return t;
   }

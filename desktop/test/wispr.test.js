@@ -36,6 +36,12 @@ function newStore() {
   return s;
 }
 
+test("spelling rules replace whole words only", () => {
+  const Store = require("../main/store").Store;
+  const rules = { str: () => "blity = accessibility\nget hub = GitHub" };
+  assert.equal(Store.prototype.applySpell.call(rules, "Blity on, ability off, get hub."), "accessibility on, ability off, GitHub.");
+});
+
 test("prompts are in sync with Prompts.kt", () => {
   execFileSync("node", [path.join(__dirname, "../scripts/port-prompts.js"), "--check"]);
 });

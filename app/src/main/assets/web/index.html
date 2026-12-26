@@ -414,8 +414,11 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
 
     <div class="group">
       <span class="eyebrow">Spellings</span>
-      <p style="font-size:.875rem;color:var(--ink-2);margin-top:-6px">One per line: <code>heard = correct</code>, or just a name/word. These also teach the mic your words, so it gets them right even when you speak fast.</p>
-      <textarea class="spell" id="spell" spellcheck="false" placeholder="deepu gupta = Deepu Gupta&#10;whats app = WhatsApp&#10;Groq"></textarea>
+      <p style="font-size:.875rem;color:var(--ink-2);margin-top:-6px"><b>Say it fast, say it half: Wispr gets what you mean.</b> “ssblity” becomes “accessibility” in Polish mode. For your own names and special words, add one per line: <code>heard = correct</code>.</p>
+      <textarea class="spell" id="spell" spellcheck="false" placeholder="ssblity = accessibility&#10;notication = notification&#10;get hub = GitHub"></textarea>
+      <p style="font-size:.875rem;color:var(--ink-2)"><b>Teach a word.</b> Type it correctly, tap Say it, speak it the way you normally do, then tap Stop.</p>
+      <div style="display:flex;gap:6px"><input id="teachWord" placeholder="accessibility" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0"><button class="btn sm accent" id="teachBtn">Say it</button></div>
+      <p id="teachMsg" style="font-size:.875rem;color:var(--ink-2)"></p>
     </div>
 
     <div class="group" id="updGroup">
@@ -817,6 +820,26 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   $("hindiSw").onchange = e => {
     const on = e.target.checked; set("deva", on);
     writesIn(); toast(on ? "Hindi in Devanagari" : "Hindi in Hinglish (Roman)");
+  };
+  let teaching = false;
+  $("teachBtn").onclick = async () => {
+    const word = $("teachWord").value.trim(), btn = $("teachBtn"), msg = t => $("teachMsg").textContent = t;
+    if (!word) return msg("Type the correct word first.");
+    if (!teaching) {
+      if (recording || !N.startRec()) return msg("Allow the microphone, then tap again.");
+      teaching = true; btn.textContent = "Stop"; return msg("Listening…");
+    }
+    teaching = false; btn.textContent = "Say it"; btn.disabled = true; msg("Checking…");
+    try {
+      const heard = (await call(id => N.teachStop(id))).replace(/^[\s.,!?।"']+|[\s.,!?।"'=]+$/g, "");
+      const same = heard.toLowerCase() === word.toLowerCase();
+      const line = same ? word : `${heard} = ${word}`;
+      const key = l => l.split("=")[0].trim().toLowerCase();
+      const lines = $("spell").value.split("\n").filter(l => l.trim() && key(l) !== key(line));
+      $("spell").value = [...lines, line].join("\n"); set("spell", $("spell").value);
+      msg(same ? `Heard it right. “${word}” is saved.` : `Learned: when I hear “${heard}”, I write “${word}”. If “${heard}” is a word you also use, delete that line.`);
+    } catch (e) { msg(e.message); }
+    btn.disabled = false;
   };
   let spellT; $("spell").oninput = e => { clearTimeout(spellT); const v = e.target.value; spellT = setTimeout(() => set("spell", v), 400); };
 

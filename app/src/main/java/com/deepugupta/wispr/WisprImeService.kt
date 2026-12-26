@@ -7,6 +7,7 @@
 package com.deepugupta.wispr
 
 import android.annotation.SuppressLint
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -42,6 +43,7 @@ import android.widget.ImageButton
 import android.view.inputmethod.ExtractedTextRequest
 import android.graphics.Typeface
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
 
@@ -80,7 +82,11 @@ class WisprImeService : InputMethodService() {
         super.onCreate()
         store = Store.get(applicationContext)
         recorder = Recorder(applicationContext)
+        getSystemService(ClipboardManager::class.java)?.addPrimaryClipChangedListener(clipWatch)
     }
+
+    private val clipWatch = ClipboardManager.OnPrimaryClipChangedListener { ClipHistory.capture(applicationContext) }
+    private var deleteKey: DeleteKey? = null
 
     override fun onCreateInputView(): View {
         val c = colors()
@@ -159,12 +165,23 @@ class WisprImeService : InputMethodService() {
         val status = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         status.addView(statusView, LinearLayout.LayoutParams(0, -1, 1f))
         status.addView(retryKey, LinearLayout.LayoutParams(-2, dp(30)))
+        status.addView(iconKey(R.drawable.kb_clipboard, "Clipboard", c.key, c.ink) { if (!recording && !busy) openMiniPanel("clip") }.apply {
+            setPadding(dp(11), dp(6), dp(11), dp(6))
+        }, 0, LinearLayout.LayoutParams(dp(42), dp(32)))
+        status.addView(View(this), LinearLayout.LayoutParams(dp(42), 1)) // keeps the status line centred
         box.addView(status, LinearLayout.LayoutParams(-1, dp(34)))
 
         // Edit | orb | delete. The orb and its recording pill are the same view the floating orb uses.
         val stage = FrameLayout(this)
         val edit = iconKey(R.drawable.kb_edit, "Edit text", c.key, c.ink) { if (!recording && !busy) openMiniPanel("edit") }
         val delete = iconKey(R.drawable.kb_backspace, "Delete", c.key, c.ink) { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) }
+        deleteKey = DeleteKey(
+            one = { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) },
+            before = { currentInputConnection?.getTextBeforeCursor(2000, 0)?.toString().orEmpty() },
+            cut = { n -> if (n > 0) currentInputConnection?.deleteSurroundingText(n, 0) },
+            preview = { t -> statusView?.text = if (t == null) "" else if (t.isEmpty()) "Swipe left to delete words" else "Delete: " + t.takeLast(60) }
+        )
+        delete.setOnTouchListener(deleteKey)
         sideKeys = listOf(edit, delete)
         stage.addView(edit, FrameLayout.LayoutParams(dp(56), dp(48), Gravity.START or Gravity.CENTER_VERTICAL))
         stage.addView(delete, FrameLayout.LayoutParams(dp(56), dp(48), Gravity.END or Gravity.CENTER_VERTICAL))
@@ -239,6 +256,7 @@ class WisprImeService : InputMethodService() {
 
     /** Puts the keys back exactly: an animation cut short by the screen going off must not leave them hidden. */
     private fun settle() {
+        deleteKey?.stop()
         panelOpen = false
         panelBox?.animate()?.cancel()
         panelBox?.visibility = View.GONE
@@ -264,6 +282,7 @@ class WisprImeService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         if (!restarting) settle()
+        ClipHistory.capture(applicationContext)
         keyboardBox?.rootView?.requestApplyInsets()
         tintNavBar()
     }
@@ -392,15 +411,14 @@ class WisprImeService : InputMethodService() {
     private fun commitDirect(text: String) {
         if (text.isBlank()) return
         val ic = currentInputConnection
-        if (ic != null) {
-            val before = ic.getTextBeforeCursor(1, 0)
-            val pad = if (!before.isNullOrEmpty() && !before.last().isWhitespace()) " " else ""
-            ic.commitText(pad + text, 1)
+        val before = ic?.getTextBeforeCursor(1, 0)
+        val pad = if (!before.isNullOrEmpty() && !before.last().isWhitespace()) " " else ""
+        if (ic != null && ic.commitText(pad + text, 1)) {
             if (store.bool("autoCopy")) Clip.copy(applicationContext, text)
             statusView?.text = "Typed ✓"
         } else {
             Clip.copy(applicationContext, text)
-            statusView?.text = "Copied to clipboard"
+            statusView?.text = "Couldn't type here. Copied: long-press the box and paste."
         }
     }
 
@@ -412,16 +430,26 @@ class WisprImeService : InputMethodService() {
             val ic = currentInputConnection ?: return ""
             if (secretBox()) return ""
             val sel = ic.getSelectedText(0)
-            return if (!sel.isNullOrEmpty()) sel.toString()
-            else ic.getExtractedText(ExtractedTextRequest(), 0)?.text?.toString().orEmpty()
+            if (!sel.isNullOrEmpty()) return sel.toString()
+            return ic.getExtractedText(ExtractedTextRequest(), 0)?.text?.toString()
+                ?: (ic.getTextBeforeCursor(5000, 0)?.toString().orEmpty() + ic.getTextAfterCursor(5000, 0)?.toString().orEmpty())
         }
 
         @JavascriptInterface fun replaceText(text: String) {
             h.post {
                 closeMiniPanel()
                 val ic = currentInputConnection ?: return@post
-                if (ic.getSelectedText(0).isNullOrEmpty()) ic.performContextMenuAction(android.R.id.selectAll)
-                ic.commitText(text, 1)
+                ic.beginBatchEdit()
+                if (ic.getSelectedText(0).isNullOrEmpty()) {
+                    val all = ic.getExtractedText(ExtractedTextRequest(), 0)
+                    val whole = all?.text
+                    if (whole != null) ic.setSelection(all.startOffset, all.startOffset + whole.length)
+                    else ic.performContextMenuAction(android.R.id.selectAll)
+                }
+                val typed = ic.commitText(text, 1)
+                ic.endBatchEdit()
+                if (typed) statusView?.text = "Inserted ✓"
+                else { Clip.copy(applicationContext, text); statusView?.text = "Couldn't type here. Copied: long-press the box and paste." }
             }
         }
 
@@ -467,12 +495,20 @@ class WisprImeService : InputMethodService() {
 
         @JavascriptInterface fun copy(text: String): Boolean = Clip.copy(applicationContext, text)
 
+        @JavascriptInterface fun clips(): String = JSONArray(ClipHistory.list(applicationContext)).toString()
+        @JavascriptInterface fun removeClip(text: String) = ClipHistory.remove(applicationContext, text)
+        @JavascriptInterface fun clearClips() = ClipHistory.clear(applicationContext)
+
         @JavascriptInterface fun chatHistory(): String = Assistant.historyJson()
 
-        @JavascriptInterface fun chat(text: String, id: String) {
+        @JavascriptInterface fun chat(text: String, id: String) = ask(text, false, id)
+        @JavascriptInterface fun searchChat(text: String, id: String) = ask(text, true, id)
+
+        private fun ask(text: String, search: Boolean, id: String) {
             Assistant.chat(
                 applicationContext,
                 text,
+                search,
                 onStatus = { m -> panelStatus(id, m) },
                 done = { ok, out -> panelCb(id, ok, out) }
             )
@@ -680,6 +716,8 @@ class WisprImeService : InputMethodService() {
 
     override fun onDestroy() {
         h.removeCallbacks(levelRun)
+        deleteKey?.stop()
+        getSystemService(ClipboardManager::class.java)?.removePrimaryClipChangedListener(clipWatch)
         panelWeb?.destroy()
         panelWeb = null
         if (recording) recorder.cancel()

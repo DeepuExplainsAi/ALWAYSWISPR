@@ -243,8 +243,10 @@ class Panel(private val svc: BubbleService) {
         @JavascriptInterface fun copy(text: String): Boolean = Clip.copy(svc, text)
 
         @JavascriptInterface
-        fun chat(text: String, id: String) {
-            Assistant.chat(svc, text, { m -> status(id, m) }) { ok, t -> cb(id, ok, t) }
+        fun chat(text: String, id: String) = ask(text, false, id)
+        @JavascriptInterface fun searchChat(text: String, id: String) = ask(text, true, id)
+        private fun ask(text: String, search: Boolean, id: String) {
+            Assistant.chat(svc, text, search, { m -> status(id, m) }) { ok, t -> cb(id, ok, t) }
         }
 
         @JavascriptInterface fun chatHistory(): String = Assistant.historyJson()

@@ -89,6 +89,7 @@ button{background:none;border:0;cursor:pointer}
 .composer{display:flex;align-items:flex-end;gap:6px;border:1px solid var(--line);border-radius:18px;padding:5px;background:var(--bg)}
 .composer textarea{flex:1;border:0;background:transparent;resize:none;max-height:110px;min-height:36px;padding:7px 8px;font-size:.9375rem;outline:none}
 .cbtn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--ink-2)}
+.cbtn[aria-pressed="true"]{background:var(--accent);color:#fff}
 .cbtn.send{background:#c94f00;color:#fff}
 .cbtn.send:disabled{opacity:.4}
 .cbtn.mic[data-on="true"]{background:var(--err);color:#fff;box-shadow:0 0 0 calc(var(--lv,0)*10px) rgba(229,72,77,.25)}
@@ -97,6 +98,9 @@ button{background:none;border:0;cursor:pointer}
 .result{margin-top:12px;background:var(--sunk);border-radius:16px;padding:12px;white-space:pre-wrap;word-wrap:break-word;font-size:.9375rem;min-height:60px}
 .result.wait{color:var(--ink-3);font-style:italic}
 .result.err{color:var(--err)}
+
+.clip{display:flex;align-items:center;gap:6px;margin-bottom:6px;border:1px solid var(--line);border-radius:14px}
+.clip .ct{flex:1;min-width:0;text-align:left;padding:10px 12px;white-space:pre-wrap;word-wrap:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 
 /* models */
 .mlist{display:grid;gap:6px}
@@ -155,6 +159,7 @@ button:active{transform:scale(.95)}
         <button class="big soft" data-go="edit">Edit text</button>
         <button class="big soft" data-go="chat">Ask AI</button>
       </div>
+      <button class="big soft hidden" id="clipOpen" data-go="clip" style="margin-top:8px">Clipboard history</button>
       <p class="note">Wispr only adds text where your cursor is. It never deletes what's already in your note.</p>
     </section>
 
@@ -164,6 +169,7 @@ button:active{transform:scale(.95)}
       <div class="vlive hidden" id="vlive" role="status"><i></i><span id="vliveT">Listening… 0:00</span></div>
       <div class="composer">
         <button class="cbtn mic" id="vbtn" aria-label="Speak your question" data-on="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button>
+        <button class="cbtn mic" id="webBtn" aria-label="Search the web" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
         <textarea id="q" rows="1" placeholder="Ask anything… (type or tap the mic)" aria-label="Message"></textarea>
         <button class="cbtn send" id="send" aria-label="Send" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
       </div>
@@ -184,6 +190,13 @@ button:active{transform:scale(.95)}
       <div class="two hidden" id="editActs">
         <button class="big soft" data-eact="copy">Copy</button><button class="big go" data-eact="insert" id="editIns">Insert</button>
       </div>
+    </section>
+
+    <!-- CLIPBOARD (opened by the keyboard's clipboard key) -->
+    <section id="t-clip" class="hidden">
+      <div class="lbl">Clipboard · tap to insert</div>
+      <div id="clipList"></div>
+      <button class="big soft" id="clipClear" style="margin-top:10px">Clear all</button>
     </section>
 
     <!-- MODELS -->
@@ -240,11 +253,12 @@ button:active{transform:scale(.95)}
   function go(t){
     tab = t;
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
-    ["home","edit","chat","models"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
+    ["home","edit","chat","models","clip"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
     if (t === "home") renderHome();
     if (t === "edit") renderEdit();
     if (t === "chat") renderChat();
     if (t === "models") renderModels();
+    if (t === "clip") renderClip();
     if (t !== "chat") { $("q").blur(); }
   }
   document.querySelector(".tabs").onclick = e => { const b = e.target.closest("button"); if (b) go(b.dataset.tab); };
@@ -302,6 +316,9 @@ button:active{transform:scale(.95)}
     if (b.dataset.act === "copy") { N.copy(m.text); toast("Copied"); }
     else N.insert(m.text);
   };
+  let web = false;
+  if (typeof N.searchChat !== "function") $("webBtn").classList.add("hidden");
+  $("webBtn").onclick = () => { web = !web; $("webBtn").setAttribute("aria-pressed", String(web)); toast(web ? "Web search on" : "Web search off"); };
   const q = $("q");
   function syncSend(){ $("send").disabled = chatBusy || !q.value.trim(); q.style.height = "auto"; q.style.height = Math.min(110, q.scrollHeight) + "px"; }
   q.addEventListener("input", syncSend);
@@ -314,9 +331,9 @@ button:active{transform:scale(.95)}
     const text = q.value.trim(); if (!text || chatBusy) return;
     chatBusy = true; q.value = ""; syncSend();
     chat.push({role:"user", text});
-    renderChat(`<div class="m w" id="thinking">Thinking…</div>`);
+    renderChat(`<div class="m w" id="thinking">${web ? "Searching the web…" : "Thinking…"}</div>`);
     try {
-      const a = await call(id => N.chat(text, id), m => { const t = $("thinking"); if (t) t.textContent = m; });
+      const a = await call(id => web ? N.searchChat(text, id) : N.chat(text, id), m => { const t = $("thinking"); if (t) t.textContent = m; });
       chat.push({role:"assistant", text:a});
       renderChat();
     } catch (e) {
@@ -354,29 +371,50 @@ button:active{transform:scale(.95)}
   /* ---------- edit mode ---------- */
   // Inside the keyboard nothing can be typed here, so the text comes from the app's box.
   const IME = typeof N.sourceText === "function";
-  let editBusy = false, editLast = "", editVoice = false;
+  let editBusy = false, editLast = "", editVoice = false, fromBox = false, editRunNo = 0;
   const CMDS = ["Fix grammar","Make it shorter","Make it professional","Make it friendly","Turn into bullet points","Translate to English","Write it in Hinglish"];
+  const micLabel = () => $("editSrc").value.trim() ? "Speak your own instruction" : "Speak your text";
+  // Insert and Copy act on the changed text, else on the text that was spoken here.
+  function editText(){ return editLast || (fromBox ? "" : $("editSrc").value.trim()); }
+  function syncEdit(){ $("editActs").classList.toggle("hidden", !editText()); $("editMic").textContent = micLabel(); }
+  function clearResult(){ editRunNo++; editBusy = false; editLast = ""; $("editOut").className = "result hidden"; syncEdit(); }
   function renderEdit(){
-    if (IME) $("editSrc").value = N.sourceText();
-    chips($("editChips"), CMDS.map(c => [c, c]), "", runEdit);
+    if (IME) {
+      // Re-read the box each time; keep text spoken here if the box is still empty.
+      const box = N.sourceText();
+      if (box) { $("editSrc").value = box; fromBox = true; }
+      else if (fromBox) { $("editSrc").value = ""; fromBox = false; }
+    }
+    chips($("editChips"), CMDS.map(c => [c, c]), "", () => {});
+    $("editChips").onclick = e => {
+      const b = e.target.closest(".chip"); if (!b) return;
+      const off = b.getAttribute("aria-pressed") === "true";
+      [...$("editChips").children].forEach(x => x.setAttribute("aria-pressed", "false"));
+      clearResult();                       // tapping the lit one again switches it off
+      if (!off && $("editSrc").value.trim()) { b.setAttribute("aria-pressed", "true"); runEdit(b.dataset.v); }
+      else if (!off) toast("Speak your text first");
+    };
+    clearResult();
   }
   async function runEdit(cmd){
     const src = $("editSrc").value.trim();
     if (editBusy) return;
-    if (!src) { toast("Type something in the box first"); return; }
+    if (!src) { toast("Speak your text first"); return; }
     if (!cmd) { toast("Choose or say what to change"); return; }
     editBusy = true;
+    const no = ++editRunNo;
     const out = $("editOut");
     out.className = "result wait"; out.textContent = "Working…";
     $("editActs").classList.add("hidden");
     try {
-      editLast = await call(id => N.editText(src, cmd, id), m => { out.textContent = m; });
-      out.className = "result"; out.textContent = editLast;
-      $("editActs").classList.remove("hidden");
-    } catch (e) { out.className = "result err"; out.textContent = String(e.message || e); }
-    finally { editBusy = false; out.scrollIntoView({block:"nearest"}); }
+      const t = await call(id => N.editText(src, cmd, id), m => { if (no === editRunNo) out.textContent = m; });
+      if (no !== editRunNo) return;
+      editLast = t; out.className = "result"; out.textContent = t;
+    } catch (e) { if (no !== editRunNo) return; out.className = "result err"; out.textContent = String(e.message || e); }
+    editBusy = false; syncEdit(); out.scrollIntoView({block:"nearest"});
   }
   $("editRun").onclick = () => runEdit($("editCmd").value.trim());
+  $("editSrc").oninput = syncEdit;
   $("editMic").onclick = async () => {
     const b = $("editMic");
     if (!editVoice) {
@@ -384,17 +422,36 @@ button:active{transform:scale(.95)}
       editVoice = true; b.textContent = "Listening… tap when done";
       return;
     }
-    editVoice = false; b.textContent = "Speak your own instruction";
-    try { runEdit(await call(id => N.voiceStop(id))); } catch (e) { toast(e.message); }
+    editVoice = false; b.textContent = "Writing it down…";
+    try {
+      const said = await call(id => N.voiceStop(id));
+      if ($("editSrc").value.trim()) { syncEdit(); runEdit(said); }
+      else { $("editSrc").value = said; fromBox = false; syncEdit(); $("editActs").scrollIntoView({block:"nearest"}); }
+    } catch (e) { toast(e.message); syncEdit(); }
   };
   $("editActs").onclick = e => {
-    const a = e.target.dataset.eact; if (!a || !editLast) return;
-    if (a === "copy") { N.copy(editLast); toast("Copied"); }
-    else if (IME) N.replaceText(editLast);
-    else N.insert(editLast);
+    const a = e.target.dataset.eact, t = editText(); if (!a || !t) return;
+    if (a === "copy") { N.copy(t); toast("Copied"); }
+    else if (IME && fromBox) N.replaceText(t);
+    else N.insert(t);
   };
+
+  /* ---------- clipboard (keyboard and PC) ---------- */
+  function renderClip(){
+    const list = JSON.parse(N.clips());
+    $("clipList").innerHTML = list.map((t,i) => `<div class="clip"><button class="ct" data-i="${i}">${esc(t)}</button><button class="ibtn" data-del="${i}" aria-label="Remove">✕</button></div>`).join("")
+      || `<p class="note">Nothing yet. Text you copy shows up here.</p>`;
+    $("clipClear").classList.toggle("hidden", !list.length);
+    $("clipList").onclick = e => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.del != null) { N.removeClip(list[+b.dataset.del]); renderClip(); }
+      else N.insert(list[+b.dataset.i]);
+    };
+  }
+  if (!IME && typeof N.clips === "function") $("clipOpen").classList.remove("hidden");
+  $("clipClear").onclick = () => { N.clearClips(); renderClip(); };
   if (IME) {
-    $("editSrc").readOnly = true; $("editOwn").classList.add("hidden"); $("editIns").textContent = "Replace";
+    $("editSrc").readOnly = true; $("editOwn").classList.add("hidden");
     $("sizeBtn").classList.add("hidden"); $("q").readOnly = true;
   }
 
@@ -422,7 +479,7 @@ button:active{transform:scale(.95)}
   loadModels(); renderHome(); syncSend();
   const h = new URLSearchParams(location.hash.slice(1));
   const t0 = h.get("tab");
-  go(["home","edit","chat","models"].includes(t0) ? t0 : "home");
+  go(["home","edit","chat","models"].includes(t0) || (t0 === "clip" && typeof N.clips === "function") ? t0 : "home");
 })();
 </script>
 </body>

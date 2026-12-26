@@ -74,7 +74,23 @@ object Assistant {
         throw last ?: GroqError("No model available.", false)
     }
 
-    fun chat(ctx: Context, userText: String, onStatus: (String) -> Unit, done: (Boolean, String) -> Unit) {
+    /** The Search button: only models that can really browse, so an answer from memory never passes as a search. */
+    private fun searchAny(st: Store, key: String, msgs: JSONArray): String {
+        val base = st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
+        var last: GroqError? = null
+        for (m in CooldownManager.preferHealthy(Models.SEARCH)) {
+            try {
+                return Groq.search(key, m, msgs, base)
+            } catch (e: GroqError) {
+                if (e.code == 429) CooldownManager.setCooldown(m, e.retryAfterMs, e.isDailyLimit)
+                else if (!e.modelGone) throw e
+                last = e
+            }
+        }
+        throw last ?: GroqError("Web search isn't available for this key.", false)
+    }
+
+    fun chat(ctx: Context, userText: String, search: Boolean, onStatus: (String) -> Unit, done: (Boolean, String) -> Unit) {
         val q = userText.trim().take(6000)
         if (q.isEmpty()) { done(false, "Type or say something first."); return }
         val app = ctx.applicationContext
@@ -84,7 +100,10 @@ object Assistant {
             for ((r, t) in ctxTurns) msgs.put(JSONObject().put("role", r).put("content", t))
             msgs.put(JSONObject().put("role", "user").put("content", q))
             val chosen = st.str("chatModel")
-            val answer = Engine.withRetry(app, onStatus) { completeAny(st, key, "chatModel", Models.textChain(chosen), msgs, 2048) }
+            val answer = Engine.withRetry(app, onStatus) {
+                if (search) searchAny(st, key, msgs)
+                else completeAny(st, key, "chatModel", Models.textChain(chosen), msgs, 2048)
+            }
             synchronized(lock) {
                 turns += "user" to q
                 turns += "assistant" to answer
