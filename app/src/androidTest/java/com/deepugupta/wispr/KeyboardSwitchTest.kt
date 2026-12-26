@@ -27,7 +27,7 @@ class KeyboardSwitchTest {
         return "SEEN[$seen] IME[$ime]"
     }
 
-    private fun openBox() { sh("am start -W -n $pkg/com.deepugupta.wispr.TypeActivity"); see(By.clazz("android.widget.EditText"), "box").click() }
+    private fun openBox() { sh("am start -W -f 0x10008000 -n $pkg/com.deepugupta.wispr.TypeActivity"); see(By.clazz("android.widget.EditText"), "box").click() }
     private fun keys(step: String) = see(By.text("space"), step)
 
     /** A permission popup on top of the box would fail the test for the wrong reason. */
