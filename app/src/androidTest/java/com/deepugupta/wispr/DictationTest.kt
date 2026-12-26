@@ -12,12 +12,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import java.io.InputStream
-import java.net.InetAddress
-import java.net.ServerSocket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
 
 /** The whole dictation on a real Android: keystore, audio decoding, Android's regex and HTTP. Only the AI is a stand-in. */
 @RunWith(AndroidJUnit4::class)
@@ -28,31 +24,7 @@ class DictationTest {
     private val assets = InstrumentationRegistry.getInstrumentation().context.assets
     @Volatile private var heard = ""
 
-    private fun InputStream.line(): String {
-        val s = StringBuilder()
-        while (true) { val c = read(); if (c < 0 || c == '\n'.code) return s.toString().trim(); s.append(c.toChar()) }
-    }
-
-    private fun server() = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1")).also { ss ->
-        thread(isDaemon = true) {
-            while (true) ss.accept().use { sock ->
-                val i = sock.getInputStream().buffered()
-                val path = i.line()
-                var len = 0
-                while (true) { val h = i.line(); if (h.isEmpty()) break; if (h.startsWith("Content-Length", true)) len = h.substringAfter(':').trim().toInt() }
-                repeat(len) { i.read() }
-                val reply = if ("transcriptions" in path) JSONObject().put("text", heard).put("language", "hindi").put(
-                    "segments", JSONArray().put(JSONObject().put("text", heard).put("no_speech_prob", 0.01).put("avg_logprob", -0.2))
-                ) else JSONObject().put("choices", JSONArray().put(JSONObject().put("message", JSONObject().put("content", heard))))
-                val body = reply.toString().toByteArray()
-                sock.getOutputStream().apply {
-                    write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray())
-                    write(body)
-                    flush()
-                }
-            }
-        }
-    }
+    private fun server() = fakeGroq { heard }
 
     private fun dictate(audio: File, typed: String): String {
         val done = CountDownLatch(1)

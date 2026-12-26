@@ -30,6 +30,65 @@ class KeyboardSwitchTest {
     private fun openBox() { sh("am start -W -n $pkg/com.deepugupta.wispr.TypeActivity"); see(By.clazz("android.widget.EditText"), "box").click() }
     private fun keys(step: String) = see(By.text("space"), step)
 
+    private fun useOurKeyboard() {
+        val ime = "$pkg/.WisprImeService"
+        sh("settings put secure show_ime_with_hard_keyboard 1")
+        // a just-installed app's keyboard takes a moment to be listed
+        for (i in 1..10) {
+            sh("ime enable $ime"); sh("ime set $ime")
+            if (sh("settings get secure default_input_method").trim().startsWith("$pkg/")) return
+            Thread.sleep(1000)
+        }
+        assertTrue("keyboard not selected: ${sh("ime list -a -s")}", false)
+    }
+
+    private fun orb(state: String, step: String) = see(By.desc(java.util.regex.Pattern.compile("$state.*")), step)
+
+    private fun record(step: String) {
+        orb("Start Wispr", step).click()
+        orb("Recording", "$step-rec")
+        Thread.sleep(2500)
+    }
+
+    /** Speak, press the checkmark, and the words must land in the app's box. */
+    private fun dictate(step: String) {
+        see(By.clazz("android.widget.EditText"), step).text = ""
+        record(step)
+        val pill = orb("Recording", step).visibleBounds
+        device.click(pill.right - (24 * inst.targetContext.resources.displayMetrics.density).toInt(), pill.centerY())
+        see(By.textContains("Kal meeting hai"), "$step-typed")
+    }
+
+    /** The owner's case: stay on this keyboard, move between apps, and keep talking. */
+    @Test
+    fun typesAfterAppSwitching() {
+        inst.uiAutomation.grantRuntimePermission(pkg, android.Manifest.permission.RECORD_AUDIO)
+        val st = Store.get(inst.targetContext)
+        st.apiKey = "gsk_test"
+        st.put("baseUrl", "http://127.0.0.1:${fakeGroq { "Kal meeting hai" }.localPort}/")
+        useOurKeyboard()
+        try {
+            openBox(); keys("d1-open")
+            dictate("d1")
+            for (i in 2..4) {
+                device.pressHome()
+                sh("am start -W -a android.settings.SETTINGS")
+                Thread.sleep(1500)
+                openBox(); keys("d$i-back")
+                dictate("d$i")
+            }
+            // leave while the mic is on, come back: the mic is free and typing still works
+            record("d5-leave")
+            device.pressHome()
+            Thread.sleep(1500)
+            openBox(); keys("d6-back")
+            dictate("d6")
+        } finally {
+            st.put("baseUrl", "")
+            sh("ime reset")
+        }
+    }
+
     @Test
     fun survivesAppSwitching() {
         val ime = "$pkg/.WisprImeService"
