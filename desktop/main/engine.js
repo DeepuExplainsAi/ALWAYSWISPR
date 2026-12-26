@@ -11,6 +11,7 @@ const P = require("./prompts");
 const Translit = require("./translit");
 const TranscriptCore = require("./transcript_core");
 const Cooldown = require("./cooldown");
+const Parallel = require("./parallel");
 
 const DELAYS = [1500, 3000, 6000, 10000, 15000];
 const HINDI_SCRIPT = /[\u0900-\u097F]/;
@@ -206,7 +207,8 @@ async function work(st, id, onStatus = noop) {
       if (!raw.trim()) throw new NoSpeech();
       st.patchItem(id, (o) => { o.raw = raw; });
     }
-    const shaped = await shape(st, key, raw, onStatus);
+    let shaped = await shape(st, key, raw, onStatus);
+    if (st.str("mode") === "polish") shaped = Parallel.layout(shaped);
     if (!shaped.trim()) throw new NoSpeech();
     const text = st.applySpell(shaped);
     st.patchItem(id, (o) => { o.status = "ok"; o.text = text; delete o.raw; });

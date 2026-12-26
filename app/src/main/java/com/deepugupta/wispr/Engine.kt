@@ -125,7 +125,8 @@ object Engine {
                 val r = raw
                 st.patchItem(id) { it.put("raw", r) }
             }
-            val shaped = shape(app, st, key, raw, base, typed, onStatus)
+            var shaped = shape(app, st, key, raw, base, typed, onStatus)
+            if (st.str("mode") == "polish") shaped = Parallel.layout(shaped)
             if (shaped.isBlank()) throw NoSpeech()
             val text = st.applySpell(shaped)
             st.patchItem(id) { it.put("status", "ok"); it.put("text", text); it.remove("raw") }
