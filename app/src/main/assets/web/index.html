@@ -201,6 +201,13 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
 .btn{transition:transform .18s var(--ease-out),opacity .18s}
 .btn:active{transform:scale(.95)}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
+header,#main>*{animation:rise .6s var(--ease-out) backwards}
+#main>:nth-child(2){animation-delay:90ms}#main>:nth-child(n+3){animation-delay:180ms}
+.dock{animation:fade .7s .2s backwards}
+@keyframes fade{from{opacity:0}}
+dialog.sheet.closing{animation:down .24s var(--ease-in) forwards}
+dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
+@keyframes down{to{transform:translateY(100%);opacity:0}}
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .sheet-in{padding:var(--space-md) var(--space-lg) max(env(safe-area-inset-bottom),var(--space-xl))}
 .grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto var(--space-md)}
@@ -836,8 +843,11 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   $("keyEdit").onchange = saveKey;
   $("keyEdit").onkeydown = e => { if (e.key === "Enter") saveKey(); };
   dlg.addEventListener("close", () => { $("keyEdit").value = ""; showKey(false); });
-  $("closeSettings").onclick = () => dlg.close();
-  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+  // close as softly as it opens (X, tap outside, back button)
+  const closeSheet = () => { dlg.classList.add("closing"); setTimeout(() => { dlg.classList.remove("closing"); dlg.close(); }, 240); };
+  $("closeSettings").onclick = closeSheet;
+  dlg.addEventListener("click", e => { if (e.target === dlg) closeSheet(); });
+  dlg.addEventListener("cancel", e => { e.preventDefault(); closeSheet(); });
   $("removeKey").onclick = () => { N.removeKey(); S = JSON.parse(N.getSettings()); dlg.close(); $("keyInput").value = ""; $("keyStatus").textContent = ""; route(); toast("Key removed"); };
   /* models: one catalog (Models.kt) feeds every picker */
   function fillModels(){
