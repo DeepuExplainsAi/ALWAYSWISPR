@@ -113,6 +113,7 @@ object Notif {
         val n = Notification.Builder(ctx, CH_UPD)
             .setSmallIcon(R.drawable.ic_stat_update)
             .setContentTitle("Wispr $version is available")
+            .setOnlyAlertOnce(true)
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(if (title.isNotBlank() && !title.contains(version)) "$title\n$text" else text))
             .setAutoCancel(true)

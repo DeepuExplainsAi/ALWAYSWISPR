@@ -1,12 +1,12 @@
-## Wispr v5.8.2: free AI voice typing in Hinglish, Hindi and English (Android, Windows, macOS, Linux)
+## Wispr v5.8.3: free AI voice typing in Hinglish, Hindi and English (Android, Windows, macOS, Linux)
 
 Speak instead of typing: Wispr types clean text into any app. Free and open source; you use your own free Groq key.
 
 ### Download for Android: any ONE of the two APKs
 | APK | What you get |
 | --- | --- |
-| **WITHOUT Accessibility (Recommended)**<br>`Keyboard-Wispr-v5.8.2.apk` | Voice keyboard, built in. |
-| **WITH Accessibility**<br>`Wispr-Orb-v5.8.2.apk` | An orange orb appears when your keyboard opens. |
+| **WITHOUT Accessibility (Recommended)**<br>`Keyboard-Wispr-v5.8.3.apk` | Voice keyboard, built in. |
+| **WITH Accessibility**<br>`Wispr-Orb-v5.8.3.apk` | An orange orb appears when your keyboard opens. |
 
 Installing one replaces the other; your key and settings stay. **PC:** Windows `.exe`, macOS `.dmg`, Linux `.AppImage` / `.deb` are below.
 
@@ -51,6 +51,7 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 - Your key and history are encrypted on your device. Audio and text go only to Groq over HTTPS.
 
 ### Fixed
+- The new update notification did not come when the app was closed. (Android)
 - An old “Didn't catch that” message and Retry button stayed on the keyboard. (Android)
 - Edit said “pasted” but nothing appeared. (Android)
 - A selected button can be turned off by tapping it again.

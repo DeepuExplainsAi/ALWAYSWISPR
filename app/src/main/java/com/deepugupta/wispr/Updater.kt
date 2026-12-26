@@ -43,7 +43,7 @@ object Updater {
     private const val API = "https://api.github.com/repos/"
     private const val WEB = "https://github.com/"
     private const val APP_GAP_MS = 6L * 60 * 60 * 1000      // app open: at most every 6 h
-    private const val BG_GAP_MS = 12L * 60 * 60 * 1000      // bubble/background: at most every 12 h
+    private const val BG_GAP_MS = 2L * 60 * 60 * 1000       // bubble/background: at most every 2 h
     private const val RETRY_GAP_MS = 60L * 60 * 1000        // after a failed background check: 1 h
     private const val MAX_APK = 200L * 1024 * 1024
     private val REPO_RE = Regex("^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$")
@@ -109,7 +109,10 @@ object Updater {
         }
     }
 
-    private fun localVersion(): String = BuildConfig.VERSION_NAME.replace(Regex("-build\\.\\d+$"), "")
+    /** A test sets an old number here to see the update notification. */
+    internal var installedVersion: String = BuildConfig.VERSION_NAME
+
+    private fun localVersion(): String = installedVersion.replace(Regex("-build\\.\\d+$"), "")
 
     fun isNewer(v: String): Boolean = v.isNotBlank() && compare(v, localVersion()) > 0
 
@@ -195,6 +198,11 @@ object Updater {
         return now - p.getLong("last", 0) >= gap && now >= p.getLong("retryAt", 0)
     }
 
+    /** Called by [UpdateJob]; blocks until done. */
+    fun backgroundCheck(ctx: Context) {
+        if (mode(ctx) != "off") check(ctx.applicationContext, force = false, background = true)
+    }
+
     /** User pressed "Check for updates". */
     fun checkNow(ctx: Context) { val app = ctx.applicationContext; Engine.io { check(app, force = true, background = false) } }
 
@@ -220,15 +228,17 @@ object Updater {
             // Background: download on Wi-Fi if allowed, then tell the user once per version.
             val m = mode(ctx)
             if (!MainActivity.visible && m != "off" && p.getString("skip", "") != rel.version) {
-                var ready = readyFile(ctx, rel) != null
-                if (!ready && m == "auto" && !metered(ctx)) {
-                    ready = runCatching { download(ctx, rel, quiet = true) }.isSuccess
-                }
-                val key = rel.version + if (ready) "+ready" else ""
-                if (p.getString("notified", "") != key) {
+                fun tell(ready: Boolean) {
+                    val key = rel.version + if (ready) "+ready" else ""
+                    val told = p.getString("notified", "")
+                    if (told == key || told == "${rel.version}+ready") return
                     Notif.update(ctx, rel.version, rel.title, ready)
                     p.edit().putString("notified", key).apply()
                 }
+                // Tell first: a slow download must not hold the notification back.
+                val ready = readyFile(ctx, rel) != null
+                tell(ready)
+                if (!ready && m == "auto" && !metered(ctx) && runCatching { download(ctx, rel, quiet = true) }.isSuccess) tell(true)
             }
         } catch (e: UpdateError) {
             if (e.noRelease) p.edit().putLong("last", now).remove("rel").apply()

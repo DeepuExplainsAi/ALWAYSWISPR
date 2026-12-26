@@ -355,7 +355,7 @@ async function checkUpdate(manual) {
     if (!r) return setUpd({ state: "uptodate", lastCheck: Date.now() });
     upd = { state: "available", latest: r.version, tag: r.tag, notes: r.notes, page: r.page, size: r.size, lastCheck: Date.now() };
     pushUpdate();
-    if (!manual && !mainWin?.isVisible()) new Notification({ title: "Wispr", body: `Version ${r.version} is ready. Open Wispr to update.` }).show();
+    if (!manual && !mainWin?.isVisible()) new Notification({ title: "Wispr", body: `Version ${r.version} is ready. Open Wispr to update.` }).on("click", showMain).show();
     if (!manual && st.str("updates") === "auto" && canSelfUpdate()) downloadUpdate(); // ready in the background, one tap installs
   } catch (e) {
     setUpd({ state: "error", msg: e.message || "Couldn't check", lastCheck: Date.now() });
