@@ -6,7 +6,8 @@ New
 - Web search button in AI chat.
 - Insert and Copy buttons in Edit.
 - Clipboard history.
-- Show or hide your saved API key in Settings.
+- Show or hide your saved API key in Settings, with a link to get a Groq key.
+- Turn off permissions or switch keyboard from Settings.
 - When deleting the app, tick "Keep app data" to keep your key and settings.
 - Saved data is no longer overwritten if the phone fails to unlock it once.
 - Delete key: hold to remove words, or swipe left.

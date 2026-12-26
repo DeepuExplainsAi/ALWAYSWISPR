@@ -274,7 +274,11 @@ class MainActivity : Activity() {
                 val ok = safeStart(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
                 if (!ok) safeStart(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             }
-            "appinfo" -> openAppInfo()
+            "appinfo", "off_mic", "off_notif", "off_battery" -> openAppInfo()
+            "off_a11y" -> if (!safeStart(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) openAppInfo()
+            "off_ime" -> if (!safeStart(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))) openAppInfo()
+            // also the way back to the phone's usual keyboard
+            "kbpick" -> (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
         }
     }
 

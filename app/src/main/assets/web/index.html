@@ -326,6 +326,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
           <li>Insert and Copy buttons in Edit.</li>
           <li>Clipboard history.</li>
           <li>Show or hide your saved API key in Settings.</li>
+          <li data-phone>Turn off permissions or switch keyboard from Settings.</li>
           <li data-phone>When deleting the app, tick "Keep app data" to keep your key and settings.</li>
           <li data-phone>Delete key: hold to remove words, or swipe left.</li>
         </ul>
@@ -403,7 +404,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
         <input class="field" id="keyEdit" type="password" autocomplete="off" spellcheck="false" aria-label="Groq API key">
         <button class="btn" id="keySave">Save new key</button>
       </div>
-      <p class="legal" style="margin-top:-8px">To use a different key, paste it above and tap Save new key. It replaces the old one.</p>
+      <p class="legal" style="margin-top:-8px">To use a different key, paste it above and tap Save new key. It replaces the old one. <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Get a free Groq key</a></p>
       <p class="status" id="keyEditStatus" style="margin:-8px 0 0"></p>
       <div class="row hidden" id="savedKeyRow"><label>Saved key<small id="savedKey" style="word-break:break-all"></small></label><button class="btn sm" id="keyShow">Show</button></div>
       <p class="privacy"><b>Your data is yours.</b> Your API key, settings, history and clipboard are saved only on this phone. Wispr has no server, no account and no tracking, so nothing comes to us. Only when you dictate, edit or chat, that audio or text goes straight to Groq (where the Whisper model runs), using your own key.</p>
@@ -571,7 +572,11 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
     ["bubbleSw","payPauseSw","holdSel"].forEach(id => $(id).closest(".row").classList.toggle("hidden", !orb));
     if (!orb) $("lastStep").textContent = "Allow the mic and turn on Wispr Voice Keyboard. In any app, switch to it, tap the orb and speak.";
     const html = list.map(([k,t,d]) => `<li><div><b>${t}</b><small>${d}</small></div>${p[k] ? '<span class="ok-tag">On</span>' : `<button class="btn sm" data-perm="${k}">Allow</button>`}</li>`).join("");
-    $("permList").innerHTML = html; $("permList2").innerHTML = html;
+    $("permList").innerHTML = html;
+    // In Settings a granted item can also be undone. Android only lets the user do that in its own screens.
+    const off = k => p.ime === undefined ? '<span class="ok-tag">On</span>'
+      : (k === "ime" ? '<button class="btn sm" data-perm="kbpick">Switch</button> ' : "") + `<button class="btn sm" data-perm="off_${k}">Turn off</button>`;
+    $("permList2").innerHTML = list.map(([k,t,d]) => `<li><div><b>${t}</b><small>${p[k] ? "On" : d}</small></div><span style="display:flex;gap:6px;flex:none">${p[k] ? off(k) : `<button class="btn sm" data-perm="${k}">Allow</button>`}</span></li>`).join("");
     $("perms").classList.toggle("hidden", list.every(([k]) => p[k]));
     $("restrictedTip").classList.toggle("hidden", !orb || !!p.a11y);
   }
