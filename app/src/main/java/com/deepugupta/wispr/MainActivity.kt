@@ -354,6 +354,10 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun removeKey() { store.apiKey = "" }
 
+        /** Only when the user taps Show. */
+        @JavascriptInterface
+        fun revealKey(): String = store.apiKey
+
         @JavascriptInterface
         fun startRec(): Boolean {
             if (!Perms.mic(this@MainActivity)) {

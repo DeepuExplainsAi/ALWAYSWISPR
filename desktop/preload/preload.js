@@ -139,7 +139,7 @@ if (kind === "bubble") {
 
   const SYNC = {
     main: ["getSettings", "setSetting", "models", "refreshModels", "perms", "requestPerm", "notice", "getHistory", "clearHistory", "copy", "share",
-      "removeKey", "updateState", "checkUpdate", "startUpdate", "cancelUpdate", "skipUpdate", "openReleasePage"],
+      "removeKey", "revealKey", "updateState", "checkUpdate", "startUpdate", "cancelUpdate", "skipUpdate", "openReleasePage"],
     panel: ["getSettings", "setSetting", "models", "hasTarget", "close", "keyboard", "dictate", "insert", "copy",
       "chatHistory", "chatReset", "openApp", "clips", "removeClip", "clearClips"],
   }[kind];

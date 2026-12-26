@@ -26,11 +26,12 @@ function rep(src, from, to, label) {
 function patchIndex(h) {
   const p = (from, to, label) => (h = rep(h, from, to, label));
   p(/Allow the mic and the Wispr orb once\.[^<]*/, "Allow the mic once. Then press your Wispr shortcut (Ctrl+Shift+Space, or ⌘+Shift+Space on Mac) in any app, speak, press it again, and your words get typed right there.", "onboarding");
-  p(/Your key is locked with Android Keystore encryption on this phone and never shown again\. Audio goes straight from your phone to Groq/, "Your key is locked with your system keychain and never shown again. Audio goes straight from your computer to Groq", "privacy");
+  p(/Your key is locked with Android Keystore encryption on this phone\. Audio goes straight from your phone to Groq/, "Your key is locked with your system keychain and never shown again. Audio goes straight from your computer to Groq", "privacy");
   p("Allow these once. Wispr then works over every keyboard, in every app.", "Allow these once. Wispr then works in every app.", "perms text");
   p(/<div class="tip hidden" id="restrictedTip">[\s\S]*?<\/div>/, '<div id="restrictedTip" style="display:none"></div>', "restrictedTip");
   p(/<p class="privacy"[^>]*>When you turn on the keyboard, Android shows[^<]*<\/p>/, "", "no keyboard warning");
   p(/\s*<li data-phone>[^\n]*<\/li>/g, "", "phone-only news");
+  p("saved only on this phone", "saved only on this computer", "privacy");
   p("(AES-256-GCM, Android Keystore)", "(AES-256-GCM, system keychain)", "legal");
   p(/<div class="row"><label for="bubbleSw">[\s\S]*?id="bubbleSw"><\/div>/, '<div class="row"><label for="bubbleSw">Floating pill<small>A compact silk-wave pill at the bottom of the screen while you speak (✕ cancels, ✓ types). It only adds text, never deletes.</small></label><input type="checkbox" class="switch" id="bubbleSw"></div>', "bubble row");
   p(/<div class="row"><label for="holdSel">/, SHORTCUT_ROWS + `\n      <div class="row"><label for="holdSel">`, "shortcut rows");

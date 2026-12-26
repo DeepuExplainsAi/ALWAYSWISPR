@@ -407,6 +407,7 @@ const bridge = {
     clearHistory: () => st.clearHistory(),
     share: (text) => { clipboard.writeText(String(text)); },
     removeKey: () => { st.apiKey = ""; },
+    revealKey: () => st.apiKey,
     updateState: pushUpdate,
     checkUpdate: () => { checkUpdate(true); },
     startUpdate,

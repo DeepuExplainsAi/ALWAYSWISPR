@@ -22,6 +22,7 @@ class Store private constructor(private val app: Context) {
     private val lock = Any()
     private val main = Handler(Looper.getMainLooper())
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
+    private var unreadable = false
     private val settings: JSONObject = readEnc("s")?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
     private var history: JSONArray = readEnc("h")?.let { runCatching { JSONArray(it) }.getOrNull() } ?: JSONArray()
 
@@ -66,11 +67,20 @@ class Store private constructor(private val app: Context) {
             }
             // The "Custom API URL" box is gone: a stray keystroke in it broke every dictation.
             if (settings.has("baseUrl")) { settings.remove("baseUrl"); changed = true }
-            if (changed) writeEnc("s", settings.toString())
+            if (changed && !unreadable) writeEnc("s", settings.toString())
         }
     }
 
-    private fun readEnc(k: String): String? = sp.getString(k, null)?.let { runCatching { Crypto.decStr(it) }.getOrNull() }
+    /** Keystore can fail for a moment (right after boot or an update): retry before giving up. */
+    private fun readEnc(k: String): String? {
+        val saved = sp.getString(k, null) ?: return null
+        repeat(3) {
+            runCatching { return Crypto.decStr(saved) }
+            Thread.sleep(150)
+        }
+        if (k == "s") unreadable = true
+        return null
+    }
     private fun writeEnc(k: String, v: String) { sp.edit().putString(k, Crypto.encStr(v)).apply() }
 
     fun str(k: String): String = synchronized(lock) {
@@ -84,7 +94,9 @@ class Store private constructor(private val app: Context) {
     fun put(k: String, v: Any) {
         synchronized(lock) {
             settings.put(k, v)
-            writeEnc("s", settings.toString())
+            // saved data we could not read stays on disk until a new key is entered
+            if (k == "key") unreadable = false
+            if (!unreadable) writeEnc("s", settings.toString())
         }
         fire()
     }

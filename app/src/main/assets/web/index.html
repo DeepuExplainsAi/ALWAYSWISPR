@@ -310,7 +310,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
         </div></li>
         <li><div><h2>Allow permissions and talk</h2><p id="lastStep">Allow the mic and the Wispr orb once. Then open any keyboard in any app, tap the orb, speak, and your words get typed right there.</p></div></li>
       </ol>
-      <p class="privacy">Your key is locked with Android Keystore encryption on this phone and never shown again. Audio goes straight from your phone to Groq over HTTPS. No Wispr server, no account, no tracking.</p>
+      <p class="privacy">Your key is locked with Android Keystore encryption on this phone. Audio goes straight from your phone to Groq over HTTPS. No Wispr server, no account, no tracking.</p>
     </section>
 
     <!-- workspace -->
@@ -325,6 +325,8 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
           <li>Web search button in AI chat.</li>
           <li>Insert and Copy buttons in Edit.</li>
           <li>Clipboard history.</li>
+          <li>Show or hide your saved API key in Settings.</li>
+          <li data-phone>When deleting the app, tick "Keep app data" to keep your key and settings.</li>
           <li data-phone>Delete key: hold to remove words, or swipe left.</li>
         </ul>
         <b>Fixed</b>
@@ -402,8 +404,10 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
         <button class="btn" id="keySave">Save</button>
       </div>
       <p class="status" id="keyEditStatus" style="margin:-8px 0 0"></p>
+      <div class="row hidden" id="savedKeyRow"><label>Saved key<small id="savedKey" style="word-break:break-all"></small></label><button class="btn sm" id="keyShow">Show</button></div>
+      <p class="privacy"><b>Your data is yours.</b> Your API key, settings, history and clipboard are saved only on this phone. Wispr has no server, no account and no tracking, so nothing comes to us. Only when you dictate, edit or chat, that audio or text goes straight to Groq (where the Whisper model runs), using your own key.</p>
       <button class="link" id="removeKey" style="justify-self:start;color:var(--err)">Remove key from this device</button>
-      <p class="legal">Stored encrypted (AES-256-GCM, Android Keystore). The app screen never sees your key; only Wispr's secure engine uses it.</p>
+      <p class="legal">Stored encrypted (AES-256-GCM, Android Keystore). Shown only when you tap Show.</p>
       <div class="row"><label for="sttModel">Speech engine<small>Large v3 is most accurate for fast speech</small></label>
         <select class="sel" id="sttModel"></select></div>
       <div class="row"><label for="llmModel">Polish &amp; translate<small>Groq text model</small></label>
@@ -803,11 +807,19 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
     $("bubbleSw").checked = S.bubble; $("payPauseSw").checked = S.payPause !== false; $("darkSw").checked = !!S.dark; $("ver").textContent = S.version;
     $("hindiSw").checked = !!S.deva; writesIn();
     renderPerms();
+    savedKey(false);
     dlg.showModal();
   };
+  function savedKey(show){
+    $("savedKeyRow").classList.toggle("hidden", !S.hasKey);
+    $("savedKey").textContent = show ? N.revealKey() : (S.keyHint || "gsk_…");
+    $("keyShow").textContent = show ? "Hide" : "Show";
+  }
+  $("keyShow").onclick = () => savedKey($("keyShow").textContent === "Show");
+  dlg.addEventListener("close", () => savedKey(false));
   $("closeSettings").onclick = () => dlg.close();
   dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
-  $("keySave").onclick = () => doVerify($("keyEdit"), $("keyEditStatus"), () => { $("keyEdit").placeholder = S.keyHint || "gsk_…"; route(); });
+  $("keySave").onclick = () => doVerify($("keyEdit"), $("keyEditStatus"), () => { $("keyEdit").placeholder = S.keyHint || "gsk_…"; route(); savedKey(false); });
   $("removeKey").onclick = () => { N.removeKey(); S = JSON.parse(N.getSettings()); dlg.close(); $("keyInput").value = ""; $("keyStatus").textContent = ""; route(); toast("Key removed"); };
   /* models: one catalog (Models.kt) feeds every picker */
   function fillModels(){

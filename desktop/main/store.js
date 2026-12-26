@@ -33,7 +33,12 @@ class Store {
   }
 
   #read(name, fallback) {
-    try { return JSON.parse(crypto.decStr(fs.readFileSync(path.join(this.dir, name)))); } catch { return fallback; }
+    const file = path.join(this.dir, name);
+    try { return JSON.parse(crypto.decStr(fs.readFileSync(file))); } catch {
+      // keep a copy of anything unreadable before it can be written over
+      if (fs.existsSync(file)) fs.copyFileSync(file, file + ".bak");
+      return fallback;
+    }
   }
   #write(name, v) { fs.writeFileSync(path.join(this.dir, name), crypto.encStr(JSON.stringify(v))); }
   #fire() { for (const l of this.listeners) l(); }
