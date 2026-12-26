@@ -48,6 +48,7 @@ class DeleteKey(
                 stop()
                 downX = e.rawX; repeats = 0; swiping = false; length = 0
                 v.isPressed = true
+                v.press(true)
                 h.postDelayed(tick, 380)
             }
             MotionEvent.ACTION_MOVE -> {
@@ -61,6 +62,7 @@ class DeleteKey(
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 stop()
                 v.isPressed = false
+                v.press(false)
                 if (e.actionMasked == MotionEvent.ACTION_UP) {
                     if (swiping) cut(length) else if (repeats == 0) one()
                 }

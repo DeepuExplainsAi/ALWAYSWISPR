@@ -281,7 +281,7 @@ class WisprImeService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        if (!restarting) settle()
+        if (!restarting) { settle(); keyboardBox?.popIn() }
         ClipHistory.capture(applicationContext)
         keyboardBox?.rootView?.requestApplyInsets()
         tintNavBar()

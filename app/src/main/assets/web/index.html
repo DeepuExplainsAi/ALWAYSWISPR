@@ -192,6 +192,11 @@ dialog.sheet{
 }
 dialog.sheet[open]{animation:up .45s var(--ease-out)}
 dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
+.upd,.group,.row,.news li{animation:rise .42s var(--ease-out) backwards}
+.news li:nth-child(2){animation-delay:50ms}.news li:nth-child(3){animation-delay:100ms}.news li:nth-child(4){animation-delay:150ms}.news li:nth-child(n+5){animation-delay:200ms}
+.btn{transition:transform .18s var(--ease-out),opacity .18s}
+.btn:active{transform:scale(.95)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .sheet-in{padding:var(--space-md) var(--space-lg) max(env(safe-area-inset-bottom),var(--space-xl))}
 .grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto var(--space-md)}
