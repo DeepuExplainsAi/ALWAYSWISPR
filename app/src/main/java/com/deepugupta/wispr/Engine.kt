@@ -250,7 +250,8 @@ object Engine {
 
         if (mode == "translate") {
             val target = st.str("target")
-            val t = try { runGuarded(Prompts.translate(target), raw, translate = true) } catch (e: GroqError) { raw }
+            // no fallback: untranslated text must not be typed, the audio stays for Retry
+            val t = runGuarded(Prompts.translate(target), raw, translate = true)
             if (t.isEmpty()) return ""
             return if (target == "hinglish") forceRoman(app, st, key, t, base, onStatus) else t
         }
@@ -270,7 +271,7 @@ object Engine {
                     fix -> runGuarded(Prompts.FIX_ONLY, raw)
                     else -> raw
                 }
-            } catch (e: GroqError) { raw }
+            } catch (e: GroqError) { return Translit.toRoman(raw) } // same busy model: don't ask it again
             if (first.isEmpty()) return ""
             if (auto && !hasHindiScript(first)) return first
             return forceRoman(app, st, key, first, base, onStatus)

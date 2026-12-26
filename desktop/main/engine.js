@@ -121,7 +121,7 @@ async function shape(st, key, raw, onStatus) {
 
   if (mode === "translate") {
     const target = st.str("target");
-    const t = await call(P.translate(target), raw, true).catch(() => raw);
+    const t = await call(P.translate(target), raw, true);
     if (!t) return "";
     return target === "hinglish" ? forceRoman(st, key, t, onStatus) : t;
   }
@@ -135,7 +135,7 @@ async function shape(st, key, raw, onStatus) {
       if (mode === "polish") first = await call(polish, raw);
       else if (needs) first = await call(P.ROMAN, raw);
       else if (fix) first = await call(P.FIX_ONLY, raw);
-    } catch { first = raw; }
+    } catch { return Translit.toRoman(raw); }
     if (!first) return "";
     if (auto && !hasHindiScript(first)) return first;
     return forceRoman(st, key, first, onStatus);

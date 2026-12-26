@@ -47,8 +47,6 @@
   ub("ubGo").onclick = () => N.startUpdate();
   ub("ubLater").onclick = () => { if (U.latest) N.skipUpdate(U.latest); U.skipped = U.latest; renderBanner(); toast("OK, it stays in Settings → Updates"); };
   { const r = renderUpd; renderUpd = () => { r(); renderBanner(); }; }
-  /* Groq's model list changed: refresh every picker */
-  window.WisprModelsChanged = () => { try { S = JSON.parse(N.getSettings()); fillModels(); } catch {} };
   $("openSettings").addEventListener("click", () => {
     $("hotkeyIn").value = showKey(S.hotkey); $("panelKeyIn").value = showKey(S.panelKey); $("autoSw").checked = !!S.autostart;
   });

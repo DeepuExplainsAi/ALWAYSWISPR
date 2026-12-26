@@ -143,7 +143,7 @@ if (kind === "bubble") {
     panel: ["getSettings", "setSetting", "models", "hasTarget", "close", "keyboard", "dictate", "insert", "copy",
       "chatHistory", "chatReset", "openApp", "clips", "removeClip", "clearClips"],
   }[kind];
-  const ASYNC = { main: ["verifyKey", "retry"], panel: ["refreshModels", "chat", "searchChat", "understand"] }[kind];
+  const ASYNC = { main: ["verifyKey", "retry"], panel: ["refreshModels", "chat", "searchChat", "understand", "editText"] }[kind];
 
   const api = {};
   for (const n of SYNC) api[n] = (...a) => ipcRenderer.sendSync("sync", n, a);

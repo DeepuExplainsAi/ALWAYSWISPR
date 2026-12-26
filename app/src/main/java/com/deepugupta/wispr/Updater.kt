@@ -209,7 +209,10 @@ object Updater {
     private fun check(ctx: Context, force: Boolean, background: Boolean) {
         if (force) { live = null; sp(ctx).edit().remove("etag").apply() }
         if (!configured()) { emit(ctx, null); return }
-        if (!busy.compareAndSet(false, true)) return
+        if (!busy.compareAndSet(false, true)) {
+            if (force) emit(ctx, JSONObject().put("state", "error").put("msg", "Already getting the update. Try again in a minute."))
+            return
+        }
         val p = sp(ctx)
         val now = System.currentTimeMillis()
         try {

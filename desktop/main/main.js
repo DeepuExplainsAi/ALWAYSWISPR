@@ -431,6 +431,7 @@ const bridge = {
       const r = await Engine.retry(st, itemId, status(wc, id));
       reply(wc, id)(r.ok, r.text);
     },
+    refreshModels: () => { syncModels(); },
   },
   panel: {
     ...common,
@@ -459,6 +460,7 @@ const bridge = {
     removeClip: (text) => clips.remove(text),
     clearClips: () => clips.clear(),
     understand: (mode, id, wc) => understand(wc, id),
+    editText: (sel, cmd, id, wc) => editText(wc, sel, cmd, id),
   },
 };
 

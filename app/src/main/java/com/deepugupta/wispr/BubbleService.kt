@@ -401,6 +401,8 @@ class BubbleService : AccessibilityService() {
     // ---------- typing it in (never overwrites: see Inserter) ----------
     private fun deliver(text: String) {
         Clip.copy(this, text) // always on the clipboard too, so nothing is ever lost
+        // never type a late result into a payment or bank app
+        if (PaymentShield.isProtected(rootInActiveWindow?.packageName?.toString())) return done()
         inserter.insert(text) { ok -> if (ok) done() else fallbackPaste(text) }
     }
 

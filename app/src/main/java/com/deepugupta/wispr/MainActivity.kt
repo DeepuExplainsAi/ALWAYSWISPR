@@ -195,8 +195,9 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         js("window.WisprOnResume&&WisprOnResume()")
-        if (fromBubble && Perms.mic(this)) {
-            fromBubble = false
+        val asked = fromBubble
+        fromBubble = false // a "no" must not send the app away on a later "yes"
+        if (asked && Perms.mic(this)) {
             Toast.makeText(this, "Mic allowed.", Toast.LENGTH_LONG).show()
             moveTaskToBack(true)
         }

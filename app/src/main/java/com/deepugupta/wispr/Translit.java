@@ -92,7 +92,7 @@ public final class Translit {
             mode = m;
             if (m == 0) {
                 if (ch == '।' || ch == '॥') out.append('.');
-                else if (isArabicPunct(ch)) out.append(URDU.containsKey(ch) ? URDU.get(ch) : "");
+                else if (URDU.containsKey(ch)) out.append(URDU.get(ch));
                 else if (ch >= 0x0966 && ch <= 0x096F) out.append((char) ('0' + (ch - 0x0966)));
                 else if (ch >= 0x06F0 && ch <= 0x06F9) out.append((char) ('0' + (ch - 0x06F0)));
                 else if (ch >= 0x0660 && ch <= 0x0669) out.append((char) ('0' + (ch - 0x0660)));

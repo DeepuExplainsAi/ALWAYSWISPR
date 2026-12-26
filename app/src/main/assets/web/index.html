@@ -446,6 +446,13 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     </ul>
     <h3>Fixed</h3>
     <ul class="news">
+      <li>Edit text did not work. on PC</li>
+      <li>The mic could stay on after closing the mini window or Settings.</li>
+      <li data-phone>After a restart, saved settings, key and history could be lost.</li>
+      <li data-phone>After switching apps, text could be typed into the wrong app.</li>
+      <li data-phone>When the AI limit is over, a message now tells you.</li>
+      <li>A busy AI model no longer changes the model you picked.</li>
+      <li>Translate now asks you to retry instead of typing untranslated text.</li>
       <li data-phone>The new update notification did not come when the app was closed.</li>
       <li data-phone>An old “Didn't catch that” message and Retry button stayed on the keyboard.</li>
       <li data-phone>Edit said “pasted” but nothing appeared.</li>
@@ -571,7 +578,9 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   const call = (fn, status) => new Promise((res, rej) => { const id = "c" + (++seq); pend[id] = {res, rej, status}; fn(id); });
   window.WisprHistoryChanged = () => loadH();
   window.WisprOnResume = () => { S = JSON.parse(N.getSettings()); applyTheme(); route(); loadH(); };
+  const stopTeach = () => { if (!teaching) return; teaching = false; N.cancelRec(); $("teachBtn").textContent = "Say it"; $("teachMsg").textContent = ""; };
   window.WisprBack = () => {
+    if ($("newsDlg").open) { $("newsDlg").close(); return true; }
     if ($("settings").open) { $("settings").close(); return true; }
     if (recording) { cancel(); return true; }
     return false;
@@ -901,7 +910,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   $("keyEdit").onkeydown = e => { if (e.key === "Enter") saveKey(); };
   dlg.addEventListener("close", () => { $("keyEdit").value = ""; peekKey(false); });
   // close as softly as it opens (X, tap outside, back button)
-  const closeSheet = () => { dlg.classList.add("closing"); setTimeout(() => { dlg.classList.remove("closing"); dlg.close(); }, 240); };
+  const closeSheet = () => { stopTeach(); dlg.classList.add("closing"); setTimeout(() => { dlg.classList.remove("closing"); dlg.close(); }, 240); };
   $("closeSettings").onclick = closeSheet;
   dlg.addEventListener("click", e => { if (e.target === dlg) closeSheet(); });
   dlg.addEventListener("cancel", e => { e.preventDefault(); closeSheet(); });

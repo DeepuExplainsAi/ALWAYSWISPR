@@ -38,10 +38,11 @@ async function run(st, block) {
 async function completeAny(st, key, pref, chain, msgs, maxTokens) {
   const baseUrl = st.str("baseUrl");
   let last = null;
+  let gone = false; // only a removed model replaces the saved choice
   for (const m of Cooldown.preferHealthy(chain)) {
     try {
       const out = await Groq.complete(key, m, msgs, 0.4, maxTokens, baseUrl);
-      if (m !== st.str(pref) && !baseUrl) st.put(pref, m);
+      if (gone && m !== st.str(pref) && !baseUrl) st.put(pref, m);
       return out;
     } catch (e) {
       if (e instanceof GroqError && e.code === 429) {
@@ -50,6 +51,7 @@ async function completeAny(st, key, pref, chain, msgs, maxTokens) {
         continue;
       }
       if (!(e instanceof GroqError) || !e.modelGone) throw e;
+      if (m === st.str(pref)) gone = true;
       last = e;
     }
   }

@@ -135,7 +135,7 @@ function toRoman(s) {
     mode = m;
     if (m === 0) {
       if (ch === "।" || ch === "॥") out += ".";
-      else if (isArabicPunct(ch)) out += URDU.get(ch) ?? "";
+      else if (URDU.has(ch)) out += URDU.get(ch);
       else if (c >= 0x0966 && c <= 0x096F) out += String.fromCharCode(48 + c - 0x0966);
       else if (c >= 0x06F0 && c <= 0x06F9) out += String.fromCharCode(48 + c - 0x06F0);
       else if (c >= 0x0660 && c <= 0x0669) out += String.fromCharCode(48 + c - 0x0660);

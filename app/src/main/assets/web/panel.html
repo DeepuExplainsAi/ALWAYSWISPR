@@ -276,6 +276,9 @@ button:active{transform:scale(.95)}
   let tab = "home";
   function go(t){
     tab = t;
+    // leaving a tab never leaves the mic open
+    if (vOn) stopVoice(true);
+    if (editVoice) { editVoice = false; N.voiceCancel(); }
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
     ["home","edit","chat","models","clip","emoji"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
     if (t === "home") renderHome();
@@ -290,7 +293,8 @@ button:active{transform:scale(.95)}
     const b = e.target.closest("[data-go]"); if (!b) return;
     go(b.dataset.go);
   });
-  $("close").onclick = () => N.close();
+  $("close").onclick = () => { go("home"); N.close(); };
+  if (!N.sizePreset) $("sizeBtn").hidden = true; // only the keyboard can resize
   $("sizeBtn").onclick = () => { if (!N.sizePreset) return; const n = N.sizePreset("cycle"); toast((n || "New") + " size · drag the corner to resize, the top bar to move"); };
   $("openApp").onclick = () => N.openApp();
   window.WisprBack = () => { if (vOn) { stopVoice(true); return true; } if (tab !== "home") { go("home"); return true; } return false; };
@@ -318,7 +322,7 @@ button:active{transform:scale(.95)}
   $("dictate").onclick = () => N.dictate();
 
   /* ---------- chat ---------- */
-  let chat = [], chatBusy = false, lastScreen = "";
+  let chat = [], chatBusy = false;
   try { chat = JSON.parse(N.chatHistory()); } catch { chat = []; }
   const SUGS = ["Reply to this politely", "Summarise in 3 points", "Translate to English", "Write a WhatsApp message"];
   function renderChat(extra){
@@ -334,7 +338,7 @@ button:active{transform:scale(.95)}
   }
   $("msgs").onclick = e => {
     const s = e.target.closest("[data-sug]");
-    if (s){ const pre = lastScreen ? `${s.dataset.sug}:\n\n${lastScreen}` : s.dataset.sug; $("q").value = pre; syncSend(); return; }
+    if (s){ $("q").value = s.dataset.sug; syncSend(); return; }
     const b = e.target.closest("[data-act]"); if (!b) return;
     const m = chat[+b.dataset.ci]; if (!m) return;
     if (b.dataset.act === "copy") { N.copy(m.text); toast("Copied"); }

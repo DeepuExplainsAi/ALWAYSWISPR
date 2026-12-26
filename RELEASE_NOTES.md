@@ -51,6 +51,13 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 - Your key and history are encrypted on your device. Audio and text go only to Groq over HTTPS.
 
 ### Fixed
+- Edit text did not work. (PC)
+- The mic could stay on after closing the mini window or Settings.
+- After a restart, saved settings, key and history could be lost. (Android)
+- After switching apps, text could be typed into the wrong app. (Android)
+- When the AI limit is over, a message now tells you. (Android)
+- A busy AI model no longer changes the model you picked.
+- Translate now asks you to retry instead of typing untranslated text.
 - The new update notification did not come when the app was closed. (Android)
 - An old “Didn't catch that” message and Retry button stayed on the keyboard. (Android)
 - Edit said “pasted” but nothing appeared. (Android)
