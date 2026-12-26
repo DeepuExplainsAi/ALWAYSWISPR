@@ -238,6 +238,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
 .upd .msg.err{color:var(--err);font-weight:600}
 .upd .notes{font-size:.8125rem;color:var(--ink-2);white-space:pre-wrap;max-height:4.4em;overflow:hidden;position:relative}
 .upd .notes.open{max-height:40vh;overflow:auto}
+.news{margin:4px 0 10px;padding-left:18px;font-size:.8125rem;color:var(--ink-2)}
 .upd .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bar2{height:6px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent);overflow:hidden}
 .bar2 i{display:block;height:100%;width:0;background:var(--accent);border-radius:inherit;transition:width .2s linear}
@@ -309,6 +310,27 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
 
     <!-- workspace -->
     <section id="work" class="hidden" style="display:flex;flex-direction:column;flex:1">
+      <!-- Shown once after each update. Rewrite this list for every release. -->
+      <section class="upd hidden" id="newsCard" aria-label="What's new">
+        <h3 style="font-size:1rem">What's new in this update</h3>
+        <b>New</b>
+        <ul class="news">
+          <li>Teach a word: type it, say it your way, and Wispr writes it correctly.</li>
+          <li>Better at half-said or fast words.</li>
+          <li>Web search button in AI chat.</li>
+          <li>Insert and Copy buttons in Edit.</li>
+          <li>Clipboard history.</li>
+          <li data-phone>Delete key: hold to remove words, or swipe left.</li>
+        </ul>
+        <b>Fixed</b>
+        <ul class="news">
+          <li data-phone>Edit said "pasted" but nothing appeared.</li>
+          <li>Selected buttons can be turned off again.</li>
+          <li>Hinglish no longer comes out in Punjabi script on Auto detect.</li>
+          <li>Text and buttons no longer get cut off on small screens.</li>
+        </ul>
+        <button class="btn sm accent" id="newsOk">Got it</button>
+      </section>
       <section class="upd hidden" id="updCard" aria-label="App update" aria-live="polite">
         <h2><span class="tag">New</span><span id="updTitle">Update available</span></h2>
         <p class="notes" id="updNotes"></p>
@@ -423,6 +445,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
 
     <div class="group" id="updGroup">
       <span class="eyebrow">Updates</span>
+      <div class="row"><label>What's new<small>Changes in this version</small></label><button class="btn sm" id="newsOpen">View</button></div>
       <div class="row"><label>Wispr v<span id="ver2"></span><small id="updLine">Checks GitHub Releases for new versions</small></label>
         <span style="display:flex;gap:6px;flex:none"><button class="btn sm accent hidden" id="updNow">Update</button><button class="btn sm" id="updCheck">Check now</button></span></div>
       <div class="row"><label for="updMode">New versions<small>Auto: downloads on Wi-Fi and verifies it, then one tap installs. Your key and settings stay.</small></label>
@@ -841,6 +864,12 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
     } catch (e) { msg(e.message); }
     btn.disabled = false;
   };
+  // What's new: once per version, only for people who were already using the app.
+  const ver = String(S.version).split("-")[0];
+  const seeNews = () => { localStorage.setItem("seenNews", ver); $("newsCard").classList.add("hidden"); };
+  if (!S.hasKey) seeNews(); else if (localStorage.getItem("seenNews") !== ver) $("newsCard").classList.remove("hidden");
+  $("newsOk").onclick = seeNews;
+  $("newsOpen").onclick = () => { $("settings").close(); $("newsCard").classList.remove("hidden"); $("newsCard").scrollIntoView({block:"nearest"}); };
   let spellT; $("spell").oninput = e => { clearTimeout(spellT); const v = e.target.value; spellT = setTimeout(() => set("spell", v), 400); };
 
   /* ---------- in-app updates (GitHub Releases) ---------- */

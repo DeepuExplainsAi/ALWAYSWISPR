@@ -1,13 +1,19 @@
 ## Wispr 5.8.0 (test build)
 
-- Understands half-said or mispronounced words from context ("ssblity" → "accessibility").
-- Teach a word: type it, say it your way, and Wispr writes it correctly from then on. Spelling rules now change whole words only.
-- Edit tab: Insert and Copy buttons; pasting after an edit fixed.
-- Selected buttons turn off again on a second tap.
-- Hinglish on Auto no longer comes out in Punjabi (Gurmukhi) script.
-- AI chat: Search button for real web search, with easy insert and copy.
-- Delete key: hold for whole words, swipe left to delete more.
+New
+- Teach a word: type it, say it your way, and Wispr writes it correctly.
+- Better at half-said or fast words.
+- Web search button in AI chat.
+- Insert and Copy buttons in Edit.
 - Clipboard history.
+- Delete key: hold to remove words, or swipe left.
+- "What's new" list inside the app after an update.
+
+Fixed
+- Edit said "pasted" but nothing appeared.
+- Selected buttons can be turned off again.
+- Hinglish no longer comes out in Punjabi script on Auto detect.
+- Text and buttons no longer get cut off on small screens.
 
 ## Wispr v5.7.5: free AI voice typing in Hinglish, Hindi and English (Android, Windows, macOS, Linux)
 
