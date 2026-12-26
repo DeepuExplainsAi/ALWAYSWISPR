@@ -2,6 +2,7 @@
 // Every patch must match, so if the Android HTML changes in a way that breaks one, the build fails loudly.
 // Wispr by Deepu Gupta. Copyright 2026 Deepu Gupta. SPDX-License-Identifier: Apache-2.0
 const fs = require("node:fs");
+const vm = require("vm");
 const path = require("node:path");
 
 const WEB = path.join(__dirname, "../../app/src/main/assets/web");
@@ -49,12 +50,18 @@ function patchPanel(h) {
   return rep(h, "</style>", ".top{-webkit-app-region:drag}.top button{-webkit-app-region:no-drag}\n</style>", "drag region");
 }
 
+// A name declared twice (Android page vs PC additions) kills the whole page script.
+function checked(html) {
+  for (const [, js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(js);
+  return html;
+}
+
 function build() {
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
   const read = (f) => fs.readFileSync(path.join(WEB, f), "utf8").replace(/\r\n/g, "\n");
-  fs.writeFileSync(path.join(OUT, "index.html"), patchIndex(read("index.html")));
-  fs.writeFileSync(path.join(OUT, "panel.html"), patchPanel(read("panel.html")));
+  fs.writeFileSync(path.join(OUT, "index.html"), checked(patchIndex(read("index.html"))));
+  fs.writeFileSync(path.join(OUT, "panel.html"), checked(patchPanel(read("panel.html"))));
   fs.copyFileSync(path.join(UI, "bubble.html"), path.join(OUT, "bubble.html"));
 }
 

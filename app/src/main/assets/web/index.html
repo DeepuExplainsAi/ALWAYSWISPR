@@ -219,6 +219,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 .row label,.row .lbl{font-weight:600;font-size:.9375rem}
 .row small{display:block;font-weight:400;color:var(--ink-3);font-size:.8125rem}
 .sel{min-height:40px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);padding:0 12px;font-size:.875rem;font-weight:600;max-width:52%}
+@media (max-width:360px){.sel{padding:0 4px;font-size:.8125rem;max-width:56%}}
 .switch{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .2s}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow-sm);transition:transform .25s var(--ease-out)}
 .switch:checked{background:var(--ink)}
@@ -328,7 +329,10 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     <section id="work" class="hidden" style="display:flex;flex-direction:column;flex:1">
       <!-- Shown once after each update. Rewrite this list for every release. -->
       <section class="upd hidden" id="newsCard" aria-label="What's new">
-        <h3 style="font-size:1rem">What's new in this update</h3>
+        <div class="row">
+          <h3 style="font-size:1rem">What's new in this update</h3>
+          <button class="btn sm accent" id="newsOk">Got it</button>
+        </div>
         <b>New</b>
         <ul class="news">
           <li>Teach a word: type it, say it your way, and Wispr writes it correctly.</li>
@@ -336,7 +340,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
           <li>Web search button in AI chat.</li>
           <li>Insert and Copy buttons in Edit.</li>
           <li>Clipboard history.</li>
-          <li>Show or hide your saved API key in Settings.</li>
+          <li>See, copy or change your API key in Settings.</li>
           <li data-phone>Turn off permissions or switch keyboard from Settings.</li>
           <li data-phone>When deleting the app, tick "Keep app data" to keep your key and settings.</li>
           <li data-phone>Delete key: hold to remove words, or swipe left.</li>
@@ -348,7 +352,6 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
           <li>Hinglish no longer comes out in Punjabi script on Auto detect.</li>
           <li>Text and buttons no longer get cut off on small screens.</li>
         </ul>
-        <button class="btn sm accent" id="newsOk">Got it</button>
       </section>
       <section class="upd hidden" id="updCard" aria-label="App update" aria-live="polite">
         <h2><span class="tag">New</span><span id="updTitle">Update available</span></h2>
@@ -412,7 +415,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     <div class="group">
       <span class="eyebrow">Groq API key</span>
       <div class="keybox">
-        <input id="keyEdit" type="password" placeholder="Paste your Groq key" autocomplete="off" spellcheck="false" aria-label="Groq API key">
+        <input id="keyEdit" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false" aria-label="Groq API key">
         <button id="keyShow">Show</button><button id="keyCopy">Copy</button>
       </div>
       <p class="status" id="keyEditStatus" style="margin:-8px 0 0"></p>
@@ -459,7 +462,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       <p style="font-size:.875rem;color:var(--ink-2);margin-top:-6px"><b>Say it fast, say it half: Wispr gets what you mean.</b> “ssblity” becomes “accessibility” in Polish mode. For your own names and special words, add one per line: <code>heard = correct</code>.</p>
       <textarea class="spell" id="spell" spellcheck="false" placeholder="ssblity = accessibility&#10;notication = notification&#10;get hub = GitHub"></textarea>
       <p style="font-size:.875rem;color:var(--ink-2)"><b>Teach a word.</b> Type it correctly, tap Say it, speak it the way you normally do, then tap Stop.</p>
-      <div style="display:flex;gap:6px"><input id="teachWord" placeholder="accessibility" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0"><button class="btn sm accent" id="teachBtn">Say it</button></div>
+      <div style="display:flex;gap:6px"><input class="sel" id="teachWord" placeholder="accessibility" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;max-width:none"><button class="btn sm accent" id="teachBtn">Say it</button></div>
       <p id="teachMsg" style="font-size:.875rem;color:var(--ink-2)"></p>
     </div>
 
@@ -826,9 +829,9 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     dlg.showModal();
   };
   // One box: the saved key sits in it (dots), pasting over it saves the new one.
-  const showKey = on => { $("keyEdit").type = on ? "text" : "password"; $("keyShow").textContent = on ? "Hide" : "Show"; };
-  const fillKey = () => { $("keyEdit").value = S.hasKey ? N.revealKey() : ""; showKey(false); };
-  $("keyShow").onclick = () => showKey($("keyEdit").type === "password");
+  const peekKey = on => { $("keyEdit").type = on ? "text" : "password"; $("keyShow").textContent = on ? "Hide" : "Show"; };
+  const fillKey = () => { $("keyEdit").value = S.hasKey ? N.revealKey() : ""; peekKey(false); };
+  $("keyShow").onclick = () => peekKey($("keyEdit").type === "password");
   $("keyCopy").onclick = () => { if (!S.hasKey) return; N.copy(N.revealKey()); $("keyEditStatus").className = "status ok"; $("keyEditStatus").textContent = "Key copied"; };
   let checking = false;
   const saveKey = async () => {
@@ -842,7 +845,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   $("keyEdit").onpaste = () => setTimeout(saveKey, 0);
   $("keyEdit").onchange = saveKey;
   $("keyEdit").onkeydown = e => { if (e.key === "Enter") saveKey(); };
-  dlg.addEventListener("close", () => { $("keyEdit").value = ""; showKey(false); });
+  dlg.addEventListener("close", () => { $("keyEdit").value = ""; peekKey(false); });
   // close as softly as it opens (X, tap outside, back button)
   const closeSheet = () => { dlg.classList.add("closing"); setTimeout(() => { dlg.classList.remove("closing"); dlg.close(); }, 240); };
   $("closeSettings").onclick = closeSheet;
