@@ -26,6 +26,7 @@ class KeyboardSwitchTest {
     @Test
     fun survivesAppSwitching() {
         val ime = "$pkg/com.deepugupta.wispr.WisprImeService"
+        sh("settings put secure show_ime_with_hard_keyboard 1")
         sh("ime enable $ime"); sh("ime set $ime")
         try {
             openBox(); keys("1-open").click()
