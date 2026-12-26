@@ -14,8 +14,9 @@
   .controls .langs{flex-wrap:wrap}
 
   /* workspace: big editor on the left, history on the right */
-  #work:not(.hidden){display:grid!important;grid-template-columns:minmax(0,2.2fr) minmax(240px,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:var(--space-xl);align-items:stretch;height:100%}
-  #work > .upd,#work > .perms{grid-column:1/-1}
+  #work:not(.hidden){display:grid!important;grid-template-columns:minmax(0,2.2fr) minmax(180px,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:var(--space-xl);align-items:stretch;height:100%}
+  #work > #newsCard,#work > .upd,#work > .perms{grid-column:1/-1}
+  #newsBody{max-height:22vh}
   #work > .editor{grid-column:1;grid-row:3;min-height:0;display:flex;flex-direction:column}
   #work > .editor textarea{flex:1;min-height:0;height:100%;font-size:1.25rem;line-height:1.55}
   #work > .recent{grid-column:2;grid-row:3;padding-top:0;min-height:0;overflow-y:auto}

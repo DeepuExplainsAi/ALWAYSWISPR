@@ -8,6 +8,8 @@
 - "Fixed" in What's new = only verified fixes; everything else goes under "Improvements".
 - PC app (`desktop/`) gets the same features.
 
+## v5.8.0 stable (2026-12-26, approved by owner): betas 1-15 merged into `main`, phone + PC
+
 ## Done up to v5.8.0-beta.12
 Edit paste, toggle-off chips, no Gurmukhi on Auto, web search button, Insert/Copy, hold/swipe delete, clipboard history,
 Teach a word, What's new card, animations, key show/copy/change, keep data on reinstall, permission off/switch, PC port.
