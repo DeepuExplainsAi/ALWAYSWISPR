@@ -65,7 +65,7 @@ async function wave() {
 async function androidPages() {
   const browser = await chromium.launch();
   const settings = JSON.stringify({ hasKey: true, mode: "polish", lang: "auto", target: "en", spell: "", version: "x", updates: "auto" });
-  for (const [file, clicks] of [["index.html", ["#openSettings"]], ["panel.html", ["[data-tab=chat]", "[data-tab=models]", "[data-tab=home]"]]]) {
+  for (const [file, clicks] of [["index.html", ["#newsOk", "#openSettings"]], ["panel.html", ["[data-tab=chat]", "[data-tab=models]", "[data-tab=home]"]]]) {
     await step(`Android ${file}`, async () => {
       const p = await browser.newPage();
       const bad = [];
