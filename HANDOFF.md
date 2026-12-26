@@ -25,11 +25,13 @@ Teach a word, What's new card, animations, key show/copy/change, keep data on re
 - Open: split screen not reproducible here, ask the owner to confirm. Name mishearing only patched by a prompt example.
 - Open: gibberish dictation ("Let ball par kaha rakhen... neeb ma pass pass pandhar"): needs his audio recording to reproduce.
 
-## 5.8.3 in progress (NOT released; code on main at owner's request)
-- Fixed in code, not tried on the owner's phone: see RELEASE_NOTES.md "Fixed".
-- Owner's report: after clearing Recents, output like "Kl mjhe bink jana he" = offline Urdu transliteration, used when the Groq text model fails (free limit is 100 requests/day per model). Link to Recents not explained.
-- Open: offline fallback spelling; Android 14 emulator crashed once in KeyboardSwitchTest (cause not found).
-- Do not use the owner's Groq key in CI: it eats the daily limit. No tag/release without owner approval.
+## v5.8.3 stable (2026-12-26, owner asked: fix, test, then release)
+- Device test (Android 14 + 16) and PC smoke test passed. Nothing tried on the owner's real phone yet.
+- Added: set Wispr as default keyboard (Home + Settings).
+- Open: Polish + Auto sometimes writes English for Hindi speech (cause not proven, needs his recording).
+- Open: gibberish after clearing Recents (not reproduced); offline fallback spelling ("baink") when the Groq limit is over.
+- Open: split screen not reproducible; name mishearing only patched by a prompt example.
+- Do not use the owner's Groq key in CI: it eats the daily limit.
 
 ## How to
 - Desktop: `node desktop/scripts/port-prompts.js` after editing Prompts.kt; `cd desktop && npm run build:ui && npm test`.

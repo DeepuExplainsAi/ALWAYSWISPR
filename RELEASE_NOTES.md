@@ -36,6 +36,9 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 - Settings: open What's new again with the View button.
 
 ### Improved
+- The mic is closed together with the mini window, Settings or the app.
+- Text is only typed into the app you spoke in, also with the orb. (Android)
+- A dictation you stop waiting for is still copied. (PC)
 - Polish arranges your words into lists, numbered points and paragraphs.
 - Repeated or contrasting sentences go on separate lines in Polish.
 - Better at half-said, fast or misheard words.
