@@ -940,7 +940,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     btn.disabled = false;
   };
   // What's new: once per version, only for people who were already using the app.
-  const ver = String(S.version).split("-")[0];
+  const ver = String(S.version);
   const seeNews = () => { localStorage.setItem("seenNews", ver); $("newsCard").classList.add("hidden"); };
   $("newsOk").onclick = () => { seeNews(); $("newsDlg").close(); };
   $("newsCardOk").onclick = seeNews;

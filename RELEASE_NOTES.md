@@ -1,3 +1,8 @@
+## 5.8.0 beta 15
+- Repeated or contrasting sentences now go on separate lines in Polish.
+- Copy and other editor buttons no longer get cut off on small screens.
+- What's new shows again after every update, including betas.
+
 ## 5.8.0 beta 14
 - Fixed: keyboard turning blank or stuck after switching apps.
 - Fixed: web search error “Tool choice is required”, and the “Check what's live on Groq” button.
