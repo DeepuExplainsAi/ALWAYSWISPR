@@ -57,10 +57,15 @@ object Perms {
 
     fun ime(ctx: Context): Boolean = imeEnabled(ctx)
 
+    /** Wispr is the keyboard Android opens by default, not just one that is turned on. */
+    fun imeDefault(ctx: Context): Boolean = runCatching {
+        Settings.Secure.getString(ctx.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+    }.getOrNull()?.startsWith(ctx.packageName + "/") == true
+
     fun battery(ctx: Context): Boolean =
         ctx.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) ?: true
 
     fun json(ctx: Context): String = JSONObject()
-        .put("orb", BuildConfig.ORB).put("mic", mic(ctx)).put("a11y", a11y(ctx)).put("ime", ime(ctx)).put("notif", notif(ctx)).put("battery", battery(ctx))
+        .put("orb", BuildConfig.ORB).put("mic", mic(ctx)).put("a11y", a11y(ctx)).put("ime", ime(ctx)).put("imeDefault", imeDefault(ctx)).put("notif", notif(ctx)).put("battery", battery(ctx))
         .toString()
 }

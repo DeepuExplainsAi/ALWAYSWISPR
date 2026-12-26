@@ -423,6 +423,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       <li>Settings: link to get a free Groq key.</li>
       <li data-phone>Settings: turn off permissions you gave.</li>
       <li data-phone>Settings: switch to another keyboard.</li>
+      <li data-phone>Set Wispr as your default keyboard, from the home screen or Settings.</li>
       <li data-phone>Uninstalling offers “Keep app data” so your key and settings can stay.</li>
       <li>This What's new card after every update.</li>
       <li>Settings: open What's new again with the View button.</li>
@@ -640,24 +641,28 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     ["mic","Microphone","So Wispr can hear you"],
     ["a11y","Floating orb over keyboard","Optional. An orange orb appears over your keyboard"],
     ["ime","Wispr Voice Keyboard","Speak and type in any app. No Accessibility needed"],
+    ["imeDefault","Default keyboard","Open Wispr Voice Keyboard every time you type"],
     ["notif","Notifications","Tells you if something fails, with a Retry button"],
     ["battery","Run in background","Keeps the orb ready, so the phone doesn't kill it"]
   ];
   function renderPerms(){
     let p = {};
     try { p = JSON.parse(N.perms()); } catch {}
-    const orb = p.orb !== false, list = PERMS.filter(([k]) => orb ? k !== "ime" : k !== "a11y" && k !== "battery");
+    const orb = p.orb !== false, list = PERMS.filter(([k]) => orb ? !k.startsWith("ime") : k !== "a11y" && k !== "battery");
     ["bubbleSw","payPauseSw","holdSel"].forEach(id => $(id).closest(".row").classList.toggle("hidden", !orb));
     if (!orb) $("lastStep").textContent = "Allow the mic and turn on Wispr Voice Keyboard. In any app, switch to it, tap the orb and speak.";
-    const html = list.map(([k,t,d]) => `<li><div><b>${t}</b><small>${d}</small></div>${p[k] ? '<span class="ok-tag">On</span>' : `<button class="btn sm" data-perm="${k}">Allow</button>`}</li>`).join("");
+    // "Default keyboard" opens the same steps as turning the keyboard on (turn on first, then pick).
+    const ask = k => k === "imeDefault" ? "ime" : k, verb = k => k === "imeDefault" ? "Set" : "Allow";
+    const html = list.map(([k,t,d]) => `<li><div><b>${t}</b><small>${d}</small></div>${p[k] ? '<span class="ok-tag">On</span>' : `<button class="btn sm" data-perm="${ask(k)}">${verb(k)}</button>`}</li>`).join("");
     $("permList").innerHTML = html;
     // In Settings a granted item can also be undone. Android only lets the user do that in its own screens.
     const off = k => p.ime === undefined ? '<span class="ok-tag">On</span>'
-      : (k === "ime" ? '<button class="btn sm" data-perm="kbpick">Switch</button> ' : "") + `<button class="btn sm" data-perm="off_${k}">Turn off</button>`;
-    $("permList2").innerHTML = list.map(([k,t,d]) => `<li><div><b>${t}</b><small>${p[k] ? "On" : d}</small></div><span style="display:flex;gap:6px;flex:none">${p[k] ? off(k) : `<button class="btn sm" data-perm="${k}">Allow</button>`}</span></li>`).join("");
+      : k === "imeDefault" ? '<button class="btn sm" data-perm="kbpick">Change</button>' : `<button class="btn sm" data-perm="off_${k}">Turn off</button>`;
+    $("permList2").innerHTML = list.map(([k,t,d]) => `<li><div><b>${t}</b><small>${p[k] ? "On" : d}</small></div><span style="display:flex;gap:6px;flex:none">${p[k] ? off(k) : `<button class="btn sm" data-perm="${ask(k)}">${verb(k)}</button>`}</span></li>`).join("");
     $("perms").classList.toggle("hidden", list.every(([k]) => p[k]));
     $("restrictedTip").classList.toggle("hidden", !orb || !!p.a11y);
   }
+  window.WisprPerms = renderPerms;
   document.addEventListener("click", e => { const b = e.target.closest("[data-perm]"); if (b) N.requestPerm(b.dataset.perm); });
 
   /* ---------- recording (native, encrypted, auto-retry) ---------- */
@@ -824,7 +829,8 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   $("shareBtn").onclick = () => N.share(out.value.trim());
   $("clearBtn").onclick = () => { lastInsert = {prev:out.value, caret}; out.value=""; caret=0; $("undoBtn").classList.remove("hidden"); sync(); };
 
-  document.addEventListener("visibilitychange", () => { if (document.hidden && recording) stop(); });
+  window.WisprHidden = () => { if (recording) stop(); stopTeach(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) WisprHidden(); });
   mic.onclick = () => { if (!recording && !busy) start(); };
   $("doneBtn").onclick = stop;
   $("cancelBtn").onclick = cancel;
@@ -911,9 +917,9 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   $("keyEdit").onpaste = () => setTimeout(saveKey, 0);
   $("keyEdit").onchange = saveKey;
   $("keyEdit").onkeydown = e => { if (e.key === "Enter") saveKey(); };
-  dlg.addEventListener("close", () => { $("keyEdit").value = ""; peekKey(false); });
+  dlg.addEventListener("close", () => { stopTeach(); $("keyEdit").value = ""; peekKey(false); });
   // close as softly as it opens (X, tap outside, back button)
-  const closeSheet = () => { stopTeach(); dlg.classList.add("closing"); setTimeout(() => { dlg.classList.remove("closing"); dlg.close(); }, 240); };
+  const closeSheet = () => { dlg.classList.add("closing"); setTimeout(() => { dlg.classList.remove("closing"); dlg.close(); }, 240); };
   $("closeSettings").onclick = closeSheet;
   dlg.addEventListener("click", e => { if (e.target === dlg) closeSheet(); });
   dlg.addEventListener("cancel", e => { e.preventDefault(); closeSheet(); });

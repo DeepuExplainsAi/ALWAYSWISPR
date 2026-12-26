@@ -90,7 +90,11 @@ class Store private constructor(private val app: Context) {
     fun recover() {
         synchronized(lock) {
             if ("s" in unread) readEnc("s")?.let { runCatching { settings = JSONObject(it); migrate() } }
-            if ("h" in unread) readEnc("h")?.let { runCatching { history = JSONArray(it) } }
+            if ("h" in unread) readEnc("h")?.let { runCatching {
+                val old = JSONArray(it)
+                for (i in 0 until old.length()) history.put(old.get(i)) // newest first
+                writeEnc("h", history.toString())
+            } }
         }
     }
 

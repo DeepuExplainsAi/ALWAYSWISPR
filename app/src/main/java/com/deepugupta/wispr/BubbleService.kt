@@ -314,7 +314,12 @@ class BubbleService : AccessibilityService() {
     }
     private val maxRun = Runnable { stopRec() }
 
+    /** The app the user spoke in: a late result is never typed into another one. */
+    private var spokeIn: String? = null
+    private fun appNow() = (inserter.focusedEditable()?.packageName ?: rootInActiveWindow?.packageName)?.toString()
+
     private fun startRec() {
+        store.recover()
         if (!Perms.mic(this)) { hold = false; toast("Allow the microphone for Wispr first"); openApp("mic"); return }
         if (store.apiKey.isBlank()) { hold = false; toast("Open Wispr and add your Groq key first"); openApp(null); return }
         inserter.remember()
@@ -357,6 +362,7 @@ class BubbleService : AccessibilityService() {
         }
         setState(St.WORK)
         val typed = inserter.focusedEditable()?.takeIf { !it.isPassword && !it.isShowingHintText && !numeric(it) }?.text?.toString().orEmpty()
+        spokeIn = appNow()
         Engine.submit(this, f, typed, { m -> toast(m) }) { ok, text, id -> onResult(ok, text, id) }
     }
 
@@ -374,6 +380,7 @@ class BubbleService : AccessibilityService() {
         h.post {
             if (st == St.REC || st == St.WORK) return@post
             failedId = id
+            spokeIn = appNow()
             setState(St.WORK)
             show()
             Engine.retry(this, id, { m -> toast(m) }) { ok, text, rid -> onResult(ok, text, rid) }
@@ -403,6 +410,7 @@ class BubbleService : AccessibilityService() {
         Clip.copy(this, text) // always on the clipboard too, so nothing is ever lost
         // never type a late result into a payment or bank app
         if (PaymentShield.isProtected(rootInActiveWindow?.packageName?.toString())) return done()
+        if (appNow() != spokeIn) return fallbackPaste(text)
         inserter.insert(text) { ok -> if (ok) done() else fallbackPaste(text) }
     }
 

@@ -55,7 +55,7 @@ function make(kind, file, opts) {
 function showMain() {
   if (!mainWin || mainWin.isDestroyed()) {
     mainWin = make("main", "index.html", { width: 1180, height: 780, minWidth: 900, minHeight: 600, autoHideMenuBar: true, title: "Wispr" });
-    mainWin.on("close", (e) => { if (!quitting) { e.preventDefault(); mainWin.hide(); } });
+    mainWin.on("close", (e) => { if (!quitting) { e.preventDefault(); mainWin.hide(); mainWin.webContents.executeJavaScript("window.WisprHidden&&WisprHidden()").catch(() => {}); } });
   }
   mainWin.show(); mainWin.focus();
 }
@@ -64,6 +64,7 @@ function togglePanel() {
   if (panelWin?.isVisible()) return panelWin.hide();
   if (!panelWin || panelWin.isDestroyed()) {
     panelWin = make("panel", "panel.html", { width: 440, height: 660, frame: false, transparent: true, alwaysOnTop: true, resizable: true, skipTaskbar: true, hasShadow: true });
+    panelWin.on("hide", () => panelWin.webContents.executeJavaScript("window.WisprPanelTab&&WisprPanelTab('home')").catch(() => {})); // stops its mic
     panelWin.on("blur", () => { if (!panelWin.webContents.isDevToolsOpened() && !panelWin.busy) panelWin.hide(); });
   }
   const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
@@ -146,7 +147,7 @@ function setPhase(p) {
   }
 }
 
-let job = 0;
+let job = 0, stopped = 0;
 
 function toggleDictation() {
   if (phase === "idle") {
@@ -155,12 +156,13 @@ function toggleDictation() {
     toBubble("rec", "start");
     bubble("start", "Starting mic…"); // switches to the recording pill once the mic is really open ("rec:ready"), so no first words are lost
   } else if (phase === "rec") {
+    stopped = ++job;
     setPhase("work");
     toBubble("rec", "stop");
     bubble("work", "Working…");
   } else if (phase === "work") {
     job++; // a slow or stuck request: the second press gives up waiting, the text still lands in History
-    endDictation("Stopped waiting. See History.", true);
+    endDictation("Stopped waiting. The text will be copied.", true);
   }
 }
 
@@ -180,9 +182,9 @@ function endDictation(msg, err) {
 }
 
 async function finishDictation(buf, mime) {
-  const mine = ++job;
+  const mine = stopped;
   const r = await Engine.submit(st, Buffer.from(buf), mime, (m) => mine === job && bubble("work", m));
-  if (mine !== job) return;
+  if (mine !== job) return void (r.ok && clipboard.writeText(r.text)); // given up: keep it, don't paste
   if (!r.ok) return endDictation(r.text, true);
   // a click on the pill can pull the focus to Wispr (macOS, some Linux desktops): hand it back to the app the user was typing in
   if (MAC && bubbleWin && !bubbleWin.isDestroyed() && bubbleWin.isFocused()) { app.hide(); await new Promise((r) => setTimeout(r, 150)); }

@@ -30,6 +30,7 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 - Settings: link to get a free Groq key.
 - Settings: turn off permissions you gave. (Android)
 - Settings: switch to another keyboard. (Android)
+- Set Wispr as your default keyboard, from the home screen or Settings. (Android)
 - Uninstalling offers “Keep app data” so your key and settings can stay. (Android)
 - This What's new card after every update.
 - Settings: open What's new again with the View button.

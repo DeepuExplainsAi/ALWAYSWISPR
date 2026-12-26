@@ -162,11 +162,18 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         visible = true
+        store.recover()
         Updater.listener = onUpdate
         applyBars()
         js("window.WisprOnResume&&WisprOnResume()")
         offerResume()
         if (Updater.pendingInstall && Updater.canInstall(this)) startUpdate() else Updater.maybeCheck(this, background = false)
+    }
+
+    /** The keyboard picker is only a popup (no onResume): refresh the "Default" state when it closes. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) js("window.WisprPerms&&WisprPerms()")
     }
 
     override fun onPause() {

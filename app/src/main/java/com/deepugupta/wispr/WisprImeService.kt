@@ -443,6 +443,7 @@ class WisprImeService : InputMethodService() {
 
     private fun closeMiniPanel() {
         panelOpen = false
+        panelJs("window.WisprPanelTab&&WisprPanelTab('home')") // stops its mic
         panelBox?.popOut {
             panelBox?.visibility = View.GONE
             keyboardBox?.visibility = View.VISIBLE
