@@ -12,6 +12,7 @@ import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.widget.Toast
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
@@ -236,7 +237,13 @@ object Engine {
         val fix = st.bool("fixWrite")
 
         fun runGuarded(sys: String, input: String, translate: Boolean = false): String {
-            val res = withRetry(app, onStatus) { chatAnyGuarded(st, key, sys, input, base, translate, typed) }
+            val res = try {
+                withRetry(app, onStatus) { chatAnyGuarded(st, key, sys, input, base, translate, typed) }
+            } catch (e: GroqError) {
+                // The caller then types the words as heard: say why.
+                if (e.code == 429) post { Toast.makeText(app, "Groq AI limit reached: typed as heard, without Polish.", Toast.LENGTH_LONG).show() }
+                throw e
+            }
             if (res.isEmptyFiller) return ""
             return res.text
         }

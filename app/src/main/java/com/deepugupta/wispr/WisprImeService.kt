@@ -60,6 +60,8 @@ class WisprImeService : InputMethodService() {
     private lateinit var recorder: Recorder
     private var recording = false
     private var busy = false
+    /** App that was being typed into when the recording was sent. */
+    private var target: String? = null
     private var panelOpen = false
     private var navInset = 0
     private var statusView: TextView? = null
@@ -706,6 +708,7 @@ class WisprImeService : InputMethodService() {
             return
         }
         busy = true
+        target = currentInputEditorInfo?.packageName
         show(BubbleView.Mode.WORK)
         statusView?.text = "Writing it down…"
         Engine.submit(
@@ -720,6 +723,7 @@ class WisprImeService : InputMethodService() {
     private fun retryDictation(id: String) {
         if (recording || busy) return
         busy = true
+        target = currentInputEditorInfo?.packageName
         retryKey?.visibility = View.GONE
         show(BubbleView.Mode.WORK)
         statusView?.text = "Writing it down…"
@@ -732,7 +736,9 @@ class WisprImeService : InputMethodService() {
             busy = false
             show(BubbleView.Mode.IDLE)
             if (ok && text.isNotBlank()) {
-                commitDirect(text)
+                // Switched apps while it was writing: never type into the other app.
+                if (currentInputEditorInfo?.packageName == target) commitDirect(text)
+                else { Clip.copy(applicationContext, text); resetUi("You changed apps, so it was copied. Long-press to paste.") }
                 return@post
             }
             resetUi(text.ifBlank { "Didn't catch that. Try again." })
