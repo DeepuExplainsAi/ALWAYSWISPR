@@ -25,6 +25,12 @@ Teach a word, What's new card, animations, key show/copy/change, keep data on re
 - Open: split screen not reproducible here, ask the owner to confirm. Name mishearing only patched by a prompt example.
 - Open: gibberish dictation ("Let ball par kaha rakhen... neeb ma pass pass pandhar"): needs his audio recording to reproduce.
 
+## 5.8.3 in progress (NOT released; code on main at owner's request)
+- Fixed in code, not tried on the owner's phone: see RELEASE_NOTES.md "Fixed".
+- Owner's report: after clearing Recents, output like "Kl mjhe bink jana he" = offline Urdu transliteration, used when the Groq text model fails (free limit is 100 requests/day per model). Link to Recents not explained.
+- Open: offline fallback spelling; Android 14 emulator crashed once in KeyboardSwitchTest (cause not found).
+- Do not use the owner's Groq key in CI: it eats the daily limit. No tag/release without owner approval.
+
 ## How to
 - Desktop: `node desktop/scripts/port-prompts.js` after editing Prompts.kt; `cd desktop && npm run build:ui && npm test`.
 - Android builds only in CI: push branch + `git tag v5.8.0-beta.N && git push origin <tag>`; CI workflows: release, device, smoke.

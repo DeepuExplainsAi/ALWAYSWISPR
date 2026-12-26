@@ -51,6 +51,7 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 - Your key and history are encrypted on your device. Audio and text go only to Groq over HTTPS.
 
 ### Fixed
+- Hindi was sometimes written with wrong spellings, like “Kl mjhe bink” (Urdu script mix-up).
 - Edit text did not work. (PC)
 - The mic could stay on after closing the mini window or Settings.
 - After a restart, saved settings, key and history could be lost. (Android)

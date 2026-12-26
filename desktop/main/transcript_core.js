@@ -157,8 +157,8 @@ function isHintEcho(text, hint, segments) {
 function retryLanguage(body, lang) {
   let heard = "";
   try { heard = String(JSON.parse(body).language || "").toLowerCase(); } catch {}
-  // Auto: Whisper often takes fast or regional Hindi for Punjabi. Real Punjabi speakers pick the Punjabi chip.
-  if (lang === "auto") return heard === "punjabi" || heard === "pa" ? "hi" : null;
+  // Auto: Whisper often takes Hindi for Punjabi, or writes it in Urdu script. Ask again as Hindi.
+  if (lang === "auto") return ["punjabi", "pa", "urdu", "ur"].includes(heard) ? "hi" : null;
   if (!["en", "hi", "hinglish"].includes(lang)) return null;
   if (!heard || ["english", "hindi", "urdu", "en", "hi", "ur"].includes(heard)) return null;
   return lang === "en" ? "en" : "hi";
