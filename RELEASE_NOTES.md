@@ -1,3 +1,12 @@
+## 5.8.0 beta 14
+- Fixed: keyboard turning blank or stuck after switching apps.
+- Fixed: web search error “Tool choice is required”, and the “Check what's live on Groq” button.
+- Fixed: page scrolling behind Settings.
+- New: emoji key, Cut button in Edit, What's new card on the main screen.
+- Polish puts repeated or contrasting sentences on separate lines.
+
+**Privacy:** your API key and history are encrypted on your device. Audio and text are sent only to Groq, over encrypted HTTPS, for processing. No Wispr server, no account, no tracking.
+
 ## Wispr 5.8.0 (test build)
 
 New

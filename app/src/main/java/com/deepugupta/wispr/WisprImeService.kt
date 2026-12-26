@@ -29,6 +29,7 @@ import android.view.WindowManager
 import android.view.WindowInsetsController
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -168,7 +169,15 @@ class WisprImeService : InputMethodService() {
         status.addView(iconKey(R.drawable.kb_clipboard, "Clipboard", c.key, c.ink) { if (!recording && !busy) openMiniPanel("clip") }.apply {
             setPadding(dp(11), dp(6), dp(11), dp(6))
         }, 0, LinearLayout.LayoutParams(dp(42), dp(32)))
-        status.addView(View(this), LinearLayout.LayoutParams(dp(42), 1)) // keeps the status line centred
+        status.addView(TextView(this).apply {
+            text = "😊"
+            contentDescription = "Emoji"
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            background = round(c.key, 14)
+            setOnClickListener { if (!recording && !busy) openMiniPanel("emoji") }
+            pressable()
+        }, 0, LinearLayout.LayoutParams(dp(42), dp(32)))
         box.addView(status, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(6) })
 
         // Edit | orb | delete. The orb and its recording pill are the same view the floating orb uses.
@@ -283,7 +292,14 @@ class WisprImeService : InputMethodService() {
         panelOpen = false
         panelBox?.animate()?.cancel()
         panelBox?.visibility = View.GONE
+        dropPanel() // a page left in the background can come back blank: load it fresh next time
         keyboardBox?.apply { animate().cancel(); alpha = 1f; translationY = 0f; scaleX = 1f; scaleY = 1f; visibility = View.VISIBLE }
+    }
+
+    private fun dropPanel() {
+        panelBox?.removeAllViews()
+        panelWeb?.destroy()
+        panelWeb = null
     }
 
     private class Palette(val bg: Int, val key: Int, val ink: Int, val hint: Int, val strong: Int, val onStrong: Int)
@@ -380,6 +396,11 @@ class WisprImeService : InputMethodService() {
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                     loader.shouldInterceptRequest(request.url)
+
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    settle()
+                    return true
+                }
 
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val u = request.url
@@ -485,18 +506,23 @@ class WisprImeService : InputMethodService() {
 
         @JavascriptInterface fun models(): String = Models.json(Models.liveIds)
 
-        @JavascriptInterface fun refreshModels() {
+        @JavascriptInterface fun refreshModels(id: String) {
             Engine.io {
                 try {
                     val key = store.apiKey
-                    if (key.isBlank()) return@io
-                    val baseUrl = store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
-                    val ids = Groq.listModels(key, baseUrl)
+                    if (key.isBlank()) throw GroqError("Add your Groq key in the Wispr app first.", false, auth = true)
+                    val ids = Groq.listModels(key, store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE })
                     Models.setLive(ids)
-                    panelJs("window.WisprPanelTab&&WisprPanelTab('home')")
-                } catch (_: Exception) {}
+                    panelCb(id, true, Models.json(ids))
+                } catch (e: GroqError) {
+                    panelCb(id, false, e.message ?: "Couldn't load models")
+                }
             }
         }
+
+        /** Emoji keys type and delete without closing the window. */
+        @JavascriptInterface fun type(text: String) { h.post { currentInputConnection?.commitText(text, 1) } }
+        @JavascriptInterface fun backspace() { h.post { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) } }
 
         @JavascriptInterface fun hasTarget(): Boolean = currentInputConnection != null
 
@@ -733,6 +759,8 @@ class WisprImeService : InputMethodService() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        // Leaving the app frees the mic; the next app starts with a normal keyboard.
+        if (recording) cancelRecording() else recorder.cancel()
         settle()
         super.onFinishInputView(finishingInput)
     }

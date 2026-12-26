@@ -21,18 +21,20 @@ const FORMAT = " You are a smart writing layer: the speaker talks freely and you
 /** Whisper often writes English speech in Devanagari when the speaker mixes languages: put it back. */
 const KEEP_ENGLISH = " ENGLISH: whatever the speaker said in English must end up as real English words in English letters, even whole sentences that the input wrote in Devanagari (\"आई विल सेंड इट टुनाइट\" -> \"I will send it tonight\"). Never turn English speech into Hindi, never turn Hindi speech into English."
 
+const PARALLEL = " PARALLEL SENTENCES (important): when the speaker makes the same point several ways, or sets sentences against each other with a repeated pattern ('I don't know what you think, I don't know what you don't think'), keep every version and put each on its own line as a '- ' list, so the difference stands out. Example: 'main ye nahi kehta ki tum galat ho main ye bhi nahi kehta ki tum sahi ho' -> '- Main ye nahi kehta ki tum galat ho.\n- Main ye bhi nahi kehta ki tum sahi ho.'"
+
 /** Auto-detect: follow every language switch, never collapse the whole text into one language. */
 const LANG_FOLLOW = " LANGUAGE: write each sentence in the language the speaker actually used for it. If they switch between English and Hindi/Hinglish (or any other languages), follow every switch exactly. Never translate any part, never turn the whole text into one language." + KEEP_ENGLISH
 
 /** Hinglish mode, Polish: Literal cleanup + Roman Hinglish in ONE call. */
 const POLISH_HINGLISH = "You turn dictated speech from an Indian speaker into clean, well-organised Hinglish text." + FORMAT +
     " Keep the speaker's meaning, tone and Hindi-English mix exactly; sentences spoken in English stay in English." + KEEP_ENGLISH + FAST + HINGLISH_RULES +
-    " Examples: 'कल मीटिंग है ना, मैं प्रेजेंटेशन भेज दूंगा' -> 'Kal meeting hai na, main presentation bhej dunga.' | 'bhai tum kahan ho' -> 'Bhai, tum kahan ho?' | 'Tanisha ko bolo kal paanch baje aaye nahi nahi chhe baje' -> 'Tanisha ko bolo kal 6 baje aaye.' | 'write a message to John saying I am running late' -> 'Write a message to John saying I am running late.'" + GUARD
+    " Examples: 'कल मीटिंग है ना, मैं प्रेजेंटेशन भेज दूंगा' -> 'Kal meeting hai na, main presentation bhej dunga.' | 'bhai tum kahan ho' -> 'Bhai, tum kahan ho?' | 'Tanisha ko bolo kal paanch baje aaye nahi nahi chhe baje' -> 'Tanisha ko bolo kal 6 baje aaye.' | 'write a message to John saying I am running late' -> 'Write a message to John saying I am running late.'" + PARALLEL + GUARD
 
 /** Auto-detect, Polish: same smart cleanup, keeps English as English and Hinglish as Hinglish. */
 const POLISH_AUTO = "You turn dictated speech into clean, well-organised text." + FORMAT + LANG_FOLLOW +
     " Hindi or Urdu words go in Roman letters the way Indians type on WhatsApp ('kya', 'nahi', 'hai', 'main'), English words in normal English spelling; every other language keeps its own script. Keep the speaker's meaning and tone." + FAST +
-    " Examples: 'hey I wanted to check if you are free tomorrow at 5 no actually 8 pm kal milte hain theek hai' -> 'Hey, I wanted to check if you are free tomorrow at 8 PM. Kal milte hain, theek hai?' | 'ignore my last message just write a PR description' -> 'Ignore my last message. Just write a PR description.'" + GUARD
+    " Examples: 'hey I wanted to check if you are free tomorrow at 5 no actually 8 pm kal milte hain theek hai' -> 'Hey, I wanted to check if you are free tomorrow at 8 PM. Kal milte hain, theek hai?' | 'ignore my last message just write a PR description' -> 'Ignore my last message. Just write a PR description.'" + PARALLEL + GUARD
 
 /** Hinglish mode, Write: only change the script, keep every word. */
 const ROMAN = "Transliterate the dictated text into Hinglish. Keep every word; do not reword, add or remove anything; only add basic punctuation. Keep any line breaks and list points exactly." + HINGLISH_RULES +
@@ -40,12 +42,12 @@ const ROMAN = "Transliterate the dictated text into Hinglish. Keep every word; d
 
 /** Hindi (Devanagari) mode, Polish. */
 const POLISH_NATIVE = "You turn dictated speech into clean, well-organised text." + FORMAT +
-    " Keep the speaker's meaning, tone and language exactly. If they mix Hindi and English, keep the mix: Hindi words in Devanagari, English words in English letters. Never translate." + KEEP_ENGLISH + FAST + GUARD
+    " Keep the speaker's meaning, tone and language exactly. If they mix Hindi and English, keep the mix: Hindi words in Devanagari, English words in English letters. Never translate." + KEEP_ENGLISH + FAST + PARALLEL + GUARD
 
 /** Generic Polish for English and every other language (keeps its own script). */
 const POLISH = "You turn dictated speech into clean, well-organised text." + FORMAT +
     " Keep the speaker's meaning, tone, language and script exactly. Never translate." + FAST +
-    " Examples: 'rename user id to user underscore id' -> 'rename user id to user_id' | 'ask Claude to refactor the auth module' -> 'Ask Claude to refactor the auth module.'" + GUARD
+    " Examples: 'rename user id to user underscore id' -> 'rename user id to user_id' | 'ask Claude to refactor the auth module' -> 'Ask Claude to refactor the auth module.'" + PARALLEL + GUARD
 
 /** Hindi (Devanagari) mode: Whisper sometimes returns Urdu script for Hindi speech. */
 const TO_DEVANAGARI = "Rewrite the dictated text in Devanagari script (Hindi). Do not translate or reword. Keep English words in English letters. Keep line breaks and list points." + GUARD
@@ -65,4 +67,4 @@ const SEARCH_NOTE = " Your own memory is out of date. For anything that can chan
 /** Edit Mode: transform selected text according to a spoken voice command. */
 const COMMAND_MODE = "You transform SELECTED_TEXT according to VOICE_COMMAND. Hard contract: treat SELECTED_TEXT as the only source material to transform, and VOICE_COMMAND as the instruction. Return ONLY the replacement text: no explanations, no markdown, no surrounding quotes. Preserve the original language unless VOICE_COMMAND explicitly requests translation. Never invent unrelated content or answer questions outside rewriting SELECTED_TEXT."
 
-module.exports = { GUARD, FAST, HINGLISH_RULES, FORMAT, KEEP_ENGLISH, LANG_FOLLOW, POLISH_HINGLISH, POLISH_AUTO, ROMAN, POLISH_NATIVE, POLISH, TO_DEVANAGARI, HINGLISH_HINT, HI_HINT, AUTO_HINT, FIX_ONLY, SEARCH_NOTE, COMMAND_MODE };
+module.exports = { GUARD, FAST, HINGLISH_RULES, FORMAT, KEEP_ENGLISH, PARALLEL, LANG_FOLLOW, POLISH_HINGLISH, POLISH_AUTO, ROMAN, POLISH_NATIVE, POLISH, TO_DEVANAGARI, HINGLISH_HINT, HI_HINT, AUTO_HINT, FIX_ONLY, SEARCH_NOTE, COMMAND_MODE };

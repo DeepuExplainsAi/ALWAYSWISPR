@@ -190,6 +190,13 @@ kbd{font-family:inherit;font-size:.75rem;font-weight:700;border:1px solid var(--
 .toast.show{transform:translate(-50%,0)}
 
 /* settings sheet */
+html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
+dialog.sheet{overscroll-behavior:contain}
+#newsCard{border:2px solid var(--accent);border-radius:var(--r-lg);background:var(--surface);padding:var(--space-md);margin-bottom:var(--space-md);animation:up .45s var(--ease-out)}
+#newsCard h2{font-size:1.15rem;font-weight:800}
+#newsBody{max-height:34vh;overflow:auto;overscroll-behavior:contain;margin-bottom:var(--space-md)}
+#newsBody h3{font-size:.9rem;margin-top:var(--space-md)}
+#newsCard .btn{width:100%}
 dialog.sheet{
   margin:auto auto 0;width:100%;max-width:560px;max-height:88dvh;border:0;padding:0;border-radius:var(--r-lg) var(--r-lg) 0 0;
   background:var(--surface);color:var(--ink);overflow:auto;
@@ -331,6 +338,11 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 
     <!-- workspace -->
     <section id="work" class="hidden" style="display:flex;flex-direction:column;flex:1">
+      <section class="hidden" id="newsCard" aria-label="What's new">
+        <h2>✨ What's new</h2>
+        <div id="newsBody"></div>
+        <button class="btn accent" id="newsCardOk">Got it</button>
+      </section>
       <section class="upd hidden" id="updCard" aria-label="App update" aria-live="polite">
         <h2><span class="tag">New</span><span id="updTitle">Update available</span></h2>
         <p class="notes" id="updNotes"></p>
@@ -391,6 +403,8 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     <h3>New</h3>
     <ul class="news">
       <li>Teach a word: type it, say it your way.</li>
+      <li data-phone>Emoji key on the keyboard.</li>
+      <li data-phone>Cut button in Edit: tap words to remove them.</li>
       <li>Web search button in AI chat.</li>
       <li>Insert, Copy and Clear in Edit.</li>
       <li>Clipboard history.</li>
@@ -400,6 +414,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     </ul>
     <h3>Improved</h3>
     <ul class="news">
+      <li>Repeated or contrasting sentences now appear on separate lines.</li>
       <li>Polish now arranges your words into lists, numbered points and paragraphs.</li>
       <li>Better at half-said or fast words.</li>
       <li data-phone>Smaller mini window, so your text stays visible.</li>
@@ -408,6 +423,10 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     </ul>
     <h3>Fixed</h3>
     <ul class="news">
+      <li data-phone>Keyboard no longer turns blank or stuck after switching apps.</li>
+      <li data-phone>“Check what's live on Groq” works in the keyboard.</li>
+      <li>Web search no longer fails with “Tool choice is required”.</li>
+      <li>The page behind Settings no longer scrolls.</li>
       <li>AI web search now knows today's date and finds current answers.</li>
       <li>Selected buttons can be turned off again.</li>
       <li>Text and buttons no longer get cut off on small screens.</li>
@@ -922,10 +941,14 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   };
   // What's new: once per version, only for people who were already using the app.
   const ver = String(S.version).split("-")[0];
-  const seeNews = () => { localStorage.setItem("seenNews", ver); $("newsDlg").close(); };
-  $("newsOk").onclick = seeNews;
+  const seeNews = () => { localStorage.setItem("seenNews", ver); $("newsCard").classList.add("hidden"); };
+  $("newsOk").onclick = () => { seeNews(); $("newsDlg").close(); };
+  $("newsCardOk").onclick = seeNews;
   $("newsOpen").onclick = () => $("newsDlg").showModal();
-  if (!S.hasKey) seeNews(); else if (localStorage.getItem("seenNews") !== ver) $("newsDlg").showModal();
+  if (!S.hasKey) seeNews(); else if (localStorage.getItem("seenNews") !== ver) {
+    $("newsBody").append(...[...$("newsDlg").querySelectorAll("h3, ul.news")].map(e => e.cloneNode(true)));
+    $("newsCard").classList.remove("hidden");
+  }
   let spellT; $("spell").oninput = e => { clearTimeout(spellT); const v = e.target.value; spellT = setTimeout(() => set("spell", v), 400); };
 
   /* ---------- in-app updates (GitHub Releases) ---------- */

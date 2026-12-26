@@ -194,10 +194,16 @@ object Groq {
 
     /** A chat answer that looks things up on the web first. */
     fun search(key: String, model: String, messages: JSONArray, baseUrl: String = DEFAULT_BASE): String {
-        val p = JSONObject().put("model", model).put("messages", messages).put("reasoning_effort", "low")
-            .put("max_completion_tokens", 900).put("tool_choice", "required")
-            .put("tools", JSONArray().put(JSONObject().put("type", "browser_search")))
-        return reply(postJson(key, "chat/completions", p, baseUrl)).replace(Regex("【[^】]*】|\\*\\*"), "")
+        fun ask(choice: String): String {
+            val p = JSONObject().put("model", model).put("messages", messages).put("reasoning_effort", "low")
+                .put("max_completion_tokens", 900).put("tool_choice", choice)
+                .put("tools", JSONArray().put(JSONObject().put("type", "browser_search")))
+            return reply(postJson(key, "chat/completions", p, baseUrl)).replace(Regex("【[^】]*】|\\*\\*"), "")
+        }
+        // "required" is refused when there is nothing to look up (a song, a message).
+        return try { ask("required") } catch (e: GroqError) {
+            if (e.message?.contains("did not call a tool") == true) ask("auto") else throw e
+        }
     }
 
     private fun completeOnce(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, extras: Boolean, baseUrl: String): String {

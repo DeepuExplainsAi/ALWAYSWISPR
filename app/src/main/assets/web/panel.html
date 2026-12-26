@@ -103,6 +103,13 @@ button{background:none;border:0;cursor:pointer}
 .clip .ct{flex:1;min-width:0;text-align:left;padding:10px 12px}
 .clip .ct span{white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 
+.words{padding:10px;border-radius:12px;border:1px solid var(--accent);background:var(--sunk);white-space:pre-wrap;word-break:break-word;max-height:140px;overflow:auto;line-height:2}
+.words span{padding:3px 2px;border-radius:6px;cursor:pointer}
+.words span.x{background:var(--accent);color:#fff;text-decoration:line-through}
+.egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:2px}
+.egrid button{height:40px;font-size:1.45rem}
+#emojiDel{position:sticky;bottom:0;margin-top:8px;min-height:40px}
+
 /* models */
 .mlist{display:grid;gap:6px}
 .mi{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:14px}
@@ -170,6 +177,7 @@ button:active{transform:scale(.95)}
       </div>
       <button class="big soft hidden" id="clipOpen" data-go="clip" style="margin-top:8px">Clipboard history</button>
       <p class="note">Wispr only adds text where your cursor is. It never deletes what's already in your note.</p>
+      <p class="note">🔒 Your API key and history are encrypted on this device. Audio and text are sent only to Groq, over encrypted HTTPS, for processing. No Wispr server, no account, no tracking.</p>
     </section>
 
     <!-- CHAT -->
@@ -186,7 +194,8 @@ button:active{transform:scale(.95)}
 
     <!-- EDIT MODE -->
     <section id="t-edit" class="hidden">
-      <div style="display:flex;justify-content:space-between;align-items:center"><div class="lbl">Your text</div><button class="chip" id="editClear">Clear</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><div class="lbl">Your text</div><div style="display:flex;gap:6px"><button class="chip" id="editCut" aria-pressed="false">✂ Cut</button><button class="chip" id="editClear">Clear</button></div></div>
+      <div class="words hidden" id="cutWords" aria-label="Tap words to remove"></div>
       <textarea id="editSrc" rows="3" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:inherit" placeholder="Type something in the box first, then open Edit."></textarea>
       <div class="lbl">Change it</div>
       <div class="chips" id="editChips"></div>
@@ -199,6 +208,12 @@ button:active{transform:scale(.95)}
       <div class="two hidden" id="editActs">
         <button class="big soft" data-eact="copy">Copy</button><button class="big go" data-eact="insert" id="editIns">Insert</button>
       </div>
+    </section>
+
+    <!-- EMOJI (opened by the keyboard's emoji key) -->
+    <section id="t-emoji" class="hidden">
+      <div class="egrid" id="emojis"></div>
+      <button class="big soft" id="emojiDel">⌫ Delete</button>
     </section>
 
     <!-- CLIPBOARD (opened by the keyboard's clipboard key) -->
@@ -262,7 +277,7 @@ button:active{transform:scale(.95)}
   function go(t){
     tab = t;
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
-    ["home","edit","chat","models","clip"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
+    ["home","edit","chat","models","clip","emoji"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
     if (t === "home") renderHome();
     if (t === "edit") renderEdit();
     if (t === "chat") renderChat();
@@ -386,7 +401,7 @@ button:active{transform:scale(.95)}
   // Insert and Copy act on the changed text, else on the text that was spoken here.
   function editText(){ return editLast || (fromBox ? "" : $("editSrc").value.trim()); }
   function syncEdit(){ $("editActs").classList.toggle("hidden", !editText()); $("editMic").textContent = micLabel(); }
-  function clearResult(){ editRunNo++; editBusy = false; editLast = ""; $("editOut").className = "result hidden"; syncEdit(); }
+  function clearResult(){ setCut(false); editRunNo++; editBusy = false; editLast = ""; $("editOut").className = "result hidden"; syncEdit(); }
   function renderEdit(){
     if (IME) {
       // Re-read the box each time; keep text spoken here if the box is still empty.
@@ -451,6 +466,35 @@ button:active{transform:scale(.95)}
     else N.insert(t);
   };
 
+  // Cut: tap the words you don't want, then Done. Insert puts the rest back in the box.
+  const cutting = () => !$("cutWords").classList.contains("hidden");
+  function setCut(on){
+    $("cutWords").classList.toggle("hidden", !on); $("editSrc").classList.toggle("hidden", on);
+    $("editCut").setAttribute("aria-pressed", String(on)); $("editCut").textContent = on ? "✓ Done" : "✂ Cut";
+  }
+  $("editCut").onclick = () => {
+    if (!cutting()) {
+      if (!$("editSrc").value.trim()) { toast("Nothing to cut yet"); return; }
+      $("cutWords").innerHTML = $("editSrc").value.split(/(\s+)/).map(w => /\S/.test(w) ? `<span>${esc(w)}</span>` : esc(w)).join("");
+      setCut(true); toast("Tap words to remove, then Done");
+      return;
+    }
+    const gone = $("cutWords").querySelectorAll(".x");
+    gone.forEach(x => { const gap = x.nextSibling || x.previousSibling; if (gap && gap.nodeType === 3 && !gap.textContent.includes("\n")) gap.remove(); x.remove(); });
+    setCut(false);
+    if (!gone.length) return;
+    clearResult();
+    $("editSrc").value = editLast = $("cutWords").textContent.trim();
+    syncEdit(); $("editActs").scrollIntoView({block:"nearest"});
+  };
+  $("cutWords").onclick = e => { if (e.target.tagName === "SPAN") e.target.classList.toggle("x"); };
+
+  /* ---------- emoji (keyboard) ---------- */
+  const EMOJI = "😀 😃 😄 😁 😆 😅 😂 🤣 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😋 😛 😜 🤪 😝 🤗 🤭 🤫 🤔 😐 😑 😶 😏 😒 🙄 😬 😌 😔 😪 😴 😷 🤒 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🥳 😎 🤓 😕 😟 🙁 😮 😲 😳 🥺 😧 😨 😰 😢 😭 😱 😖 😣 😞 😓 😩 😫 😤 😡 😠 🤬 💀 👻 🤖 🙈 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💕 💯 💥 🔥 ✨ ⭐ 🎉 🎊 🎂 🎁 🏆 👍 👎 👌 ✌️ 🤞 🤟 🤙 👈 👉 👆 👇 ☝️ ✋ 👋 👏 🙌 🤝 🙏 💪 👀 🚀 ✅ ❌ ❓ ❗".split(" ");
+  $("emojis").innerHTML = EMOJI.map(e => `<button>${e}</button>`).join("");
+  $("emojis").onclick = e => { if (e.target.tagName === "BUTTON" && N.type) N.type(e.target.textContent); };
+  $("emojiDel").onclick = () => N.backspace && N.backspace();
+
   /* ---------- clipboard (keyboard and PC) ---------- */
   function renderClip(){
     const list = JSON.parse(N.clips());
@@ -494,7 +538,7 @@ button:active{transform:scale(.95)}
   loadModels(); renderHome(); syncSend();
   const h = new URLSearchParams(location.hash.slice(1));
   const t0 = h.get("tab");
-  go(["home","edit","chat","models"].includes(t0) || (t0 === "clip" && typeof N.clips === "function") ? t0 : "home");
+  go(["home","edit","chat","models","emoji"].includes(t0) || (t0 === "clip" && typeof N.clips === "function") ? t0 : "home");
 })();
 </script>
 </body>

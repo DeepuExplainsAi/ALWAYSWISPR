@@ -33,9 +33,7 @@ object Models {
         M("qwen/qwen3.8-27b", "Qwen 3.8 27B", "Best for Hinglish, translate and chat (default)", Kind.TEXT, preview = true),
         M("openai/gpt-oss-120b", "GPT-OSS 120B", "Backup when the default hits its limit", Kind.TEXT),
         M("openai/gpt-oss-20b", "GPT-OSS 20B", "Fastest replies", Kind.TEXT),
-        M("qwen/qwen3.6-27b", "Qwen 3.6 27B", "Strong multilingual", Kind.TEXT, preview = true),
-        M("groq/compound", "Groq Compound", "Searches the web for live answers (250/day)", Kind.TEXT, web = true),
-        M("groq/compound-mini", "Groq Compound Mini", "Quick web search answers (250/day)", Kind.TEXT, web = true)
+        M("qwen/qwen3.6-27b", "Qwen 3.6 27B", "Strong multilingual", Kind.TEXT, preview = true)
     )
 
     const val DEFAULT_STT = "whisper-large-v3"
@@ -47,14 +45,14 @@ object Models {
     val SEARCH = listOf("openai/gpt-oss-20b", "openai/gpt-oss-120b")
 
     val DEAD: Set<String> = setOf(
-        "llama-3.3-70b-versatile", "llama-3.1-8b-instant", "llama3-70b-8192", "llama3-8b-8192",
+        "groq/compound", "groq/compound-mini", "llama-3.3-70b-versatile", "llama-3.1-8b-instant", "llama3-70b-8192", "llama3-8b-8192",
         "qwen/qwen3-32b", "meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct",
         "gemma2-9b-it", "mixtral-8x7b-32768", "deepseek-r1-distill-llama-70b", "moonshotai/kimi-k2-instruct",
         "moonshotai/kimi-k2-instruct-0905", "distil-whisper-large-v3-en"
     )
 
     private val STT_PATTERN = Regex("whisper|transcribe|stt", RegexOption.IGNORE_CASE)
-    private val NOT_CHAT = Regex("guard|safeguard|orpheus|tts|whisper|transcribe|embed|moderation|playai", RegexOption.IGNORE_CASE)
+    private val NOT_CHAT = Regex("allam|guard|safeguard|orpheus|tts|whisper|transcribe|embed|moderation|playai", RegexOption.IGNORE_CASE)
 
     fun find(id: String): M? = ALL.firstOrNull { it.id == id }
 

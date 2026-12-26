@@ -255,6 +255,8 @@ Every installed Wispr checks this repo's latest GitHub Release (app open: every 
 
 ## Privacy
 
+Your API key and history are encrypted on your device. Audio and text are sent only to Groq, over encrypted HTTPS, for processing. No Wispr server, no account, no tracking.
+
 - Update checks only ask GitHub for this repo's latest release (no personal data, no key). Turn them off in Settings → Updates.
 
 Audio and dictated text go to Groq over HTTPS with your key (or to the custom API URL you set). On Android, up to 400 characters already in the box are included as context, never from password fields. Nothing is sent on its own.
