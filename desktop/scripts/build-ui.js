@@ -29,6 +29,7 @@ function patchIndex(h) {
   p(/Your key is locked with Android Keystore encryption on this phone and never shown again\. Audio goes straight from your phone to Groq/, "Your key is locked with your system keychain and never shown again. Audio goes straight from your computer to Groq", "privacy");
   p("Allow these once. Wispr then works over every keyboard, in every app.", "Allow these once. Wispr then works in every app.", "perms text");
   p(/<div class="tip hidden" id="restrictedTip">[\s\S]*?<\/div>/, '<div id="restrictedTip" style="display:none"></div>', "restrictedTip");
+  p(/<p class="privacy"[^>]*>When you turn on the keyboard, Android shows[^<]*<\/p>/, "", "no keyboard warning");
   p("(AES-256-GCM, Android Keystore)", "(AES-256-GCM, system keychain)", "legal");
   p(/<div class="row"><label for="bubbleSw">[\s\S]*?id="bubbleSw"><\/div>/, '<div class="row"><label for="bubbleSw">Floating pill<small>A compact silk-wave pill at the bottom of the screen while you speak (✕ cancels, ✓ types). It only adds text, never deletes.</small></label><input type="checkbox" class="switch" id="bubbleSw"></div>', "bubble row");
   p(/<div class="row"><label for="holdSel">/, SHORTCUT_ROWS + `\n      <div class="row"><label for="holdSel">`, "shortcut rows");

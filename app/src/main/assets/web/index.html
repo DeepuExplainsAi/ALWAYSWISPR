@@ -197,7 +197,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
 .grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto var(--space-md)}
 .sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-md)}
 .sheet-head h2{font-size:1.5rem;font-weight:800;letter-spacing:-0.03em}
-.group{padding:var(--space-lg) 0;border-top:1px solid var(--line);display:grid;gap:var(--space-md)}
+.group{padding:var(--space-lg) 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-md)}
 .group > .eyebrow{margin-bottom:-4px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-md)}
 .row label,.row .lbl{font-weight:600;font-size:.9375rem}
@@ -381,7 +381,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
         <select class="sel" id="sttModel"></select></div>
       <div class="row"><label for="llmModel">Polish &amp; translate<small>Groq text model</small></label>
         <select class="sel" id="llmModel"></select></div>
-      <div class="row"><label for="chatModel">AI chat<small>Compound models can search the web</small></label>
+      <div class="row"><label for="chatModel">AI chat<small>For chat. The Search button browses the web.</small></label>
         <select class="sel" id="chatModel"></select></div>
       <div class="row"><label for="refreshModelsBtn">Live Groq models<small id="refreshModelsNote">Fetch new models or remove deprecated ones anytime</small></label>
         <button class="btn" id="refreshModelsBtn" type="button">↻ Refresh</button></div>

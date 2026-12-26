@@ -100,7 +100,8 @@ button{background:none;border:0;cursor:pointer}
 .result.err{color:var(--err)}
 
 .clip{display:flex;align-items:center;gap:6px;margin-bottom:6px;border:1px solid var(--line);border-radius:14px}
-.clip .ct{flex:1;min-width:0;text-align:left;padding:10px 12px;white-space:pre-wrap;word-wrap:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.clip .ct{flex:1;min-width:0;text-align:left;padding:10px 12px}
+.clip .ct span{white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 
 /* models */
 .mlist{display:grid;gap:6px}
@@ -170,7 +171,7 @@ button:active{transform:scale(.95)}
       <div class="composer">
         <button class="cbtn mic" id="vbtn" aria-label="Speak your question" data-on="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button>
         <button class="cbtn mic" id="webBtn" aria-label="Search the web" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
-        <textarea id="q" rows="1" placeholder="Ask anything… (type or tap the mic)" aria-label="Message"></textarea>
+        <textarea id="q" rows="1" placeholder="Ask anything…" aria-label="Message"></textarea>
         <button class="cbtn send" id="send" aria-label="Send" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
       </div>
     </section>
@@ -357,7 +358,7 @@ button:active{transform:scale(.95)}
   async function stopVoice(cancel){
     if (!vOn) return;
     vOn = false; clearInterval(vT); $("vbtn").dataset.on = "false"; $("vbtn").style.setProperty("--lv", 0); $("vlive").classList.add("hidden");
-    q.placeholder = "Ask anything… (type or tap the mic)";
+    q.placeholder = "Ask anything…";
     if (cancel) { N.voiceCancel(); return; }
     q.placeholder = "Writing it down…";
     try {
@@ -365,7 +366,7 @@ button:active{transform:scale(.95)}
       q.value = (q.value ? q.value.trimEnd() + " " : "") + t; syncSend();
       q.scrollTop = q.scrollHeight; toast("Check the text, then tap send");
     } catch (e) { toast(e.message); }
-    finally { q.placeholder = "Ask anything… (type or tap the mic)"; }
+    finally { q.placeholder = "Ask anything…"; }
   }
 
   /* ---------- edit mode ---------- */
@@ -411,7 +412,7 @@ button:active{transform:scale(.95)}
       if (no !== editRunNo) return;
       editLast = t; out.className = "result"; out.textContent = t;
     } catch (e) { if (no !== editRunNo) return; out.className = "result err"; out.textContent = String(e.message || e); }
-    editBusy = false; syncEdit(); out.scrollIntoView({block:"nearest"});
+    editBusy = false; syncEdit(); ($("editActs").classList.contains("hidden") ? out : $("editActs")).scrollIntoView({block:"nearest"});
   }
   $("editRun").onclick = () => runEdit($("editCmd").value.trim());
   $("editSrc").oninput = syncEdit;
@@ -439,7 +440,7 @@ button:active{transform:scale(.95)}
   /* ---------- clipboard (keyboard and PC) ---------- */
   function renderClip(){
     const list = JSON.parse(N.clips());
-    $("clipList").innerHTML = list.map((t,i) => `<div class="clip"><button class="ct" data-i="${i}">${esc(t)}</button><button class="ibtn" data-del="${i}" aria-label="Remove">✕</button></div>`).join("")
+    $("clipList").innerHTML = list.map((t,i) => `<div class="clip"><button class="ct" data-i="${i}"><span>${esc(t)}</span></button><button class="ibtn" data-del="${i}" aria-label="Remove">✕</button></div>`).join("")
       || `<p class="note">Nothing yet. Text you copy shows up here.</p>`;
     $("clipClear").classList.toggle("hidden", !list.length);
     $("clipList").onclick = e => {
