@@ -145,6 +145,10 @@ main{display:flex;flex-direction:column;min-height:0}
 .btn.accent{background:var(--accent);color:var(--accent-ink)}
 .status{font-size:.8125rem;font-weight:600;margin-top:var(--space-xs);min-height:20px}
 .status:empty{display:none}
+.keybox{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r-sm);transition:border-color .2s}
+.keybox:focus-within{border-color:var(--accent)}
+.keybox input{flex:1;min-width:0;min-height:36px;padding:0 12px;border:0;background:none;color:inherit;font:inherit;outline:none}
+.keybox button{flex:none;min-height:36px;padding:0 10px;font-size:.8125rem;font-weight:700;color:var(--ink-2)}
 .status.ok{color:var(--ok)} .status.err{color:var(--err)} .status.wait{color:var(--ink-3)}
 .privacy{margin-top:var(--space-xl);font-size:.8125rem;color:var(--ink-3);max-width:52ch}
 
@@ -400,17 +404,14 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
 
     <div class="group">
       <span class="eyebrow">Groq API key</span>
-      <div class="row hidden" id="savedKeyRow"><label>Saved key<small id="savedKey" style="word-break:break-all"></small></label><button class="btn sm" id="keyShow">Show</button></div>
-      <a class="btn" href="https://console.groq.com/keys" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Get free Groq key ↗</a>
-      <div class="keyrow" style="margin:0;flex-direction:column">
-        <input class="field" id="keyEdit" style="flex:none;width:100%" type="password" autocomplete="off" spellcheck="false" aria-label="Groq API key">
-        <button class="btn" id="keySave">Save new key</button>
+      <div class="keybox">
+        <input id="keyEdit" type="password" placeholder="Paste your Groq key" autocomplete="off" spellcheck="false" aria-label="Groq API key">
+        <button id="keyShow">Show</button><button id="keyCopy">Copy</button>
       </div>
-      <p class="legal" style="margin-top:-8px">To use a different key, paste it above and tap Save new key. It replaces the old one.</p>
       <p class="status" id="keyEditStatus" style="margin:-8px 0 0"></p>
-      <p class="privacy"><b>Your data is yours.</b> Your API key, settings, history and clipboard are saved only on this phone. Wispr has no server, no account and no tracking, so nothing comes to us. Only when you dictate, edit or chat, that audio or text goes straight to Groq (where the Whisper model runs), using your own key.</p>
+      <p class="legal" style="margin-top:-8px">Free key: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></p>
+      <p class="legal" style="margin-top:-8px">Saved only on this phone. Audio and text go only to Groq, with your key.</p>
       <button class="link" id="removeKey" style="justify-self:start;color:var(--err)">Remove key from this device</button>
-      <p class="legal">Stored encrypted (AES-256-GCM, Android Keystore). Shown only when you tap Show.</p>
       <div class="row"><label for="sttModel">Speech engine<small>Large v3 is most accurate for fast speech</small></label>
         <select class="sel" id="sttModel"></select></div>
       <div class="row"><label for="llmModel">Polish &amp; translate<small>Groq text model</small></label>
@@ -807,26 +808,36 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   const dlg = $("settings");
   $("openSettings").onclick = () => {
     S = JSON.parse(N.getSettings());
-    $("keyEdit").value = ""; $("keyEdit").placeholder = "Paste a new key (gsk_…)"; $("keyEditStatus").textContent = "";
+    $("keyEditStatus").textContent = "";
     fillModels();
     $("holdSel").value = S.hold || "panel"; $("fixWrite").checked = S.fixWrite !== false;
     $("autoCopy").checked = S.autoCopy; $("keepHist").checked = S.keepHist; $("sounds").checked = S.sounds; $("spell").value = S.spell;
     $("bubbleSw").checked = S.bubble; $("payPauseSw").checked = S.payPause !== false; $("darkSw").checked = !!S.dark; $("ver").textContent = S.version;
     $("hindiSw").checked = !!S.deva; writesIn();
     renderPerms();
-    savedKey(false);
+    fillKey();
     dlg.showModal();
   };
-  function savedKey(show){
-    $("savedKeyRow").classList.toggle("hidden", !S.hasKey);
-    $("savedKey").textContent = show ? N.revealKey() : (S.keyHint || "gsk_…");
-    $("keyShow").textContent = show ? "Hide" : "Show";
-  }
-  $("keyShow").onclick = () => savedKey($("keyShow").textContent === "Show");
-  dlg.addEventListener("close", () => savedKey(false));
+  // One box: the saved key sits in it (dots), pasting over it saves the new one.
+  const showKey = on => { $("keyEdit").type = on ? "text" : "password"; $("keyShow").textContent = on ? "Hide" : "Show"; };
+  const fillKey = () => { $("keyEdit").value = S.hasKey ? N.revealKey() : ""; showKey(false); };
+  $("keyShow").onclick = () => showKey($("keyEdit").type === "password");
+  $("keyCopy").onclick = () => { if (!S.hasKey) return; N.copy(N.revealKey()); $("keyEditStatus").className = "status ok"; $("keyEditStatus").textContent = "Key copied"; };
+  let checking = false;
+  const saveKey = async () => {
+    const v = $("keyEdit").value.trim();
+    if (checking || !v || (S.hasKey && v === N.revealKey())) return;
+    checking = true;
+    await doVerify($("keyEdit"), $("keyEditStatus"), () => { route(); fillKey(); });
+    checking = false;
+  };
+  $("keyEdit").onfocus = e => setTimeout(() => e.target.select(), 0);
+  $("keyEdit").onpaste = () => setTimeout(saveKey, 0);
+  $("keyEdit").onchange = saveKey;
+  $("keyEdit").onkeydown = e => { if (e.key === "Enter") saveKey(); };
+  dlg.addEventListener("close", () => { $("keyEdit").value = ""; showKey(false); });
   $("closeSettings").onclick = () => dlg.close();
   dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
-  $("keySave").onclick = () => doVerify($("keyEdit"), $("keyEditStatus"), () => { $("keyEdit").value = ""; route(); savedKey(false); });
   $("removeKey").onclick = () => { N.removeKey(); S = JSON.parse(N.getSettings()); dlg.close(); $("keyInput").value = ""; $("keyStatus").textContent = ""; route(); toast("Key removed"); };
   /* models: one catalog (Models.kt) feeds every picker */
   function fillModels(){
