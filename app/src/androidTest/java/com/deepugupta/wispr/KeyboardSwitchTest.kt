@@ -45,6 +45,13 @@ class KeyboardSwitchTest {
         assertTrue("keyboard not selected: $said now=$now all=${sh("ime list -a -s")}", now.startsWith("$pkg/"))
         try {
             openBox(); keys("1-open").click()
+            // leave an error on the keyboard (no key saved), come back: it must be gone
+            Store.get(inst.targetContext).apiKey = ""
+            see(By.desc("Start Wispr dictation"), "1-orb").click()
+            Thread.sleep(2000)
+            device.pressHome()
+            openBox(); keys("1-again").click()
+            see(By.text("Tap the orb and speak"), "1-fresh")
             for ((i, button) in listOf("Emoji", "Edit text", "All features", "Clipboard").withIndex()) {
                 see(By.desc(button), "2$i-key").click()
                 Thread.sleep(2500)

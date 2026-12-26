@@ -146,7 +146,7 @@ class WisprImeService : InputMethodService() {
         showMode()
 
         statusView = TextView(this).apply {
-            text = "Tap the orb and speak"
+            text = READY
             gravity = Gravity.CENTER
             maxLines = 2
             setTextColor(c.hint)
@@ -320,7 +320,12 @@ class WisprImeService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        if (!restarting) { settle(); keyboardBox?.popIn() }
+        if (!restarting) {
+            settle()
+            // the view is reused across apps: an old error and its Retry must not come back (the audio stays in the app's history)
+            if (!busy) { resetUi(READY); retryKey?.visibility = View.GONE }
+            keyboardBox?.popIn()
+        }
         ClipHistory.capture(applicationContext)
         keyboardBox?.rootView?.requestApplyInsets()
         tintNavBar()
@@ -776,6 +781,7 @@ class WisprImeService : InputMethodService() {
     }
 
     companion object {
+        private const val READY = "Tap the orb and speak"
         private const val HOST = "appassets.androidplatform.net"
         private val ACCENT = Color.parseColor("#E8620A")
     }

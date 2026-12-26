@@ -403,46 +403,9 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 <dialog class="sheet" id="newsDlg" aria-labelledby="newsTitle">
   <div class="sheet-in">
     <h2 id="newsTitle">What's new</h2>
-    <h3>New</h3>
-    <ul class="news">
-      <li><b>Teach a word:</b> If Wispr spells a name or word wrong, open Settings, type it correctly, tap “Say it” and speak it your way. Wispr then writes it correctly.</li>
-      <li><b>Web search in AI chat:</b> Tap the search button in AI chat to get answers from the internet.</li>
-      <li><b>Use chat answers:</b> Insert or copy any AI chat answer.</li>
-      <li><b>Edit buttons:</b> Insert puts the edited text into your app, Copy copies it, Clear empties the box.</li>
-      <li data-phone><b>Cut:</b> In Edit, tap Cut, tap the words you do not want, then tap Done.</li>
-      <li><b>Clipboard history:</b> See text you copied earlier and use it again.</li>
-      <li data-phone><b>Emoji key:</b> Type emoji from the Wispr keyboard itself.</li>
-      <li data-phone><b>Delete key:</b> Hold it to remove whole words, or swipe left to select words and remove them.</li>
-      <li><b>API key in Settings:</b> See, copy or change your key. A link helps you get a free Groq key.</li>
-      <li data-phone><b>Permissions and keyboard:</b> Turn off permissions or switch to another keyboard from Settings.</li>
-      <li data-phone><b>Keep your data:</b> When you uninstall, tick “Keep app data” to keep your key and settings.</li>
-      <li><b>This card:</b> After every update it tells you what changed.</li>
-    </ul>
-    <h3>Improved</h3>
-    <ul class="news">
-      <li><b>Polish mode:</b> Your words are arranged into paragraphs, lists and numbered points.</li>
-      <li><b>Similar sentences:</b> Sentences that repeat or contrast each other go on separate lines, so you can tell them apart.</li>
-      <li><b>Understanding speech:</b> Better with fast, half-said or unclear words.</li>
-      <li><b>Spelling rules:</b> They change only whole words, not parts of other words.</li>
-      <li><b>Web search:</b> It knows today's date, so answers are current.</li>
-      <li><b>Hinglish:</b> On Auto detect it stays in English letters.</li>
-      <li><b>Look and feel:</b> Screens, buttons and Settings open and close smoothly.</li>
-      <li data-phone><b>Mini window:</b> It is smaller, so your own text stays visible.</li>
-      <li data-phone><b>Switching apps:</b> The keyboard is steadier when you move between apps.</li>
-      <li data-phone><b>Keyboard spacing:</b> More room between the ABC and clipboard keys.</li>
-      <li><b>Privacy:</b> Your key and history are encrypted on your device. Audio and text go only to Groq over HTTPS.</li>
-    </ul>
     <h3>Fixed</h3>
     <ul class="news">
-      <li><b>Update card:</b> It now appears on the front page after you update.</li>
-      <li data-phone><b>Edit paste:</b> It said “pasted” but no text appeared.</li>
-      <li><b>Buttons:</b> A selected button can be turned off again.</li>
-      <li><b>Hindi words:</b> Some words came out joined together.</li>
-      <li><b>Small screens:</b> Text and buttons are no longer cut off.</li>
-      <li><b>Web search error:</b> “Tool choice is required” no longer appears.</li>
-      <li><b>Live models:</b> “Check what's live on Groq” works in the mini window.</li>
-      <li><b>Settings scrolling:</b> The page behind no longer moves.</li>
-      <li><b>Saved data:</b> It is no longer overwritten if it cannot be unlocked once.</li>
+      <li data-phone><b>Keyboard message:</b> an old error such as “Didn't catch that” and its Retry button no longer stay when you open the keyboard again.</li>
     </ul>
     <div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
   </div>
@@ -954,7 +917,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   };
   // What's new: once per version, only for people who were already using the app.
   const ver = String(S.version);
-  $("newsTitle").textContent = $("newsCardTitle").textContent = "What's new in " + ver;
+  $("newsTitle").textContent = $("newsCardTitle").textContent = "What's new in " + ver.split("-")[0];
   const seeNews = () => { localStorage.setItem("seenNews", ver); $("newsCard").classList.add("hidden"); };
   $("newsOk").onclick = () => { seeNews(); $("newsDlg").close(); };
   $("newsCardOk").onclick = seeNews;
