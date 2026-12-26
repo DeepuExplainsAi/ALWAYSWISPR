@@ -30,6 +30,12 @@ class KeyboardSwitchTest {
     private fun openBox() { sh("am start -W -n $pkg/com.deepugupta.wispr.TypeActivity"); see(By.clazz("android.widget.EditText"), "box").click() }
     private fun keys(step: String) = see(By.text("space"), step)
 
+    /** A permission popup on top of the box would fail the test for the wrong reason. */
+    @org.junit.Before
+    fun allow() {
+        listOf("RECORD_AUDIO", "POST_NOTIFICATIONS").forEach { sh("pm grant $pkg android.permission.$it") }
+    }
+
     private fun useOurKeyboard() {
         val ime = "$pkg/.WisprImeService"
         sh("settings put secure show_ime_with_hard_keyboard 1")
@@ -62,7 +68,6 @@ class KeyboardSwitchTest {
     /** The owner's case: stay on this keyboard, move between apps, and keep talking. */
     @Test
     fun typesAfterAppSwitching() {
-        inst.uiAutomation.grantRuntimePermission(pkg, android.Manifest.permission.RECORD_AUDIO)
         val st = Store.get(inst.targetContext)
         st.apiKey = "gsk_test"
         st.put("baseUrl", "http://127.0.0.1:${fakeGroq { "Kal meeting hai" }.localPort}/")
