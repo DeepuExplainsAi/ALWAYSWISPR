@@ -401,8 +401,9 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
       <span class="eyebrow">Connection</span>
       <div class="keyrow" style="margin:0">
         <input class="field" id="keyEdit" type="password" autocomplete="off" spellcheck="false" aria-label="Groq API key">
-        <button class="btn" id="keySave">Save</button>
+        <button class="btn" id="keySave">Save new key</button>
       </div>
+      <p class="legal" style="margin-top:-8px">To use a different key, paste it above and tap Save new key. It replaces the old one.</p>
       <p class="status" id="keyEditStatus" style="margin:-8px 0 0"></p>
       <div class="row hidden" id="savedKeyRow"><label>Saved key<small id="savedKey" style="word-break:break-all"></small></label><button class="btn sm" id="keyShow">Show</button></div>
       <p class="privacy"><b>Your data is yours.</b> Your API key, settings, history and clipboard are saved only on this phone. Wispr has no server, no account and no tracking, so nothing comes to us. Only when you dictate, edit or chat, that audio or text goes straight to Groq (where the Whisper model runs), using your own key.</p>
@@ -800,7 +801,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   const dlg = $("settings");
   $("openSettings").onclick = () => {
     S = JSON.parse(N.getSettings());
-    $("keyEdit").value = ""; $("keyEdit").placeholder = S.keyHint || "gsk_…"; $("keyEditStatus").textContent = "";
+    $("keyEdit").value = ""; $("keyEdit").placeholder = "Paste a new key (gsk_…)"; $("keyEditStatus").textContent = "";
     fillModels();
     $("holdSel").value = S.hold || "panel"; $("fixWrite").checked = S.fixWrite !== false;
     $("autoCopy").checked = S.autoCopy; $("keepHist").checked = S.keepHist; $("sounds").checked = S.sounds; $("spell").value = S.spell;
@@ -819,7 +820,7 @@ dialog.sheet::backdrop{background:rgba(23,23,12,.35)}
   dlg.addEventListener("close", () => savedKey(false));
   $("closeSettings").onclick = () => dlg.close();
   dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
-  $("keySave").onclick = () => doVerify($("keyEdit"), $("keyEditStatus"), () => { $("keyEdit").placeholder = S.keyHint || "gsk_…"; route(); savedKey(false); });
+  $("keySave").onclick = () => doVerify($("keyEdit"), $("keyEditStatus"), () => { $("keyEdit").value = ""; route(); savedKey(false); });
   $("removeKey").onclick = () => { N.removeKey(); S = JSON.parse(N.getSettings()); dlg.close(); $("keyInput").value = ""; $("keyStatus").textContent = ""; route(); toast("Key removed"); };
   /* models: one catalog (Models.kt) feeds every picker */
   function fillModels(){
