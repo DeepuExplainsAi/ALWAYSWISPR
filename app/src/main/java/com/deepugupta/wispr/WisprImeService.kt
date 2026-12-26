@@ -169,7 +169,7 @@ class WisprImeService : InputMethodService() {
             setPadding(dp(11), dp(6), dp(11), dp(6))
         }, 0, LinearLayout.LayoutParams(dp(42), dp(32)))
         status.addView(View(this), LinearLayout.LayoutParams(dp(42), 1)) // keeps the status line centred
-        box.addView(status, LinearLayout.LayoutParams(-1, dp(34)))
+        box.addView(status, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(6) })
 
         // Edit | orb | delete. The orb and its recording pill are the same view the floating orb uses.
         val stage = FrameLayout(this)
