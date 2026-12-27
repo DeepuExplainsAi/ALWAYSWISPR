@@ -191,12 +191,16 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         }
         keys = KeysView(ime, this).apply {
             colors = this@Board.colors
-            rowHeight = when (store.str("kbHeight")) { "S" -> 46f; "L" -> 58f; else -> 52f }
+            // Gboard's proportions: a row follows the screen's width, so keys keep their shape on every phone
+            val m = ime.resources.displayMetrics
+            val wide = minOf(m.widthPixels, m.heightPixels) / m.density
+            val share = when (store.str("kbHeight")) { "S" -> 0.11f; "L" -> 0.136f; else -> 0.121f }
+            rowHeight = (wide * share).coerceIn(38f, 64f)
         }
         view = LinearLayout(ime).apply {
             orientation = LinearLayout.VERTICAL
             clipChildren = false
-            setPadding(dp(3), dp(3), dp(3), dp(4))
+            setPadding(dp(1), dp(3), dp(1), dp(4))
             addView(strip, LinearLayout.LayoutParams(-1, dp(48)))
             val hand = store.str("kbHand")
             val side = if (hand == "Off") 0 else ime.resources.displayMetrics.widthPixels / 6

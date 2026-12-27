@@ -162,7 +162,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             c.drawRoundRect(s.r.left + gapX, s.r.top + gapY, s.r.right - gapX, s.r.bottom - gapY, corner, corner, paint)
             paint.color = if (accent) colors.onAccent else colors.ink
             val label = if (k.id == Layouts.SHIFT && shifted) "⬆" else shownLabel(k)
-            paint.textSize = (if (k.action && label.length > 1) 14f else 23f) * dp
+            paint.textSize = (if (k.action && label.length > 1) 14f else 24f) * dp
             paint.typeface = if (special) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             if (k.id == Layouts.SPACE) paint.color = colors.hint
             // drawn icons, not emoji, so they stay grey like Gboard's
