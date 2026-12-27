@@ -1,4 +1,4 @@
-import subprocess as sp
+import subprocess as sp, wave, numpy as np
 from gtts import gTTS
 from faster_whisper import WhisperModel
 def say(n, parts):
@@ -16,5 +16,5 @@ m=WhisperModel("large-v3",device="cpu",compute_type="int8")
 for n,p in C.items():
     say(n,p)
     for tag,kw in [("auto",{}),("hi",{"language":"hi"}),("auto+words",{"initial_prompt":V}),("hi+words",{"language":"hi","initial_prompt":V}),("auto+hint",{"initial_prompt":HINT})]:
-        seg,info=m.transcribe(n+".wav",temperature=0,beam_size=5,condition_on_previous_text=True,**kw)
+        seg,info=m.transcribe(np.frombuffer(wave.open(n+".wav").readframes(10**8),np.int16).astype(np.float32)/32768,temperature=0,beam_size=5,condition_on_previous_text=True,**kw)
         print("RESULT",n,tag,info.language,"|"," ".join(s.text.strip() for s in seg),flush=True)
