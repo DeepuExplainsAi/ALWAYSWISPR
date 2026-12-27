@@ -1,0 +1,469 @@
+// Wispr by Deepu Gupta. Copyright 2026 Deepu Gupta. SPDX-License-Identifier: Apache-2.0
+package com.deepugupta.wispr.kb
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.inputmethodservice.InputMethodService
+import android.media.AudioManager
+import android.os.SystemClock
+import android.text.Editable
+import android.text.InputType
+import android.text.TextUtils
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.deepugupta.wispr.BubbleView
+import com.deepugupta.wispr.Crypto
+import com.deepugupta.wispr.DeleteKey
+import com.deepugupta.wispr.Store
+import com.deepugupta.wispr.press
+import java.io.File
+
+/**
+ * The Advanced keyboard: a strip (menu, suggestions, mode, mic pill) over a full set of keys. Typing is
+ * offline; voice, AI and clipboard stay with the Wispr service, reached through [Host].
+ */
+class Board(private val ime: InputMethodService, private val host: Host) : KeysView.Listener {
+    interface Host {
+        fun panel(tab: String)
+        fun switchKeyboard()
+        fun openApp()
+        fun rebuild()
+        fun markForDelete(n: Int?)
+    }
+
+    private val store = Store.get(ime.applicationContext)
+    private val dp = ime.resources.displayMetrics.density
+    private fun dp(v: Int) = (v * dp + 0.5f).toInt()
+
+    private enum class Page { LETTERS, SYM, SYM2, NUMBERS, CURSOR, MENU }
+
+    private var page = Page.LETTERS
+    private var shift = 0 // 0 off, 1 next letter, 2 locked
+    private var shiftAt = 0L
+    private var selecting = false
+    private var field = ""
+    private var secret = false
+    private var plain = false // no suggestions or autocorrect in this box
+    private var typedShift = false
+    /** What autocorrect replaced, so one Delete brings it back. */
+    private var fixed: Pair<String, String>? = null
+    private var glided: String? = null
+
+    private lateinit var keys: KeysView
+    private lateinit var chips: List<TextView>
+    private lateinit var chipRow: LinearLayout
+    private lateinit var modeChip: TextView
+    private lateinit var colors: KeysView.Colors
+
+    lateinit var strip: FrameLayout private set
+    lateinit var row: LinearLayout private set
+    lateinit var status: TextView private set
+    lateinit var retry: TextView private set
+    lateinit var mic: BubbleView private set
+    lateinit var view: LinearLayout private set
+
+    private val ic: InputConnection? get() = ime.currentInputConnection
+    private val dummy = View(ime)
+    private val deleteKey = DeleteKey(
+        one = ::backspace,
+        before = { ic?.getTextBeforeCursor(2000, 0)?.toString().orEmpty() },
+        cut = { n -> if (n > 0) ic?.deleteSurroundingText(n, 0); update() },
+        preview = host::markForDelete
+    )
+
+    /** Builds the views; [dark] picks the palette. */
+    fun build(dark: Boolean): View {
+        fun c(hex: String) = Color.parseColor(hex)
+        colors = if (dark) KeysView.Colors(c("#2E2F36"), c("#3E404A"), c("#F4F4F5"), c("#9A9BA6"), c("#F26A0A"), Color.WHITE, c("#4A4C58"))
+        else KeysView.Colors(c("#FFFFFF"), c("#D9DBE1"), c("#18181B"), c("#6B6C75"), c("#F26A0A"), Color.WHITE, c("#FFFFFF"))
+
+        fun text(size: Float) = TextView(ime).apply {
+            gravity = Gravity.CENTER
+            setTextColor(colors.ink)
+            textSize = size
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        fun pill(color: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(16).toFloat() }
+
+        val menu = text(18f).apply {
+            this.text = "▦"
+            contentDescription = "Keyboard menu"
+            background = pill(colors.key)
+            setOnClickListener { show(if (page == Page.MENU) Page.LETTERS else Page.MENU) }
+        }
+        chips = List(3) { i -> text(15f).apply { setOnClickListener { pick(i) } } }
+        chipRow = LinearLayout(ime).apply { chips.forEach { addView(it, LinearLayout.LayoutParams(0, -1, 1f)) } }
+        status = text(12f).apply {
+            maxLines = 2
+            setTextColor(colors.hint)
+            visibility = View.GONE
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
+                    chipRow.visibility = if (s.isNullOrEmpty()) View.VISIBLE else View.INVISIBLE
+                }
+            })
+        }
+        retry = text(13f).apply {
+            this.text = "↻ Retry"
+            setTextColor(colors.onAccent)
+            typeface = Typeface.DEFAULT_BOLD
+            background = pill(colors.accent)
+            setPadding(dp(10), 0, dp(10), 0)
+            visibility = View.GONE
+        }
+        val middle = LinearLayout(ime).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(FrameLayout(ime).apply {
+                addView(chipRow, FrameLayout.LayoutParams(-1, -1))
+                addView(status, FrameLayout.LayoutParams(-1, -1))
+            }, LinearLayout.LayoutParams(0, -1, 1f))
+            addView(retry, LinearLayout.LayoutParams(-2, dp(30)))
+        }
+        modeChip = text(12f).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            background = pill(colors.key)
+            setOnClickListener {
+                val modes = listOf("write", "polish", "translate")
+                store.put("mode", modes[(modes.indexOf(store.str("mode")) + 1) % modes.size])
+                showMode()
+            }
+        }
+        row = LinearLayout(ime).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(menu, LinearLayout.LayoutParams(dp(36), dp(34)))
+            addView(middle, LinearLayout.LayoutParams(0, -1, 1f))
+            addView(modeChip, LinearLayout.LayoutParams(dp(64), dp(30)))
+        }
+        mic = BubbleView(ime).apply {
+            orbDp = 46f
+            val room = ime.resources.displayMetrics.widthPixels / dp - 12
+            pillDp = minOf(room, when (store.str("kbPill")) { "S" -> 176f; "L" -> 340f; else -> 250f })
+        }
+        strip = FrameLayout(ime).apply {
+            clipChildren = false
+            addView(row, FrameLayout.LayoutParams(-1, -1).apply { rightMargin = dp(48) })
+            addView(mic, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.CENTER_VERTICAL))
+        }
+        keys = KeysView(ime, this).apply {
+            colors = this@Board.colors
+            rowHeight = when (store.str("kbHeight")) { "S" -> 46f; "L" -> 60f; else -> 52f }
+        }
+        view = LinearLayout(ime).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            setPadding(dp(3), dp(3), dp(3), dp(4))
+            addView(strip, LinearLayout.LayoutParams(-1, dp(48)))
+            val hand = store.str("kbHand")
+            val side = if (hand == "Off") 0 else ime.resources.displayMetrics.widthPixels / 6
+            addView(keys, LinearLayout.LayoutParams(-1, -2).apply {
+                leftMargin = if (hand == "Right") side else 0
+                rightMargin = if (hand == "Left") side else 0
+            })
+        }
+        showMode()
+        show(page)
+        return view
+    }
+
+    /** The mic sits at the end of the strip; while recording its pill takes the middle. */
+    fun recording(on: Boolean) {
+        (mic.layoutParams as FrameLayout.LayoutParams).gravity = (if (on) Gravity.CENTER_HORIZONTAL else Gravity.END) or Gravity.CENTER_VERTICAL
+        mic.requestLayout()
+    }
+
+    fun showMode() {
+        modeChip.text = store.str("mode").replaceFirstChar { it.uppercase() }
+    }
+
+    /** A new text box: pick the layout and what is safe to do in it. */
+    fun start(info: EditorInfo?) {
+        val type = info?.inputType ?: 0
+        val cls = type and InputType.TYPE_MASK_CLASS
+        val variation = type and InputType.TYPE_MASK_VARIATION
+        val password = cls == InputType.TYPE_CLASS_TEXT && variation in PASSWORDS ||
+            cls == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        secret = password || (info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
+        field = when {
+            cls != InputType.TYPE_CLASS_TEXT -> ""
+            variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS -> "email"
+            variation == InputType.TYPE_TEXT_VARIATION_URI -> "url"
+            else -> ""
+        }
+        plain = secret || field.isNotEmpty() || type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0
+        shift = 0; selecting = false; fixed = null; glided = null
+        show(if (cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME) Page.NUMBERS else Page.LETTERS)
+        update()
+    }
+
+    private val hindi get() = store.bool("kbHindi")
+
+    private fun show(p: Page) {
+        page = p
+        keys.glide = store.bool("kbGlide") && !secret && !hindi
+        keys.rows = when (p) {
+            Page.LETTERS -> if (hindi) Layouts.hindi(shift > 0) else Layouts.letters(store.bool("kbNumRow") || secret, field)
+            Page.SYM -> Layouts.symbols(1)
+            Page.SYM2 -> Layouts.symbols(2)
+            Page.NUMBERS -> Layouts.numbers()
+            Page.CURSOR -> Layouts.editPad(selecting)
+            Page.MENU -> Layouts.menu(
+                listOf(":lang" to "kbHindi", ":numrow" to "kbNumRow", ":glide" to "kbGlide", ":correct" to "kbCorrect", ":sound" to "kbSound", ":vibrate" to "kbVibrate")
+                    .filter { store.bool(it.second) }.map { it.first }.toSet(),
+                store.str("kbHeight"), store.str("kbPill"), store.str("kbHand")
+            )
+        }
+        keys.shifted = shift > 0 && p == Page.LETTERS
+        keys.caps = shift == 2
+    }
+
+    // ---------- keys ----------
+    override fun down(key: Key) {
+        if (store.bool("kbVibrate")) keys.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+        if (store.bool("kbSound")) (ime.getSystemService(Context.AUDIO_SERVICE) as AudioManager).playSoundEffect(
+            when (key.id) {
+                Layouts.DEL -> AudioManager.FX_KEYPRESS_DELETE
+                Layouts.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
+                Layouts.ENTER -> AudioManager.FX_KEYPRESS_RETURN
+                else -> AudioManager.FX_KEYPRESS_STANDARD
+            }, 0.6f
+        )
+    }
+
+    override fun delete(action: Int, x: Float) {
+        val e = MotionEvent.obtain(0, SystemClock.uptimeMillis(), action, x, 0f, 0)
+        deleteKey.onTouch(dummy, e)
+        e.recycle()
+    }
+
+    override fun spaceHeld() = host.switchKeyboard()
+
+    override fun cursor(steps: Int) {
+        repeat(minOf(20, kotlin.math.abs(steps))) { arrow(if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT) }
+    }
+
+    private fun arrow(code: Int) {
+        val meta = if (selecting) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0
+        val now = SystemClock.uptimeMillis()
+        ic?.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0, meta))
+        ic?.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0, meta))
+    }
+
+    override fun tap(key: Key) {
+        status.text = ""
+        retry.visibility = View.GONE
+        val id = key.id
+        if (!id.startsWith(":")) return type(if (shift > 0 && page == Page.LETTERS) id.uppercase() else id)
+        fun flip(k: String) { store.put(k, !store.bool(k)); show(page) }
+        fun cycle(k: String, all: List<String>) { store.put(k, all[(all.indexOf(store.str(k)) + 1) % all.size]); host.rebuild() }
+        when (id) {
+            Layouts.SHIFT -> {
+                val now = SystemClock.uptimeMillis()
+                shift = when { shift == 1 && now - shiftAt < 400 -> 2; shift > 0 -> 0; else -> 1 }
+                shiftAt = now
+                show(page)
+            }
+            Layouts.SPACE -> type(" ")
+            Layouts.ENTER -> enter()
+            ":sym" -> show(Page.SYM)
+            ":sym2" -> show(Page.SYM2)
+            ":abc" -> { selecting = false; show(Page.LETTERS) }
+            ":lang" -> { store.put("kbHindi", !hindi); shift = 0; show(Page.LETTERS); update() }
+            ":cursor" -> show(Page.CURSOR)
+            ":emoji" -> { show(Page.LETTERS); host.panel("emoji") }
+            ":clip" -> { show(Page.LETTERS); host.panel("clip") }
+            ":aiedit" -> { show(Page.LETTERS); host.panel("edit") }
+            ":ai" -> { show(Page.LETTERS); host.panel("home") }
+            ":app" -> host.openApp()
+            ":switch" -> host.switchKeyboard()
+            ":theme" -> { store.put("kbDark", !store.bool("kbDark")); host.rebuild() }
+            ":numrow" -> flip("kbNumRow")
+            ":glide" -> flip("kbGlide")
+            ":correct" -> flip("kbCorrect")
+            ":sound" -> flip("kbSound")
+            ":vibrate" -> flip("kbVibrate")
+            ":height" -> cycle("kbHeight", listOf("S", "M", "L"))
+            ":pill" -> cycle("kbPill", listOf("S", "M", "L"))
+            ":hand" -> cycle("kbHand", listOf("Off", "Left", "Right"))
+            ":left" -> arrow(KeyEvent.KEYCODE_DPAD_LEFT)
+            ":right" -> arrow(KeyEvent.KEYCODE_DPAD_RIGHT)
+            ":up" -> arrow(KeyEvent.KEYCODE_DPAD_UP)
+            ":down" -> arrow(KeyEvent.KEYCODE_DPAD_DOWN)
+            ":home" -> arrow(KeyEvent.KEYCODE_MOVE_HOME)
+            ":end" -> arrow(KeyEvent.KEYCODE_MOVE_END)
+            ":select" -> { selecting = !selecting; show(page) }
+            ":all" -> ic?.performContextMenuAction(android.R.id.selectAll)
+            ":cut" -> { ic?.performContextMenuAction(android.R.id.cut); selecting = false; show(page) }
+            ":copy" -> ic?.performContextMenuAction(android.R.id.copy)
+            ":paste" -> ic?.performContextMenuAction(android.R.id.paste)
+        }
+    }
+
+    private fun enter() {
+        val options = ime.currentInputEditorInfo?.imeOptions ?: 0
+        val action = options and EditorInfo.IME_MASK_ACTION
+        if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED && options and EditorInfo.IME_FLAG_NO_ENTER_ACTION == 0)
+            ic?.performEditorAction(action)
+        else ime.sendKeyChar('\n')
+        fixed = null; glided = null
+    }
+
+    private fun wordBefore(): String {
+        val t = ic?.getTextBeforeCursor(48, 0)?.toString().orEmpty()
+        return t.takeLastWhile { it.isLetter() || it == '\'' || Character.getType(it).toByte() == Character.NON_SPACING_MARK || Character.getType(it).toByte() == Character.COMBINING_SPACING_MARK }
+    }
+
+    private fun type(s: String) {
+        val c = ic ?: return
+        glided = null
+        fixed = null
+        val separator = s.length == 1 && s[0] in " .,?!;:\n"
+        c.beginBatchEdit()
+        if (separator && !plain && !hindi && store.bool("kbCorrect")) {
+            val word = wordBefore()
+            val better = word.takeIf { it.isNotEmpty() }?.let { words.correct(it) }
+            if (better != null && better != word) {
+                c.deleteSurroundingText(word.length, 0)
+                c.commitText(better, 1)
+                fixed = word + s to better + s
+            }
+        }
+        val before = if (s == " " && !secret) c.getTextBeforeCursor(2, 0)?.toString().orEmpty() else ""
+        // two spaces make a full stop, as people expect
+        if (before.length == 2 && before[1] == ' ' && before[0].isLetterOrDigit()) {
+            c.deleteSurroundingText(1, 0)
+            c.commitText(". ", 1)
+        } else c.commitText(s, 1)
+        c.endBatchEdit()
+        if (shift == 1 && s.length == 1 && s[0].isLetter()) { shift = 0; show(page) }
+        if (shift == 1 && hindi) { shift = 0; show(page) }
+        if (s == " " && (page == Page.SYM || page == Page.SYM2)) show(Page.LETTERS)
+        update()
+    }
+
+    fun backspace() {
+        val c = ic ?: return
+        val undo = fixed
+        val glide = glided
+        fixed = null; glided = null
+        when {
+            undo != null && c.getTextBeforeCursor(undo.second.length, 0)?.toString() == undo.second -> {
+                c.deleteSurroundingText(undo.second.length, 0)
+                c.commitText(undo.first, 1)
+                keep(undo.first.dropLast(1)) // they meant it: never correct this word again
+            }
+            glide != null && c.getTextBeforeCursor(glide.length, 0)?.toString() == glide -> c.deleteSurroundingText(glide.length, 0)
+            else -> ime.sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+        }
+        update()
+    }
+
+    override fun glide(trace: List<Pair<Float, Float>>, keys: Map<Char, Pair<Float, Float>>, keyWidth: Float) {
+        val c = ic ?: return
+        val found = words.glide(trace, keys, keyWidth, 4)
+        if (found.isEmpty()) return
+        val before = c.getTextBeforeCursor(1, 0)?.toString().orEmpty()
+        val space = if (before.isEmpty() || before[0].isWhitespace() || before[0] in "([{\"'") "" else " "
+        val word = found[0].let { if (shift == 2) it.uppercase() else if (shift == 1) it.replaceFirstChar(Char::uppercase) else it }
+        status.text = ""
+        c.commitText(space + word, 1)
+        glided = space + word
+        fixed = null
+        if (shift == 1) { shift = 0; show(page) }
+        suggest(found.drop(1).take(3))
+    }
+
+    // ---------- suggestions ----------
+    private var offered: List<String> = emptyList()
+
+    private fun suggest(list: List<String>, keepTyped: String = "") {
+        offered = if (keepTyped.isEmpty()) list.take(3) else listOf(keepTyped) + list.take(2)
+        // best word in the middle, where the thumb is
+        chips.forEachIndexed { i, chip ->
+            val w = offered.getOrNull(ORDER[i])
+            chip.text = if (w != null && w == keepTyped) "“$w”" else w.orEmpty()
+            chip.typeface = if (i == 1) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        }
+        typedShift = keepTyped.isNotEmpty()
+    }
+
+    private fun pick(i: Int) {
+        val word = offered.getOrNull(ORDER[i]) ?: return
+        val c = ic ?: return
+        val glide = glided
+        if (glide != null && c.getTextBeforeCursor(glide.length, 0)?.toString() == glide) {
+            val new = glide.takeWhile { it == ' ' } + word
+            c.deleteSurroundingText(glide.length, 0)
+            c.commitText(new, 1)
+            glided = new
+            return
+        }
+        if (typedShift && ORDER[i] == 0) keep(word)
+        c.deleteSurroundingText(wordBefore().length, 0)
+        c.commitText("$word ", 1)
+        fixed = null
+        update()
+    }
+
+    /** Shift for a new sentence, and words for what is being typed. */
+    fun update() {
+        if (!::keys.isInitialized) return
+        val info = ime.currentInputEditorInfo
+        if (shift != 2 && page == Page.LETTERS && !hindi) {
+            val want = if (!plain && info != null && (ic?.getCursorCapsMode(info.inputType) ?: 0) != 0) 1 else 0
+            if (want != shift && SystemClock.uptimeMillis() - shiftAt > 600) { shift = want; keys.shifted = want > 0 }
+        }
+        if (glided != null) return
+        val word = if (plain || hindi) "" else wordBefore()
+        if (word.isEmpty()) return suggest(emptyList())
+        val fix = words.correct(word)
+        val list = (listOfNotNull(fix) + words.complete(word, 4)).filter { it != word }.distinct()
+        suggest(list, if (words.knows(word) && fix == null) "" else word)
+    }
+
+    // ---------- words ----------
+    private val learned get() = File(ime.filesDir, "words.enc")
+
+    private fun keep(word: String) {
+        if (secret || word.length < 2 || words.knows(word)) return
+        words.learn(word)
+        runCatching {
+            val old = if (learned.exists()) String(Crypto.decrypt(learned.readBytes())) else ""
+            learned.writeBytes(Crypto.encrypt((old + word + "\n").toByteArray()))
+        }
+    }
+
+    private val words: Dict get() = dict ?: load()
+
+    private fun load(): Dict = synchronized(LOCK) {
+        dict ?: Dict().also { d ->
+            fun lines(name: String) = ime.assets.open("dict/$name").bufferedReader().readLines().asSequence()
+            d.load(lines("en.txt") + lines("hinglish.txt"))
+            runCatching { String(Crypto.decrypt(learned.readBytes())).lines().filter { it.isNotBlank() }.forEach(d::learn) }
+            dict = d
+        }
+    }
+
+    /** Read the words off the main thread, before the first key. */
+    fun warm() { if (dict == null) Thread { runCatching { load() } }.start() }
+
+    private companion object {
+        val ORDER = intArrayOf(1, 0, 2)
+        val PASSWORDS = setOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
+        val LOCK = Any()
+        @Volatile var dict: Dict? = null
+    }
+}

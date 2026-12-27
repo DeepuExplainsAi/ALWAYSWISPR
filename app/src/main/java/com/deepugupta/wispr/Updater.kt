@@ -298,6 +298,13 @@ object Updater {
         }
     }
 
+    /** Each build updates only to its own APK. */
+    private val APK_PREFIX = when {
+        BuildConfig.ADVANCED -> "Advanced-Whisper-Keyboard-"
+        BuildConfig.ORB -> "Wispr-Orb-"
+        else -> "Keyboard-Wispr-"
+    }
+
     private fun parse(j: JSONObject): Release {
         val tag = j.optString("tag_name")
         if (tag.isBlank()) throw IOException("Release has no tag")
@@ -309,14 +316,15 @@ object Updater {
             val name = a.optString("name")
             val url = a.optString("browser_download_url")
             if (name.equals("SHA256SUMS.txt", true)) sums = url
-            if (!name.endsWith(".apk", true) || name.startsWith("Keyboard-") == BuildConfig.ORB) continue
+            if (!name.endsWith(".apk", true) || !name.startsWith(APK_PREFIX)) continue
             val score = (if (name.contains("wispr", true)) 2 else 0) + (if (name.contains("release", true) || !name.contains("debug", true)) 1 else 0)
             if (score > bestScore) {
                 bestScore = score; apkUrl = url; apkName = name; size = a.optLong("size")
                 sha = a.optString("digest").removePrefix("sha256:").takeIf { it.length == 64 } ?: ""
             }
         }
-        if (apkUrl.isBlank()) throw UpdateError("The latest release ($tag) has no APK attached yet. Try again in a few minutes.")
+        // the Advanced build can be ahead of the latest stable, which has no APK for it: that is not a fault
+        if (apkUrl.isBlank()) throw UpdateError("The latest release ($tag) has no APK attached yet. Try again in a few minutes.", noRelease = BuildConfig.ADVANCED)
         return Release(
             version = tag.removePrefix("v").removePrefix("V"), tag = tag,
             title = j.optString("name").ifBlank { tag }, notes = j.optString("body").take(8000),
@@ -331,7 +339,7 @@ object Updater {
             val loc = r.header("Location") ?: throw IOException("GitHub ${r.code}")
             val tag = Uri.decode(loc.substringAfter("/releases/tag/", "").substringBefore('?'))
             if (tag.isBlank()) throw UpdateError("No release published yet on github.com/$repo", noRelease = true)
-            val name = if (BuildConfig.ORB) "Wispr-Orb-$tag.apk" else "Keyboard-Wispr-$tag.apk"
+            val name = "$APK_PREFIX$tag.apk"
             val dl = "$WEB$repo/releases/download/$tag/"
             return Release(tag.removePrefix("v"), tag, "Wispr $tag", "", "$WEB$repo/releases/tag/$tag", dl + name, name, 0, "", dl + "SHA256SUMS.txt")
         }

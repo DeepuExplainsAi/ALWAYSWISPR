@@ -47,9 +47,11 @@ class BubbleView(ctx: Context) : View(ctx) {
     private var lastT = 0L
     private val wave = VoiceWave()
 
-    // 56dp orb, 176x46dp recording pill
-    private val orbBox get() = d(56f)
-    private val pillW get() = d(176f)
+    // 56dp orb, 176x46dp recording pill; the Advanced keyboard resizes both to sit in its top strip
+    var orbDp = 56f
+    var pillDp = 176f
+    private val orbBox get() = d(orbDp)
+    private val pillW get() = d(pillDp)
     private val pillH get() = d(46f)
 
     private val body = Paint(Paint.ANTI_ALIAS_FLAG)

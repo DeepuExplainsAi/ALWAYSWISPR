@@ -42,6 +42,7 @@ import android.widget.TextView
 import android.widget.Toast
 import android.widget.ImageView
 import android.widget.ImageButton
+import com.deepugupta.wispr.kb.Board
 import android.view.inputmethod.ExtractedTextRequest
 import android.graphics.Typeface
 import androidx.webkit.WebViewAssetLoader
@@ -73,6 +74,8 @@ class WisprImeService : InputMethodService() {
     private var sideKeys: List<View> = emptyList()
     private var panelBox: FrameLayout? = null
     private var panelWeb: WebView? = null
+    /** The full typing keyboard, only in the Advanced build. */
+    private var board: Board? = null
 
     private val levelRun = object : Runnable {
         override fun run() {
@@ -89,7 +92,7 @@ class WisprImeService : InputMethodService() {
         getSystemService(ClipboardManager::class.java)?.addPrimaryClipChangedListener(clipWatch)
     }
 
-    private val clipWatch = ClipboardManager.OnPrimaryClipChangedListener { ClipHistory.capture(applicationContext) }
+    private val clipWatch = ClipboardManager.OnPrimaryClipChangedListener { if (!secretBox()) ClipHistory.capture(applicationContext) }
     private var deleteKey: DeleteKey? = null
 
     override fun onCreateInputView(): View {
@@ -104,6 +107,7 @@ class WisprImeService : InputMethodService() {
                 insets
             }
         }
+        if (BuildConfig.ADVANCED) return advancedView(outer)
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), dp(8), dp(8), dp(8))
@@ -197,25 +201,7 @@ class WisprImeService : InputMethodService() {
         sideKeys = listOf(edit, delete)
         stage.addView(edit, FrameLayout.LayoutParams(dp(56), dp(48), Gravity.START or Gravity.CENTER_VERTICAL))
         stage.addView(delete, FrameLayout.LayoutParams(dp(56), dp(48), Gravity.END or Gravity.CENTER_VERTICAL))
-        orb = BubbleView(this).apply {
-            var downX = 0f
-            setOnTouchListener { v, e ->
-                if (e.action == MotionEvent.ACTION_DOWN) downX = e.x
-                when (e.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> v.press(true)
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.press(false)
-                }
-                false
-            }
-            setOnClickListener {
-                when {
-                    busy -> {}
-                    !recording -> startRecording()
-                    zoneAt(downX) == BubbleView.Zone.CANCEL -> cancelRecording()
-                    zoneAt(downX) == BubbleView.Zone.DONE -> stopAndDictate()
-                }
-            }
-        }
+        orb = BubbleView(this).also(::wireOrb)
         stage.addView(orb, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         box.addView(stage, LinearLayout.LayoutParams(-1, dp(68)))
 
@@ -235,6 +221,10 @@ class WisprImeService : InputMethodService() {
         bottom.addView(iconKey(R.drawable.kb_enter, "Enter", c.key, c.ink) { sendKeyChar('\n') }, LinearLayout.LayoutParams(0, dp(52), 0.8f))
         box.addView(bottom, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
 
+        return withPanel(outer, box)
+    }
+
+    private fun withPanel(outer: FrameLayout, box: View): View {
         panelBox = FrameLayout(this).apply { visibility = View.GONE }
         panelWeb?.destroy()
         panelWeb = null
@@ -243,6 +233,58 @@ class WisprImeService : InputMethodService() {
         outer.addView(box, FrameLayout.LayoutParams(-1, -2))
         outer.addView(panelBox, FrameLayout.LayoutParams(-1, panelHeight(300)))
         return outer
+    }
+
+    private fun advancedView(outer: FrameLayout): View {
+        val b = Board(this, object : Board.Host {
+            override fun panel(tab: String) { if (!recording && !busy) openMiniPanel(tab) }
+            override fun switchKeyboard() = this@WisprImeService.switchKeyboard()
+            override fun openApp() = openWispr(null)
+            override fun rebuild() {
+                if (recording || busy) return
+                setInputView(onCreateInputView())
+                board?.start(currentInputEditorInfo)
+                tintNavBar()
+            }
+            override fun markForDelete(n: Int?) = this@WisprImeService.markForDelete(n)
+        })
+        board = b
+        deleteKey = null
+        modeButtons = emptyList()
+        b.build(store.bool("kbDark"))
+        b.warm()
+        keyboardBox = b.view
+        statusView = b.status
+        retryKey = b.retry
+        orb = b.mic.also(::wireOrb)
+        sideKeys = listOf(b.row)
+        b.view.layoutParams = FrameLayout.LayoutParams(-1, -2)
+        return withPanel(outer, b.view)
+    }
+
+    private fun wireOrb(o: BubbleView) {
+        var downX = 0f
+        o.setOnTouchListener { v, e ->
+            if (e.action == MotionEvent.ACTION_DOWN) downX = e.x
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> v.press(true)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.press(false)
+            }
+            false
+        }
+        o.setOnClickListener {
+            when {
+                busy -> {}
+                !recording -> startRecording()
+                o.zoneAt(downX) == BubbleView.Zone.CANCEL -> cancelRecording()
+                o.zoneAt(downX) == BubbleView.Zone.DONE -> stopAndDictate()
+            }
+        }
+    }
+
+    override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        board?.update()
     }
 
     private var swipeCursor = -1
@@ -331,6 +373,7 @@ class WisprImeService : InputMethodService() {
             if (busy) { show(BubbleView.Mode.WORK); statusView?.text = "Writing it down…" } // still finishing the last one
             keyboardBox?.popIn()
         }
+        if (restarting) board?.update() else board?.start(info)
         if (recording) {
             // Another app (even the home screen, for a moment) gets the same short wait; ✓ there only copies.
             val back = info?.packageName == spokeIn
@@ -351,6 +394,7 @@ class WisprImeService : InputMethodService() {
     }
 
     private fun showMode() {
+        board?.showMode()
         val c = colors()
         val mode = store.str("mode")
         modeButtons.forEach { (id, b) ->
@@ -658,6 +702,7 @@ class WisprImeService : InputMethodService() {
     /** Orb, pill or spinning orb. The side keys make room for the pill. */
     private fun show(mode: BubbleView.Mode) {
         orb?.setMode(mode)
+        board?.recording(mode == BubbleView.Mode.REC)
         sideKeys.forEach {
             val hide = mode == BubbleView.Mode.REC
             if (!hide && it.visibility != View.VISIBLE) { it.alpha = 0f; it.animate().alpha(1f).setDuration(220) }

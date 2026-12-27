@@ -45,8 +45,10 @@ android {
     // "Restricted setting" step, and Google Pay has nothing to block. Same app id and key, so either updates the other.
     flavorDimensions += "typing"
     productFlavors {
-        create("full") { dimension = "typing"; buildConfigField("boolean", "ORB", "true") }
-        create("keyboard") { dimension = "typing"; buildConfigField("boolean", "ORB", "false") }
+        create("full") { dimension = "typing"; buildConfigField("boolean", "ORB", "true"); buildConfigField("boolean", "ADVANCED", "false") }
+        create("keyboard") { dimension = "typing"; buildConfigField("boolean", "ORB", "false"); buildConfigField("boolean", "ADVANCED", "false") }
+        // the whole typing keyboard plus voice; same app id and key, so it replaces the other two
+        create("advanced") { dimension = "typing"; buildConfigField("boolean", "ORB", "false"); buildConfigField("boolean", "ADVANCED", "true") }
     }
 
     signingConfigs {

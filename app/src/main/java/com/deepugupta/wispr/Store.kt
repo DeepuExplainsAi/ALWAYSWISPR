@@ -256,7 +256,10 @@ class Store private constructor(private val app: Context) {
             "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to true,
             "autoCopy" to true, "keepHist" to true, "sounds" to false, "spell" to "",
             "dark" to false, "bubble" to true, "payPause" to true,
-            "updates" to "auto"
+            "updates" to "auto",
+            // Advanced keyboard
+            "kbNumRow" to false, "kbGlide" to true, "kbCorrect" to true, "kbSound" to false, "kbVibrate" to true,
+            "kbHindi" to false, "kbHeight" to "M", "kbPill" to "M", "kbHand" to "Off"
         )
 
         @Volatile private var inst: Store? = null

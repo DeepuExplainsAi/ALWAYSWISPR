@@ -64,7 +64,7 @@ jobs:
           fi
 
       - name: Draw test for the recording pill
-        run: gradle :app:testFullDebugUnitTest --no-daemon
+        run: gradle :app:testFullDebugUnitTest :app:testAdvancedDebugUnitTest --no-daemon
       - uses: actions/upload-artifact@v6
         if: always()
         with: { name: wave, path: app/build/wave, if-no-files-found: ignore }
@@ -82,6 +82,7 @@ jobs:
           mkdir -p dist
           cp app/build/outputs/apk/full/release/app-full-release.apk "dist/Wispr-Orb-v${WISPR_VERSION_NAME}.apk"
           cp app/build/outputs/apk/keyboard/release/app-keyboard-release.apk "dist/Keyboard-Wispr-v${WISPR_VERSION_NAME}.apk"
+          cp app/build/outputs/apk/advanced/release/app-advanced-release.apk "dist/Advanced-Whisper-Keyboard-v${WISPR_VERSION_NAME}.apk"
           cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt
 
       - name: Upload APK (Actions artifact)
@@ -100,12 +101,12 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           make_latest: ${{ !contains(github.ref_name, '-') }}
 
-      - name: Label the two APKs on the release page
+      - name: Label the APKs on the release page
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" -q '.assets[] | select(.name|endswith(".apk")) | "\(.id) \(.name)"' | while read -r id name; do
-            case $name in Keyboard-*) label="Android APK WITHOUT Accessibility (voice keyboard)";; *) label="Android APK WITH Accessibility (floating orb)";; esac
+            case $name in Advanced-*) label="Advanced Whisper Keyboard (Recommended): full keyboard + voice";; Keyboard-*) label="Android APK WITHOUT Accessibility (voice keyboard)";; *) label="Android APK WITH Accessibility (floating orb)";; esac
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$id" -f label="$label" > /dev/null
           done

@@ -1,0 +1,305 @@
+// Wispr by Deepu Gupta. Copyright 2026 Deepu Gupta. SPDX-License-Identifier: Apache-2.0
+package com.deepugupta.wispr.kb
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
+import android.os.Bundle
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeProvider
+import android.graphics.Typeface
+import android.view.MotionEvent
+import android.view.View
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.max
+
+/** Draws one layout of keys and turns touches into taps, long presses, cursor drags and glides. */
+@SuppressLint("ViewConstructor")
+class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
+    interface Listener {
+        fun down(key: Key)
+        fun tap(key: Key)
+        fun cursor(steps: Int)
+        fun glide(trace: List<Pair<Float, Float>>, keys: Map<Char, Pair<Float, Float>>, keyWidth: Float)
+        /** Delete handles its own holding and swiping. */
+        fun delete(action: Int, x: Float)
+        fun spaceHeld()
+    }
+
+    class Colors(val key: Int, val special: Int, val ink: Int, val hint: Int, val accent: Int, val onAccent: Int, val popup: Int)
+
+    private val dp = resources.displayMetrics.density
+    var rows: List<List<Key>> = emptyList()
+        set(v) { field = v; cancelTouch(); requestLayout(); invalidate() }
+    var colors = Colors(0, 0, 0, 0, 0, 0, 0)
+    var rowHeight = 52f
+    var shifted = false
+        set(v) { field = v; invalidate() }
+    var caps = false
+    var glide = false
+
+    private class Cell(val key: Key, val r: RectF)
+    private var cells = emptyList<Cell>()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val trail = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private val path = Path()
+
+    private var cell: Cell? = null
+    private var pointer = -1
+    private var downX = 0f
+    private var downY = 0f
+    private var cursorX = 0f
+    private var cursorMode = false
+    private val trace = ArrayList<Pair<Float, Float>>()
+    private var gliding = false
+    private var alts: List<String> = emptyList()
+    private var altAt = 0
+    private var altLeft = 0f
+    private val altWidth get() = 40f * dp
+
+    private val hold = Runnable {
+        val c = cell ?: return@Runnable
+        when {
+            c.key.id == Layouts.SPACE -> { cell = null; on.spaceHeld() }
+            c.key.alt.isNotEmpty() -> {
+                alts = c.key.alt.map { it.toString() }
+                altAt = 0
+                altLeft = (c.r.centerX() - altWidth / 2).coerceIn(0f, max(0f, width - alts.size * altWidth))
+                performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            }
+        }
+        invalidate()
+    }
+
+    override fun onMeasure(w: Int, h: Int) =
+        setMeasuredDimension(MeasureSpec.getSize(w), (rows.size * rowHeight * dp).toInt())
+
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) = place()
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) = place()
+
+    private fun place() {
+        if (rows.isEmpty() || width == 0) return
+        // the widest row sets the key size; shorter rows are centred
+        val units = rows.maxOf { r -> r.sumOf { it.w.toDouble() } }.toFloat()
+        val unit = width / units
+        val h = height.toFloat() / rows.size
+        cells = rows.flatMapIndexed { y, row ->
+            var x = (width - row.sumOf { it.w.toDouble() }.toFloat() * unit) / 2
+            row.map { k -> Cell(k, RectF(x, y * h, x + k.w * unit, (y + 1) * h)).also { x += k.w * unit } }
+        }
+    }
+
+    /** Centre of a key on screen, for tests and glide. */
+    fun centre(id: String): Pair<Float, Float>? = cells.firstOrNull { it.key.id == id }?.let { it.r.centerX() to it.r.centerY() }
+
+    private fun at(x: Float, y: Float): Cell? = cells.minByOrNull {
+        val dx = max(0f, max(it.r.left - x, x - it.r.right))
+        val dy = max(0f, max(it.r.top - y, y - it.r.bottom))
+        dx * dx + dy * dy
+    }
+
+    private fun shownLabel(k: Key) = if (k.id.length == 1 && shifted) k.label.uppercase() else k.label
+
+    override fun onDraw(c: Canvas) {
+        val gapX = 2.5f * dp
+        val gapY = 4f * dp
+        val round = 9f * dp
+        paint.textAlign = Paint.Align.CENTER
+        for (s in cells) {
+            val k = s.key
+            val special = k.id.startsWith(":") && k.id != Layouts.SPACE
+            val accent = k.id == Layouts.ENTER || k.on || (k.id == Layouts.SHIFT && caps)
+            val pressed = s === cell && !gliding
+            paint.color = when { accent -> colors.accent; special -> colors.special; else -> colors.key }
+            paint.alpha = if (pressed) 150 else 255
+            c.drawRoundRect(s.r.left + gapX, s.r.top + gapY, s.r.right - gapX, s.r.bottom - gapY, round, round, paint)
+            paint.color = if (accent) colors.onAccent else colors.ink
+            val label = if (k.id == Layouts.SHIFT && shifted) "⬆" else shownLabel(k)
+            paint.textSize = (if (label.length > 1) 14f else 21f) * dp
+            paint.typeface = if (special) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            if (k.id == Layouts.SPACE) paint.color = colors.hint
+            c.drawText(label, s.r.centerX(), s.r.centerY() - (paint.ascent() + paint.descent()) / 2, paint)
+            if (k.id.length == 1 && k.alt.isNotEmpty() && k.id[0].isLetter()) {
+                paint.color = colors.hint
+                paint.textSize = 9f * dp
+                c.drawText(k.alt.take(1), s.r.right - 9f * dp, s.r.top + 15f * dp, paint)
+            }
+        }
+        if (gliding && trace.size > 1) {
+            path.reset()
+            val from = max(0, trace.size - 40)
+            path.moveTo(trace[from].first, trace[from].second)
+            for (i in from + 1 until trace.size) path.lineTo(trace[i].first, trace[i].second)
+            trail.color = colors.accent
+            trail.alpha = 190
+            trail.strokeWidth = 7f * dp
+            c.drawPath(path, trail)
+        }
+        // bubble over the finger: a preview of the key, or the long-press choices
+        val s = cell ?: return
+        if (gliding || s.key.id.startsWith(":")) return
+        val top = s.r.top - 46f * dp
+        val list = alts.ifEmpty { listOf(s.key.label) }
+        val left = if (alts.isEmpty()) s.r.centerX() - altWidth / 2 else altLeft
+        paint.color = colors.popup
+        c.drawRoundRect(left, top, left + list.size * altWidth, s.r.top + 2f * dp, round, round, paint)
+        paint.typeface = Typeface.DEFAULT
+        paint.textSize = 22f * dp
+        list.forEachIndexed { i, a ->
+            val x = left + i * altWidth
+            if (alts.isNotEmpty() && i == altAt) {
+                paint.color = colors.accent
+                c.drawRoundRect(x + 3 * dp, top + 3 * dp, x + altWidth - 3 * dp, s.r.top - dp, round, round, paint)
+            }
+            paint.color = if (alts.isNotEmpty() && i == altAt) colors.onAccent else colors.ink
+            c.drawText(if (shifted) a.uppercase() else a, x + altWidth / 2, top + 32f * dp, paint)
+        }
+    }
+
+    private fun press(i: Int, e: MotionEvent) {
+        pointer = e.getPointerId(i)
+        downX = e.getX(i); downY = e.getY(i)
+        cell = at(downX, downY)
+        cursorMode = false
+        gliding = false
+        alts = emptyList()
+        trace.clear()
+        trace.add(downX to downY)
+        val c = cell ?: return
+        on.down(c.key)
+        if (c.key.id == Layouts.DEL) on.delete(MotionEvent.ACTION_DOWN, downX)
+        else postDelayed(hold, 320)
+    }
+
+    /** The finger left (or a second one arrived): type what it was on. */
+    private fun release() {
+        removeCallbacks(hold)
+        val c = cell ?: return
+        cell = null
+        when {
+            gliding -> glideKeys().let { on.glide(trace.toList(), it, c.r.width()) }
+            alts.isNotEmpty() -> on.tap(Key(alts[altAt]))
+            !cursorMode && c.key.id != Layouts.DEL -> on.tap(c.key)
+        }
+        alts = emptyList()
+        gliding = false
+        invalidate()
+    }
+
+    private fun glideKeys() = cells.filter { it.key.id.length == 1 && it.key.id[0] in 'a'..'z' }
+        .associate { it.key.id[0] to (it.r.centerX() to it.r.centerY()) }
+
+    private fun cancelTouch() {
+        removeCallbacks(hold)
+        if (cell?.key?.id == Layouts.DEL) on.delete(MotionEvent.ACTION_CANCEL, 0f) // stop repeating
+        cell = null
+        alts = emptyList()
+        gliding = false
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { parent?.requestDisallowInterceptTouchEvent(true); press(0, e) }
+            // fast typing: the next finger lands before the last one lifts
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (cell?.key?.id == Layouts.DEL) return true
+                release(); press(e.actionIndex, e)
+            }
+            MotionEvent.ACTION_MOVE -> move(e)
+            MotionEvent.ACTION_POINTER_UP -> if (e.getPointerId(e.actionIndex) == pointer) release()
+            MotionEvent.ACTION_UP -> {
+                if (cell?.key?.id == Layouts.DEL) on.delete(MotionEvent.ACTION_UP, e.getX(e.actionIndex))
+                if (e.getPointerId(e.actionIndex) == pointer) release()
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                if (cell?.key?.id == Layouts.DEL) on.delete(MotionEvent.ACTION_CANCEL, 0f)
+                cancelTouch()
+            }
+        }
+        invalidate()
+        return true
+    }
+
+    private fun move(e: MotionEvent) {
+        val i = e.findPointerIndex(pointer)
+        val c = cell ?: return
+        if (i < 0) return
+        val x = e.getX(i)
+        val y = e.getY(i)
+        when {
+            c.key.id == Layouts.DEL -> on.delete(MotionEvent.ACTION_MOVE, x)
+            alts.isNotEmpty() -> altAt = ((x - altLeft) / altWidth).toInt().coerceIn(0, alts.size - 1)
+            c.key.id == Layouts.SPACE -> {
+                val step = 12f * dp
+                if (!cursorMode && abs(x - downX) > 20f * dp) { cursorMode = true; cursorX = x; removeCallbacks(hold) }
+                if (cursorMode) {
+                    val steps = ((x - cursorX) / step).toInt()
+                    if (steps != 0) { on.cursor(steps); cursorX += steps * step }
+                }
+            }
+            glide && c.key.id.length == 1 && c.key.id[0] in 'a'..'z' -> {
+                for (h in 0 until e.historySize) trace.add(e.getHistoricalX(i, h) to e.getHistoricalY(i, h))
+                trace.add(x to y)
+                if (!gliding && hypot(x - downX, y - downY) > c.r.width() * 0.9f) { gliding = true; removeCallbacks(hold) }
+            }
+        }
+    }
+
+    /** Each key is its own button to TalkBack (and to the device tests). */
+    override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider = nodes
+
+    private val nodes = object : AccessibilityNodeProvider() {
+        override fun createAccessibilityNodeInfo(id: Int): AccessibilityNodeInfo? {
+            val view = this@KeysView
+            if (id == HOST_VIEW_ID) return AccessibilityNodeInfo(view).also { n ->
+                view.onInitializeAccessibilityNodeInfo(n)
+                for (i in cells.indices) n.addChild(view, i)
+            }
+            val s = cells.getOrNull(id) ?: return null
+            val at = IntArray(2).also(::getLocationOnScreen)
+            val r = Rect().also(s.r::round)
+            return AccessibilityNodeInfo(view, id).apply {
+                setParent(view)
+                packageName = context.packageName
+                className = "android.widget.Button"
+                text = if (s.key.id == Layouts.DEL) "Delete" else shownLabel(s.key)
+                @Suppress("DEPRECATION") setBoundsInParent(r)
+                setBoundsInScreen(Rect(r).apply { offset(at[0], at[1]) })
+                isVisibleToUser = true
+                isEnabled = true
+                isClickable = true
+                addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+                addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_ACCESSIBILITY_FOCUS)
+            }
+        }
+
+        override fun performAction(id: Int, action: Int, args: Bundle?): Boolean {
+            val s = cells.getOrNull(id) ?: return false
+            return when (action) {
+                AccessibilityNodeInfo.ACTION_CLICK -> {
+                    if (s.key.id == Layouts.DEL) { on.delete(MotionEvent.ACTION_DOWN, 0f); on.delete(MotionEvent.ACTION_UP, 0f) } else on.tap(s.key)
+                    true
+                }
+                AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS -> {
+                    @Suppress("DEPRECATION")
+                    val e = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED).apply { setSource(this@KeysView, id); packageName = context.packageName }
+                    parent?.requestSendAccessibilityEvent(this@KeysView, e)
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        cancelTouch()
+        super.onDetachedFromWindow()
+    }
+}

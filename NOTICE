@@ -12,3 +12,6 @@ Third-party components (bundled via Gradle, each under the Apache License 2.0):
   - OkHttp (Square, Inc.)
   - AndroidX WebKit (The Android Open Source Project)
 Speech and AI features call the Groq API (groq.com) with the user's own key.
+
+The "advanced" keyboard word list (app/src/advanced/assets/dict/en.txt) is derived from the Android Open Source Project
+LatinIME en_US word list, Copyright (c) The Android Open Source Project, Apache License 2.0.

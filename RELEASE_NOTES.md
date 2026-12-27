@@ -1,15 +1,21 @@
-## Wispr v5.8.4: free AI voice typing in Hinglish, Hindi and English (Android, Windows, macOS, Linux)
+## Wispr v5.9.0: Advanced Whisper Keyboard
 
-Speak instead of typing: Wispr types clean text into any app. Free and open source; you use your own free Groq key.
+A full typing keyboard with voice typing built in. Typing works offline; voice and AI use your own free Groq key. No Wispr server.
 
-### Download for Android: any ONE of the two APKs
+### Download for Android: any ONE of the APKs
 | APK | What you get |
 | --- | --- |
-| **WITHOUT Accessibility (Recommended)**<br>`Keyboard-Wispr-v5.8.4-beta.3.apk` | Voice keyboard, built in. |
-| **WITH Accessibility**<br>`Wispr-Orb-v5.8.4-beta.3.apk` | An orange orb appears when your keyboard opens. |
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0-beta.1.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0-beta.1.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.9.0-beta.1.apk` | WITH Accessibility: an orange orb over your own keyboard. |
 
-Installing one replaces the other; your key and settings stay. **PC:** Windows `.exe`, macOS `.dmg`, Linux `.AppImage` / `.deb` are below.
+Installing one replaces the other; your key and settings stay.
 
+### New
+- Advanced Whisper Keyboard: letters, numbers and symbols, long-press characters, one-handed and height settings, dark and light.
+- Word suggestions, careful autocorrect (one Delete undoes it) and glide typing, all offline.
+- Hindi letters, cursor pad, emoji and clipboard history.
+- Recording bar above the keys, in three sizes.
 
 ### Improved
 - Speech with both English and Hindi: Hindi is kept as Hinglish instead of being turned into English.
