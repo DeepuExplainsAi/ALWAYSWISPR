@@ -14,6 +14,15 @@ Before you end any turn that changed or learned something: update this file, com
   (first release run failed with Maven HTTP 429; rerun passed).
 - **Nothing in 5.8.4 has been tried on a real phone.**
 
+## Advanced Whisper Keyboard (2026-12-27)
+Asked: act as Team B on the owner's clean-room blueprint, add the Wispr voice keyboard, ship it as a third APK
+"Advanced Whisper Keyboard", marked Recommended, as a pre-release (not stable). No server.
+- Code, coverage and gaps: `docs/ADVANCED_KEYBOARD.md`. Version is now 5.9.0; first tag `v5.9.0-beta.1`.
+- release.yml builds 3 APKs; device.yml also types on the advanced keyboard; updater picks the APK by build.
+- [x] Release build and unit tests pass in CI (run 52103034389). Pictures at 320/411 looked right.
+- [ ] Device test (run 52103023578), then tag `v5.9.0-beta.1` with `RELEASE_NOTES.md`.
+- [ ] Owner tries it on a real phone.
+
 ## OPEN ISSUES (work on these, top first)
 
 ### 1. "Didn't catch that. Audio saved, tap Retry." - NOT FIXED, cause unknown, most painful
