@@ -18,6 +18,12 @@
 - "Every page like the screenshot": only the menu was redone. Clipboard, AI and settings pages are not.
 - Agent skills: follow https://github.com/addyosmani/agent-skills (debugging, test first, review, UI).
 
+### 2026-12-27, latest
+- Owner approved release: tag `v5.9.0-beta.5` cut from `kb/beta5` WITHOUT merging PR #35, so CodeRabbit can still review it.
+- NEXT (beta.6): the Hindi keyboard does not match the owner's screenshots. He wants two like Gboard: (a) "abc → हिन्दी" (QWERTY that types Devanagari, transliteration) and (b) the full Devanagari layout as in his screenshot. Look at his screenshots before changing anything.
+- Then CodeRabbit on PR #35 (`@coderabbitai review`; no reply yet to the requests after 17:12 UTC), then merge into `fix/v5.8.0`.
+- Owner's rule: commit and push early and often, and keep this block current, so work survives a limit running out.
+
 ### How to work here
 - Update this block BEFORE starting each new piece of work (owner's rule).
 - Owner writes Hinglish from a phone; reply in short simple Hinglish. In-app "What's new" stays English.
