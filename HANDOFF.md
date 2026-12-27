@@ -36,6 +36,10 @@ Owner's screenshots: todo attachments 1000105238, 1000105243, 1000105244, pasted
 
 Status: items 1-5 are coded and pushed (native search header in `Board`, `theme.css` per flavor, `Dict.SHORT`). Not yet seen on an emulator or phone: the search header and the panel. Item 6 is unanswered (uninstall wipes data; a backup file would be the fix). Item 7: CI, CodeRabbit on PR #35, then release beta.6.
 
+### 2026-12-28: owner asked for STABLE instead of another beta
+Releasing v5.9.0 (+ desktop-v5.9.0): merge into `main`, tag without suffix. This approval covers v5.9.0 only.
+Not verified on a phone: search header, panel height, GIF sending, Hindi keyboards. CodeRabbit never reviewed the commits after b310c1c.
+
 ### How to work here
 - Update this block BEFORE starting each new piece of work (owner's rule).
 - Owner writes Hinglish from a phone; reply in short simple Hinglish. In-app "What's new" stays English.
