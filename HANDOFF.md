@@ -46,8 +46,9 @@ Not verified on a phone: search header, panel height, GIF sending, Hindi keyboar
 - Render ads only in the GIF/sticker panel, sandboxed, with no bridge to `WisprPanel` (it can read and type text). CSP needs widening only for that frame.
 - Change the "no tracking" line in the release notes and README privacy text when ads ship.
 
-### v5.9.0 stable, state at this note
-Final code 0415941 (CodeRabbit findings fixed). Waiting for release.yml and device.yml on it; then check screenshots, merge kb/beta5 into `main`, tag `v5.9.0`, then `desktop-v5.9.0`.
+### Owner: pre-release only (stable approval withdrawn)
+- Release v5.9.0-beta.6 from kb/beta5. Do NOT merge `main` or tag v5.9.0. Device and release CI passed on 0415941, emulator screenshots showed no overlap.
+- OPEN BUG (not reproduced): Translate mode, he said "main ghar jata hu", it typed "I did it". He suspects the voice handling. Unproven suspect: `Louder.boost` raises quiet recordings (and their noise) up to 10x. Next: ask if Write mode hears the same sentence right.
 
 ### How to work here
 - Update this block BEFORE starting each new piece of work (owner's rule).

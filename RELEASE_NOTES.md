@@ -1,4 +1,4 @@
-## Wispr v5.9.0: Advanced Whisper Keyboard
+## Wispr v5.9.0-beta.6: Advanced Whisper Keyboard
 
 A full typing keyboard with voice typing built in. Typing works offline; voice and AI use your own free Groq key. No Wispr server.
 
