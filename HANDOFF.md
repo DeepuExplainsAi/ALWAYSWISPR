@@ -62,6 +62,21 @@ Not verified on a phone: search header, panel height, GIF sending, Hindi keyboar
 9. New API key paste box with Connect/Test in settings (which provider: ASK).
 10. He asks: what glide does, where keyboard languages are, which open-source libraries were added. Answer.
 
+### Claude Code session (todo "Connect GitHub"): owner's message after beta.6, being worked on NOW
+His message + screenshots (our keyboard 1000105247, translate icon 1000105248, Gboard 1000105249, key screen 1000105251):
+1. App screens: old look again (colours as before 5.9).
+2. Key settings: paste a NEW key there with Connect and Test (assumed Groq: his screenshot is the Groq key card).
+3. Translate icon: tap cycles Polish -> Translate -> Write. Active tint grey, never blue.
+4. Mic pill and waveform grey (still orange while "Writing it down"). Never blue.
+5. Silence with the pill on still types junk. Voice sometimes right, sometimes wrong.
+6. Emoji tap glitch/overlap. GIF search glitch; its search box has no blinking cursor.
+7. Delete ("cut button") removes only one at a time (hold should repeat).
+8. Clipboard pin.
+9. Space bar row height/size to match Gboard (he sent both).
+10. Answer him: what glide does; where keyboard languages are; which open-source libraries were added.
+11. "Add the best open-source libraries for each area."
+12. Keep this handoff detailed and updated BEFORE and after work.
+
 ### How to work here
 - Update this block BEFORE starting each new piece of work (owner's rule).
 - Owner writes Hinglish from a phone; reply in short simple Hinglish. In-app "What's new" stays English.
