@@ -27,7 +27,7 @@ object Layouts {
     private val ALTS = mapOf(
         'q' to "1", 'w' to "2", 'e' to "3éèêë", 'r' to "4", 't' to "5", 'y' to "6", 'u' to "7úùûü", 'i' to "8íìîï",
         'o' to "9óòôöõ", 'p' to "0", 'a' to "@áàâäã", 's' to "#ß", 'd' to "₹", 'f' to "_", 'g' to "&", 'h' to "-",
-        'j' to "+", 'k' to "(", 'l' to ")", 'z' to "*", 'x' to "\"", 'c' to "'ç", 'v' to ":", 'b' to ";", 'n' to "!ñ", 'm' to "?",
+        'j' to "+", 'k' to "(", 'l' to ")", 'z' to "*", 'x' to "\"", 'c' to "'ç", 'v' to ":", 'b' to ";", 'n' to "!ñ", 'm' to "?", 'е' to "ё",
     )
 
     private fun chars(s: String) = s.map { Key(it.toString(), alt = ALTS[it].orEmpty()) }
@@ -46,38 +46,40 @@ object Layouts {
     private val HINDI_SHIFT = listOf("औ ऐ आ ई ऊ भ ङ घ ध झ ढ", "ओ ए अ इ उ फ ऱ ख थ छ ठ", "ँ ण ऩ ऴ ळ ऋ ञ ृ ः")
 
     /** InScript is the same for the other Indian scripts: Unicode lays their blocks out like Devanagari's. */
-    private fun indic(code: String, name: String, block: Int, period: String = "."): Lang {
+    private fun indic(code: String, name: String, block: Int, period: String = ".", more: String = ""): Lang {
         fun move(rows: List<String>) = rows.map { row ->
             row.split(' ').map { (it[0] + (block - 0x0900)) }.filter { Character.isDefined(it) }.joinToString(" ")
         }
-        return Lang(code, name, move(HINDI), move(HINDI_SHIFT), period = period)
+        val shifted = move(HINDI_SHIFT).toMutableList()
+        if (more.isNotEmpty()) shifted[2] = shifted[2] + " " + more
+        return Lang(code, name, move(HINDI), shifted, period = period)
     }
 
     val languages = listOf(
         Lang("en", "English", QWERTY),
         Lang("hi", "हिन्दी", HINDI, HINDI_SHIFT, period = "।"),
         Lang("mr", "मराठी", HINDI, HINDI_SHIFT),
-        indic("bn", "বাংলা", 0x0980, "।"),
-        indic("pa", "ਪੰਜਾਬੀ", 0x0A00, "।"),
+        indic("bn", "বাংলা", 0x0980, "।", more = "ৎ ড় ঢ় য়"),
+        indic("pa", "ਪੰਜਾਬੀ", 0x0A00, "।", more = "ੰ ੱ ੜ"),
         indic("gu", "ગુજરાતી", 0x0A80),
-        indic("or", "ଓଡ଼ିଆ", 0x0B00, "।"),
-        indic("ta", "தமிழ்", 0x0B80),
-        indic("te", "తెలుగు", 0x0C00),
-        indic("kn", "ಕನ್ನಡ", 0x0C80),
-        indic("ml", "മലയാളം", 0x0D00),
+        indic("or", "ଓଡ଼ିଆ", 0x0B00, "।", more = "ୱ ଡ଼ ୟ"),
+        indic("ta", "தமிழ்", 0x0B80, more = "எ ஒ ெ ொ"),
+        indic("te", "తెలుగు", 0x0C00, more = "ఎ ఒ ె ొ"),
+        indic("kn", "ಕನ್ನಡ", 0x0C80, more = "ಎ ಒ ೆ ೊ"),
+        indic("ml", "മലയാളം", 0x0D00, more = "എ ഒ െ ൊ ൺ ൻ ർ ൽ ൾ"),
         Lang("ur", "اردو", listOf("قوعرتےءیہپ", "اسدفگحجکل", "زشچطبنم"), listOf("ْ ّ ٰ ڑ ٹ َ ئ ِ ۃ ُ", "آ ص ڈ ث غ ھ ض خ ں", "ذ ژ ؤ ظ ً ٔ ۓ"), "،", "۔"),
         Lang("ar", "العربية", listOf("ضصثقفغعهخحج", "شسيبلاتنمكط", "ذدزرةوىؤئء"), listOf("َ ً ُ ٌ ِ ٍ ّ ْ إ أ آ", "ظ ـ ٱ لا لأ لإ لآ ٰ ٓ ٔ ٕ", "؛ ؟ « » ٪ ٫ ٬ ۔ ، ."), "،"),
         Lang("es", "Español", listOf("qwertyuiop", "asdfghjklñ", "zxcvbnm")),
         Lang("fr", "Français", listOf("azertyuiop", "qsdfghjklm", "wxcvbn")),
         Lang("de", "Deutsch", listOf("qwertzuiop", "asdfghjkl", "yxcvbnm")),
         Lang("pt", "Português", QWERTY),
-        Lang("ru", "Русский", listOf("йцукенгшщзх", "фывапролджэ", "ячсмитьбю")),
+        Lang("ru", "Русский", listOf("йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю")),
     )
     val english = languages[0]
 
     /** [field]: "email" and "url" swap the comma for what those boxes need. */
     fun letters(lang: Lang, shift: Boolean, numberRow: Boolean, globe: Boolean, field: String = ""): List<List<Key>> {
-        val rows = if (shift && lang.shifted != null) lang.shifted.map(::spaced) else lang.rows.map { if (lang.shifted != null) spaced(it) else chars(it) }
+        val rows = if (shift && lang.shifted != null) lang.shifted.map(::spaced) else lang.rows.map { if (' ' in it) spaced(it) else chars(it) }
         val comma = when (field) { "email" -> "@"; "url" -> "/"; else -> lang.comma }
         return listOfNotNull(
             chars("1234567890").takeIf { numberRow },
@@ -121,7 +123,7 @@ object Layouts {
     fun menu(on: Set<String>, height: String, pill: String, hand: String, mode: String): List<List<Key>> {
         fun k(id: String, label: String) = Key(id, label, on = id in on)
         return listOf(
-            listOf(k(":emoji", "😊 Emoji"), k(":clip", "Clipboard"), k(":aiedit", "✦ AI edit"), k(":ai", "✦ AI menu")),
+            listOf(k(":emoji", "Emoji"), k(":clip", "Clipboard"), k(":aiedit", "AI edit"), k(":ai", "AI menu")),
             listOf(k(":cursor", "Cursor pad"), k(":langs", "Languages"), k(":numrow", "Number row"), k(":glide", "Glide")),
             listOf(k(":correct", "Autocorrect"), k(":sound", "Sound"), k(":vibrate", "Vibrate"), k(":theme", "Theme")),
             listOf(k(":height", "Height $height"), k(":pill", "Pill $pill"), k(":hand", "Hand $hand"), k(":app", "Settings")),

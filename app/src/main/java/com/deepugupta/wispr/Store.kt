@@ -66,6 +66,12 @@ class Store private constructor(private val app: Context) {
                 settings.put("deva", old == "hi").put("lang", "auto")
                 changed = true
             }
+            // The keyboard's Hindi switch became a list of languages.
+            if (settings.has("kbHindi")) {
+                if (settings.optBoolean("kbHindi")) settings.put("kbLang", "hi")
+                settings.remove("kbHindi")
+                changed = true
+            }
             // The "Custom API URL" box is gone: a stray keystroke in it broke every dictation.
             if (settings.has("baseUrl")) { settings.remove("baseUrl"); changed = true }
             if (changed) writeEnc("s", settings.toString())

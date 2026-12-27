@@ -1,6 +1,7 @@
 package com.deepugupta.wispr
 
 import com.deepugupta.wispr.kb.Dict
+import com.deepugupta.wispr.kb.Layouts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -21,6 +22,18 @@ class DictTest {
 
     @Test fun leavesHinglishAlone() {
         for (w in "mujhe kal nahi hai kya karna accha theek yaar bhai matlab".split(' ')) assertNull("$w was changed", d.correct(w))
+    }
+
+    @Test fun spaceNeverRewritesHinglish() {
+        for (w in "kshe rha kro nhi bta skta krna chiz jishshe krke rhe gya pta rkh gyi had".split(' ')) assertNull("$w was changed", d.autocorrect(w))
+        assertEquals("the", d.autocorrect("teh"))
+        assertEquals("don't", d.autocorrect("dont"))
+        assertEquals("because", d.autocorrect("becuase"))
+    }
+
+    @Test fun everyKeyTypesOneLetter() {
+        for (lang in Layouts.languages) for (shift in listOf(false, true))
+            for (key in Layouts.letters(lang, shift, false, false).flatten()) if (!key.action) assert(key.id.length <= 2) { "${lang.code}: ${key.id}" }
     }
 
     @Test fun completesAndLearns() {

@@ -18,6 +18,9 @@ Installing one replaces the other; your key and settings stay.
 - Languages: switch on only the ones you use (16, including all major Indian scripts); the 🌐 key moves between them.
 - Keyboard laid out like the screenshot: tool bar on top, number row, emoji on the comma key.
 - Gboard colours, with the Wispr mic in grey.
+- Search GIFs and stickers by typing.
+- The keyboard menu shows icons with names.
+- Autocorrect no longer rewrites Hinglish: only sure slips are changed, other fixes are offered as suggestions.
 - Hair and couple emoji offer all their skin tones; sending a GIF no longer closes a panel you opened meanwhile.
 - Taller keys, the same height on every page; a smaller recording bar; a tick when the keyboard opens.
 - Word suggestions, careful autocorrect (one Delete undoes it) and glide typing, all offline.

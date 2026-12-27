@@ -8,21 +8,18 @@
 - Device test for head 20b2030: run 52144680558, in_progress . Screenshots are in its artifacts `screens-34/36` (`adv-*.png`).
 - The owner asked to SEE the screenshots before anything more is released. Show them first.
 
-### Fix before merging PR #35 (CodeRabbit, all valid, none fixed yet)
-1. MAJOR `kb/Layouts.kt letters()`: Urdu/Arabic unshifted rows have no spaces but go through `spaced()`, so a whole row is ONE key. Use `if (' ' in row) spaced(row) else chars(row)`.
-2. MAJOR same file: offset-derived Indic layouts lack letters. Add to the shifted rows: ta/te/kn/ml short e/o (block+0x0E, +0x12, +0x46, +0x4A); Bengali ৎ ড় ঢ় য়; Gurmukhi ੰ ੱ ੜ; Malayalam chillus U+0D7A-0D7F; Odia ୱ ଡ଼ ୟ.
-3. Russian lacks ъ (add to top row) and ё (long press on е, via ALTS).
-4. `Store.migrate()`: map old `kbHindi=true` to `kbLang="hi"`, then remove `kbHindi`.
-Add a unit test in `src/testAdvanced` that no typed key is longer than 2 characters.
+### Done after that, waiting for CI, CodeRabbit and the owner's look (not released)
+- The 4 CodeRabbit findings, with a unit test that every letter key types one letter.
+- Autocorrect: `Dict.autocorrect()` (space) changes only sure slips; `correct()` still feeds the suggestion chip.
+- GIF/sticker search: Search chip in `panel.html` with its own small keys (checked in jsdom).
+- Menu: icon-in-circle entries (`KeysView.icons`, `res/drawable/kb_m_*.xml`).
 
-### Owner's latest requests (not started unless said)
-1. **Autocorrect writes very wrong words** (top complaint). Root cause found, not yet fixed: `assets/dict/hinglish.txt` has only 360 words, so `Dict.correct()` turns unlisted Hinglish into English or other words. Python replica: kshe->she, kro->ko, rhe->the, gya->ya, bta->beta.
-   Proposed fix: on space auto-apply only contractions, "i" and swapped neighbour letters in words of 4+ letters plus a few known slips ("teh"); offer every other candidate as a chip only. Even swap-only changes kro->rko, bta->bat, pta->pat, hence the 4+ rule. Keep `DictTest` passing; add a failing test with these Hinglish words first.
-2. **Search for GIFs and stickers.** The IME cannot type into its own WebView, so put a small key grid + search box inside `assets/web/panel.html` pictures mode. Today there are only tag chips (`TAGS`, `renderMedia`).
-3. **Menu page like Gboard**: grid of round icon tiles instead of text blocks (`Layouts.menu`, draw in `KeysView`; icons from Material Symbols like `res/drawable/kb_*.xml`). "Everything like the screenshot", arranged so every feature is easy to reach.
-4. "Use agent-skills" (https://github.com/addyosmani/agent-skills, MIT): follow its debugging, test-driven, code-review and frontend-ui skills. It is a way of working, nothing to ship in the app.
+### Still open
+- "Every page like the screenshot": only the menu was redone. Clipboard, AI and settings pages are not.
+- Agent skills: follow https://github.com/addyosmani/agent-skills (debugging, test first, review, UI).
 
 ### How to work here
+- Update this block BEFORE starting each new piece of work (owner's rule).
 - Owner writes Hinglish from a phone; reply in short simple Hinglish. In-app "What's new" stays English.
 - Pre-release tags only (`vX.Y.Z-beta.N`). Never push or merge `main`, never mark a beta latest, never change old releases. Base branch `fix/v5.8.0`; other sessions also push there, so fetch first. Never use the owner's Groq key in CI.
 - No Java/SDK in the agent sandbox: build and test in CI. `gh workflow run release.yml --ref <branch>` (build + unit tests), `gh workflow run device.yml --ref <branch>` (emulator, screenshots). One crash in `survivesAppSwitching` was flaky; rerun.

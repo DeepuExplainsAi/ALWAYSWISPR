@@ -97,6 +97,20 @@ class Dict {
     }
 
     /**
+     * What a space may put in place of [word] without being asked, or null. A word missing from the lists is
+     * usually Hinglish ("kshe", "kro"), not a mistake, so only near-certain slips are changed on their own.
+     */
+    fun autocorrect(word: String): String? {
+        val best = correct(word) ?: return null
+        val w = word.lowercase()
+        if (w == "i" || w in CONTRACTIONS || w in SLIPS) return best
+        val b = best.lowercase()
+        val at = w.indices.filter { w.length == b.length && w[it] != b[it] }
+        val swapped = at.size == 2 && at[1] == at[0] + 1 && w[at[0]] == b[at[1]] && w[at[1]] == b[at[0]]
+        return best.takeIf { swapped && w.length >= 4 }
+    }
+
+    /**
      * Glide typing: the words whose path over the keys is closest to the finger's.
      * [trace] is the finger path and [keys] the key centres, both in the same units; [keyWidth] scales the errors.
      */
@@ -166,6 +180,7 @@ class Dict {
         const val SAMPLES = 32
         const val COMMON = 90
         const val LEARNED = 140
+        val SLIPS = setOf("teh", "adn", "hte", "taht", "waht")
         val CONTRACTIONS = mapOf(
             "dont" to "don't", "doesnt" to "doesn't", "didnt" to "didn't", "isnt" to "isn't", "wasnt" to "wasn't",
             "cant" to "can't", "couldnt" to "couldn't", "wouldnt" to "wouldn't", "shouldnt" to "shouldn't",

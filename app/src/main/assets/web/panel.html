@@ -117,6 +117,11 @@ body.emo .top,body.emo .tabs{display:none}
 .egrid.media button{display:block;width:100%;height:auto;margin-bottom:6px;break-inside:avoid}
 .egrid.media img{display:block;width:100%;border-radius:8px}
 #ecats{overflow-x:auto}
+#findText{flex:none;padding:8px 14px;border-radius:999px;background:var(--sunk);white-space:nowrap;overflow:hidden}
+#findKeys{flex:none}
+#findKeys div{display:flex;justify-content:center;gap:4px;margin-top:4px}
+#findKeys button{flex:1;max-width:10%;min-height:40px;border-radius:8px;background:var(--sunk);font-size:1.1rem}
+#findKeys button.wide{max-width:none}
 #ecats .word{flex:none;padding:0 12px;font-size:.875rem}
 .ebar button{flex:1;min-height:40px;border-radius:999px;font-size:1.1rem;font-weight:700}
 .ebar button[aria-pressed="true"]{background:var(--sunk)}
@@ -228,9 +233,11 @@ button:active{transform:scale(.95)}
     <!-- EMOJI (opened by the keyboard's emoji key) -->
     <section id="t-emoji" class="hidden">
       <div class="ebar" id="ecats"></div>
+      <div id="findText" class="hidden" aria-live="polite"></div>
       <div id="emojiScroll"><div class="egrid" id="emojis"></div></div>
       <div id="tones" class="hidden"></div>
-      <div class="ebar">
+      <div id="findKeys" class="hidden"></div>
+      <div class="ebar" id="ebottom">
         <button id="emojiAbc">ABC</button>
         <button data-kind="emoji" aria-label="Emoji" aria-pressed="true">☺</button>
         <button data-kind="gifs" aria-label="GIF" aria-pressed="false">GIF</button>
@@ -548,9 +555,10 @@ button:active{transform:scale(.95)}
   }
   async function renderMedia(at){
     const no = ++mediaNo, sort = kind;
-    $("ecats").innerHTML = TAGS.map((t, i) => `<button class="word" data-at="${i}" aria-pressed="${i === at}">${t}</button>`).join("");
+    const words = typeof at === "string" ? at : at ? TAGS[at] : "";
+    $("ecats").innerHTML = `<button class="word" data-find="1">🔍 Search</button>` + TAGS.map((t, i) => `<button class="word" data-at="${i}" aria-pressed="${i === at}">${t}</button>`).join("");
     $("emojis").innerHTML = "<h4>Loading…</h4>";
-    const q = at ? `search?q=${encodeURIComponent(TAGS[at])}&` : "trending?";
+    const q = words ? `search?q=${encodeURIComponent(words)}&` : "trending?";
     try {
       const r = await fetch(`https://api.klipy.com/api/v1/${encodeURIComponent(klipy)}/${sort}/${q}per_page=24&customer_id=${who()}`);
       if (!r.ok) throw new Error(r.status);
@@ -560,8 +568,28 @@ button:active{transform:scale(.95)}
       $("emojis").innerHTML = media.map((m, i) => `<button data-m="${i}" aria-label="${esc(m.title || "Image")}"><img src="${esc(m.show)}" alt="" loading="lazy"></button>`).join("") + "<h4>Powered by KLIPY</h4>";
     } catch { if (no === mediaNo) $("emojis").innerHTML = "<h4>Could not load. Check the internet and tap again.</h4>"; }
   }
+  // The keyboard cannot type into its own panel, so the search box brings a few keys of its own.
+  let query = "";
+  const showFind = () => { $("findText").textContent = "🔍 " + (query || "Type to search"); };
+  function finding(on){
+    for (const id of ["findText", "findKeys"]) $(id).classList.toggle("hidden", !on);
+    for (const id of ["ecats", "ebottom"]) $(id).classList.toggle("hidden", on);
+  }
+  $("findKeys").innerHTML = ["qwertyuiop", "asdfghjkl", "zxcvbnm"].map((row, i) =>
+    `<div>${[...row].map(c => `<button>${c}</button>`).join("")}${i === 2 ? `<button data-f="del" aria-label="Delete">⌫</button>` : ""}</div>`).join("")
+    + `<div><button class="wide" data-f="close">Close</button><button class="wide" data-f=" ">space</button><button class="wide" data-f="go">Search</button></div>`;
+  $("findKeys").onclick = e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const k = b.dataset.f || b.textContent;
+    if (k === "close") return renderEmoji();
+    if (k === "go") { finding(false); return renderMedia(query.trim()); }
+    query = (k === "del" ? query.slice(0, -1) : query + k).slice(0, 40);
+    showFind();
+  };
   function renderEmoji(at){
     mediaNo++;
+    finding(false);
     const kao = kind === "kao", pictures = kind === "gifs" || kind === "stickers";
     $("emojis").classList.toggle("media", pictures);
     $("tones").classList.add("hidden");
@@ -599,7 +627,12 @@ button:active{transform:scale(.95)}
     else if (d.t && !held) { $("tones").classList.add("hidden"); typeEmoji(d.t.split(" ")[0]); }
   };
   $("tones").onclick = e => { if (e.target.tagName !== "BUTTON") return; typeEmoji(e.target.textContent); $("tones").classList.add("hidden"); };
-  $("ecats").onclick = e => { const b = e.target.closest("button"); if (b) renderEmoji(+b.dataset.at); };
+  $("ecats").onclick = e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.find) { query = ""; showFind(); finding(true); }
+    else renderEmoji(+b.dataset.at);
+  };
   document.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => {
     kind = b.dataset.kind;
     document.querySelectorAll("[data-kind]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));

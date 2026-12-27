@@ -16,6 +16,7 @@ import android.view.accessibility.AccessibilityNodeProvider
 import android.graphics.Typeface
 import android.view.MotionEvent
 import android.view.View
+import com.deepugupta.wispr.R
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
@@ -37,6 +38,13 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
     class Colors(val key: Int, val special: Int, val ink: Int, val hint: Int, val accent: Int, val onAccent: Int, val popup: Int)
 
     private val dp = resources.displayMetrics.density
+    /** Menu entries are drawn like Gboard's: an icon in a circle with its name under it. */
+    private val icons = mapOf(
+        ":emoji" to R.drawable.kb_m_emoji, ":clip" to R.drawable.kb_m_clip, ":aiedit" to R.drawable.kb_m_aiedit, ":ai" to R.drawable.kb_m_ai,
+        ":cursor" to R.drawable.kb_m_cursor, ":langs" to R.drawable.kb_m_langs, ":numrow" to R.drawable.kb_m_numrow, ":glide" to R.drawable.kb_m_glide,
+        ":correct" to R.drawable.kb_m_correct, ":sound" to R.drawable.kb_m_sound, ":vibrate" to R.drawable.kb_m_vibrate, ":theme" to R.drawable.kb_m_theme,
+        ":height" to R.drawable.kb_m_height, ":pill" to R.drawable.kb_m_pill, ":hand" to R.drawable.kb_m_hand, ":app" to R.drawable.kb_m_app,
+    ).mapValues { context.getDrawable(it.value)!!.mutate() }
     var rows: List<List<Key>> = emptyList()
         set(v) { field = v; cancelTouch(); requestLayout(); invalidate() }
     var colors = Colors(0, 0, 0, 0, 0, 0, 0)
@@ -129,6 +137,24 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             val special = k.action && k.id != Layouts.SPACE
             val accent = k.on || (k.id == Layouts.SHIFT && caps)
             val pressed = s === cell && !gliding
+            val icon = icons[k.id]
+            if (icon != null) {
+                val r = minOf(16f * dp, s.r.height() * 0.32f)
+                val x = s.r.centerX()
+                val y = s.r.top + r + 2f * dp
+                paint.color = if (accent) colors.accent else colors.key
+                paint.alpha = if (pressed) 150 else 255
+                c.drawRoundRect(x - r * 1.5f, y - r, x + r * 1.5f, y + r, r, r, paint)
+                val half = (r * 0.7f).toInt()
+                icon.setTint(if (accent) colors.onAccent else colors.ink)
+                icon.setBounds(x.toInt() - half, y.toInt() - half, x.toInt() + half, y.toInt() + half)
+                icon.draw(c)
+                paint.color = colors.ink
+                paint.typeface = Typeface.DEFAULT
+                paint.textSize = 11f * dp
+                c.drawText(k.label, x, y + r + 11f * dp, paint)
+                continue
+            }
             paint.color = when { accent -> colors.accent; special -> colors.special; else -> colors.key }
             paint.alpha = if (pressed) 150 else 255
             val pill = k.id == Layouts.ENTER || k.id == ":sym" || k.id == ":abc"

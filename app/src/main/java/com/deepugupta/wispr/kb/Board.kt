@@ -401,7 +401,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         c.beginBatchEdit()
         if (separator && !plain && english && store.bool("kbCorrect")) {
             val word = wordBefore()
-            val better = word.takeIf { it.isNotEmpty() }?.let { dict?.correct(it) }
+            val better = word.takeIf { it.isNotEmpty() }?.let { dict?.autocorrect(it) }
             if (better != null && better != word) {
                 c.deleteSurroundingText(word.length, 0)
                 c.commitText(better, 1)
