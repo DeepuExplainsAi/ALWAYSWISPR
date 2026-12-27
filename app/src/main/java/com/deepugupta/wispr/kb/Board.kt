@@ -178,7 +178,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             val room = ime.resources.displayMetrics.widthPixels / dp - 12
             pillDp = minOf(room, when (store.str("kbPill")) { "M" -> 176f; "L" -> 250f; else -> 132f })
             pillHeightDp = 40f
-            // at rest a grey mic like Gboard's; the orange pill is Wispr listening
+            // at rest the Wispr wave in Gboard's grey; the orange pill is Wispr listening
             restFill = colors.key
             restInk = colors.ink
         }

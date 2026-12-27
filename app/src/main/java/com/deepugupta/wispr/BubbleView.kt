@@ -51,10 +51,9 @@ class BubbleView(ctx: Context) : View(ctx) {
     var orbDp = 56f
     var pillDp = 176f
     var pillHeightDp = 46f
-    /** When set, the idle orb is a plain mic button in these colours. */
+    /** When set, the resting orb keeps its waves but wears these colours. */
     var restFill = 0
     var restInk = 0
-    private val micIcon = ctx.getDrawable(R.drawable.ic_b_mic)?.mutate()
     private val orbBox get() = d(orbDp)
     private val pillW get() = d(pillDp)
     private val pillH get() = d(pillHeightDp)
@@ -160,18 +159,12 @@ class BubbleView(ctx: Context) : View(ctx) {
         val cx = width / 2f
         val cy = height / 2f
         val r = min(width, height) * 0.38f * reveal
-        if (mode == Mode.IDLE && restFill != 0) {
-            fill.color = restFill
-            c.drawCircle(cx, cy, r, fill)
-            val half = (r * 0.65f).toInt()
-            micIcon?.setTint(restInk)
-            micIcon?.setBounds(cx.toInt() - half, cy.toInt() - half, cx.toInt() + half, cy.toInt() + half)
-            micIcon?.draw(c)
-            return
-        }
         ensureOrbShaders(cx, cy, r)
 
-        c.drawCircle(cx, cy, r, body)
+        val rest = mode == Mode.IDLE && restFill != 0
+        if (rest) fill.color = restFill
+        c.drawCircle(cx, cy, r, if (rest) fill else body)
+        val ink = if (rest) restInk else Color.WHITE
 
         when (mode) {
             Mode.RETRY, Mode.PASTE -> {
@@ -187,7 +180,7 @@ class BubbleView(ctx: Context) : View(ctx) {
                 c.clipPath(path)
                 // Three waves: a bright front one and two soft echoes behind it
                 for (k in 2 downTo 0) {
-                    line.color = Color.argb(255 - k * 85, 255, 255, 255)
+                    line.color = ink and 0x00FFFFFF or ((255 - k * 85) shl 24)
                     line.strokeWidth = r * (0.09f - k * 0.025f)
                     path.reset()
                     for (i in 0..40) {
