@@ -194,3 +194,8 @@ Reply to the owner in simple Hinglish. Pre-release only; never mark latest, neve
 - `panel.html` (tag chips, no typed search yet) -> `PanelBridge.sendMedia` -> `Media.kt` -> `commitContent` via FileProvider.
 - The panel CSP allows only its own scripts, api.klipy.com and static.klipy.com.
 - Not verified on a real phone: sending into WhatsApp, how stickers look there, Klipy attribution guidelines.
+
+### Owner's screen recording (all frames seen)
+It is Gboard 18.8.4's "Third Party Notices" list: the libraries the owner is pointing to. Gboard itself is closed; these parts are open source
+and fit us: androidx `dynamicanimation` (spring open animation, next step for "best animation"), `emoji2` / emoji picker (newest emoji on old
+phones), Glide (animated GIF previews if the WebView grid is ever replaced), Lottie. OkHttp is already used.
