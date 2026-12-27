@@ -52,7 +52,11 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private var shiftAt = 0L
     private var selecting = false
     private var field = ""
-    private var secret = false
+    /** A password box: nothing is suggested, remembered or copied from it. */
+    var secret = false
+        private set
+    private var incognito = false
+    private var inputType = 0
     private var plain = false // no suggestions or autocorrect in this box
     private var typedShift = false
     /** What autocorrect replaced, so one Delete brings it back. */
@@ -80,6 +84,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         cut = { n -> if (n > 0) ic?.deleteSurroundingText(n, 0); update() },
         preview = host::markForDelete
     )
+
+    private val clearStatus = Runnable { status.text = "" }
 
     /** Builds the views; [dark] picks the palette. */
     fun build(dark: Boolean): View {
@@ -112,6 +118,9 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun afterTextChanged(s: Editable?) {
+                    // a finished message gives the suggestions their place back; "…" means still working
+                    removeCallbacks(clearStatus)
+                    if (!s.isNullOrEmpty() && '…' !in s) postDelayed(clearStatus, 4000)
                     visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
                     chipRow.visibility = if (s.isNullOrEmpty()) View.VISIBLE else View.INVISIBLE
                 }
@@ -185,18 +194,24 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         mic.requestLayout()
     }
 
+    fun openMenu() = show(Page.MENU)
+
     fun showMode() {
         modeChip.text = store.str("mode").replaceFirstChar { it.uppercase() }
     }
 
     /** A new text box: pick the layout and what is safe to do in it. */
-    fun start(info: EditorInfo?) {
+    fun start(info: EditorInfo?, restarting: Boolean = false) {
         val type = info?.inputType ?: 0
         val cls = type and InputType.TYPE_MASK_CLASS
         val variation = type and InputType.TYPE_MASK_VARIATION
         val password = cls == InputType.TYPE_CLASS_TEXT && variation in PASSWORDS ||
             cls == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
-        secret = password || (info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
+        // an app restarting the same box must not throw the person back to the letters
+        val same = restarting && type == inputType
+        inputType = type
+        secret = password
+        incognito = (info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
         field = when {
             cls != InputType.TYPE_CLASS_TEXT -> ""
             variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS -> "email"
@@ -204,6 +219,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             else -> ""
         }
         plain = secret || field.isNotEmpty() || type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0
+        if (same) return update()
         shift = 0; selecting = false; fixed = null; glided = null
         show(if (cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME) Page.NUMBERS else Page.LETTERS)
         update()
@@ -266,7 +282,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         status.text = ""
         retry.visibility = View.GONE
         val id = key.id
-        if (!id.startsWith(":")) return type(if (shift > 0 && page == Page.LETTERS) id.uppercase() else id)
+        if (!key.action) return type(if (shift > 0 && page == Page.LETTERS && id.length == 1) id[0].uppercaseChar().toString() else id)
         fun flip(k: String) { store.put(k, !store.bool(k)); show(page) }
         fun cycle(k: String, all: List<String>) { store.put(k, all[(all.indexOf(store.str(k)) + 1) % all.size]); host.rebuild() }
         when (id) {
@@ -328,13 +344,15 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private fun type(s: String) {
         val c = ic ?: return
+        // a word typed right after a glided one is a new word
+        if (glided != null && s.length == 1 && s[0].isLetter() && c.getTextBeforeCursor(1, 0)?.lastOrNull()?.isLetter() == true) c.commitText(" ", 1)
         glided = null
         fixed = null
         val separator = s.length == 1 && s[0] in " .,?!;:\n"
         c.beginBatchEdit()
         if (separator && !plain && !hindi && store.bool("kbCorrect")) {
             val word = wordBefore()
-            val better = word.takeIf { it.isNotEmpty() }?.let { words.correct(it) }
+            val better = word.takeIf { it.isNotEmpty() }?.let { dict?.correct(it) }
             if (better != null && better != word) {
                 c.deleteSurroundingText(word.length, 0)
                 c.commitText(better, 1)
@@ -371,10 +389,10 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         update()
     }
 
-    override fun glide(trace: List<Pair<Float, Float>>, keys: Map<Char, Pair<Float, Float>>, keyWidth: Float) {
-        val c = ic ?: return
-        val found = words.glide(trace, keys, keyWidth, 4)
-        if (found.isEmpty()) return
+    override fun glide(trace: List<Pair<Float, Float>>, keys: Map<Char, Pair<Float, Float>>, keyWidth: Float): Boolean {
+        val c = ic ?: return false
+        val found = dict?.glide(trace, keys, keyWidth, 4).orEmpty()
+        if (found.isEmpty()) return false
         val before = c.getTextBeforeCursor(1, 0)?.toString().orEmpty()
         val space = if (before.isEmpty() || before[0].isWhitespace() || before[0] in "([{\"'") "" else " "
         val word = found[0].let { if (shift == 2) it.uppercase() else if (shift == 1) it.replaceFirstChar(Char::uppercase) else it }
@@ -384,6 +402,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         fixed = null
         if (shift == 1) { shift = 0; show(page) }
         suggest(found.drop(1).take(3))
+        return true
     }
 
     // ---------- suggestions ----------
@@ -411,7 +430,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             glided = new
             return
         }
-        if (typedShift && ORDER[i] == 0) keep(word)
+        if (typedShift && ORDER[i] == 0 && dict?.knows(word) == false) keep(word)
         c.deleteSurroundingText(wordBefore().length, 0)
         c.commitText("$word ", 1)
         fixed = null
@@ -426,7 +445,11 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             val want = if (!plain && info != null && (ic?.getCursorCapsMode(info.inputType) ?: 0) != 0) 1 else 0
             if (want != shift && SystemClock.uptimeMillis() - shiftAt > 600) { shift = want; keys.shifted = want > 0 }
         }
-        if (glided != null) return
+        glided?.let {
+            if (ic?.getTextBeforeCursor(it.length, 0)?.toString() == it) return
+            glided = null // the cursor moved away: those chips belong to another word
+        }
+        val words = dict ?: return suggest(emptyList()) // still loading: never block a keypress
         val word = if (plain || hindi) "" else wordBefore()
         if (word.isEmpty()) return suggest(emptyList())
         val fix = words.correct(word)
@@ -438,17 +461,15 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private val learned get() = File(ime.filesDir, "words.enc")
 
     private fun keep(word: String) {
-        if (secret || word.length < 2 || words.knows(word)) return
-        words.learn(word)
+        if (secret || incognito || word.isEmpty()) return
+        (dict ?: return).learn(word)
         runCatching {
             val old = if (learned.exists()) String(Crypto.decrypt(learned.readBytes())) else ""
             learned.writeBytes(Crypto.encrypt((old + word + "\n").toByteArray()))
         }
     }
 
-    private val words: Dict get() = dict ?: load()
-
-    private fun load(): Dict = synchronized(LOCK) {
+    private fun load() = synchronized(LOCK) {
         dict ?: Dict().also { d ->
             fun lines(name: String) = ime.assets.open("dict/$name").bufferedReader().readLines().asSequence()
             d.load(lines("en.txt") + lines("hinglish.txt"))

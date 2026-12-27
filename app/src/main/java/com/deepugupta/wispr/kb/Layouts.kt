@@ -5,7 +5,10 @@ package com.deepugupta.wispr.kb
  * One key. [id] starting with ':' is an action ("kb.*" style actions live in [Board]); anything else is typed.
  * [w] is the width in letter-key units, [alt] the long-press choices.
  */
-class Key(val id: String, val label: String = id, val w: Float = 1f, val alt: String = "", val on: Boolean = false)
+class Key(val id: String, val label: String = id, val w: Float = 1f, val alt: String = "", val on: Boolean = false) {
+    /** A lone ":" is a character like any other. */
+    val action get() = id.length > 1 && id[0] == ':'
+}
 
 object Layouts {
     const val SHIFT = ":shift"
@@ -60,10 +63,10 @@ object Layouts {
     )
 
     fun numbers(): List<List<Key>> = listOf(
-        spaced("1 2 3") + Key("-"),
-        spaced("4 5 6") + Key("+"),
-        spaced("7 8 9") + Key(DEL, "⌫"),
-        listOf(Key(","), Key("0"), Key("."), Key(ENTER, "⏎")),
+        spaced("1 2 3 - *"),
+        spaced("4 5 6 + #"),
+        spaced("7 8 9 /") + Key(DEL, "⌫"),
+        spaced(", 0 . =") + Key(ENTER, "⏎"),
     )
 
     fun editPad(selecting: Boolean): List<List<Key>> = listOf(

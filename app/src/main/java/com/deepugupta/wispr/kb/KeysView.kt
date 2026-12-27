@@ -26,7 +26,8 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         fun down(key: Key)
         fun tap(key: Key)
         fun cursor(steps: Int)
-        fun glide(trace: List<Pair<Float, Float>>, keys: Map<Char, Pair<Float, Float>>, keyWidth: Float)
+        /** False when no word fits, so the touch still counts as a tap. */
+        fun glide(trace: List<Pair<Float, Float>>, keys: Map<Char, Pair<Float, Float>>, keyWidth: Float): Boolean
         /** Delete handles its own holding and swiping. */
         fun delete(action: Int, x: Float)
         fun spaceHeld()
@@ -61,7 +62,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
     private var alts: List<String> = emptyList()
     private var altAt = 0
     private var altLeft = 0f
-    private val altWidth get() = 40f * dp
+    private var altWidth = 0f
 
     private val hold = Runnable {
         val c = cell ?: return@Runnable
@@ -70,6 +71,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             c.key.alt.isNotEmpty() -> {
                 alts = c.key.alt.map { it.toString() }
                 altAt = 0
+                altWidth = minOf(40f * dp, width.toFloat() / alts.size)
                 altLeft = (c.r.centerX() - altWidth / 2).coerceIn(0f, max(0f, width - alts.size * altWidth))
                 performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
             }
@@ -95,9 +97,6 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         }
     }
 
-    /** Centre of a key on screen, for tests and glide. */
-    fun centre(id: String): Pair<Float, Float>? = cells.firstOrNull { it.key.id == id }?.let { it.r.centerX() to it.r.centerY() }
-
     private fun at(x: Float, y: Float): Cell? = cells.minByOrNull {
         val dx = max(0f, max(it.r.left - x, x - it.r.right))
         val dy = max(0f, max(it.r.top - y, y - it.r.bottom))
@@ -113,7 +112,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         paint.textAlign = Paint.Align.CENTER
         for (s in cells) {
             val k = s.key
-            val special = k.id.startsWith(":") && k.id != Layouts.SPACE
+            val special = k.action && k.id != Layouts.SPACE
             val accent = k.id == Layouts.ENTER || k.on || (k.id == Layouts.SHIFT && caps)
             val pressed = s === cell && !gliding
             paint.color = when { accent -> colors.accent; special -> colors.special; else -> colors.key }
@@ -143,7 +142,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         }
         // bubble over the finger: a preview of the key, or the long-press choices
         val s = cell ?: return
-        if (gliding || s.key.id.startsWith(":")) return
+        if (gliding || s.key.action) return
         val top = s.r.top - 46f * dp
         val list = alts.ifEmpty { listOf(s.key.label) }
         val left = if (alts.isEmpty()) s.r.centerX() - altWidth / 2 else altLeft
@@ -169,6 +168,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         cursorMode = false
         gliding = false
         alts = emptyList()
+        altWidth = 40f * dp
         trace.clear()
         trace.add(downX to downY)
         val c = cell ?: return
@@ -183,9 +183,10 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         val c = cell ?: return
         cell = null
         when {
-            gliding -> glideKeys().let { on.glide(trace.toList(), it, c.r.width()) }
+            gliding -> if (!on.glide(trace.toList(), glideKeys(), c.r.width())) on.tap(c.key)
             alts.isNotEmpty() -> on.tap(Key(alts[altAt]))
-            !cursorMode && c.key.id != Layouts.DEL -> on.tap(c.key)
+            c.key.id == Layouts.DEL -> on.delete(MotionEvent.ACTION_UP, 0f)
+            !cursorMode -> on.tap(c.key)
         }
         alts = emptyList()
         gliding = false
@@ -214,14 +215,8 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             }
             MotionEvent.ACTION_MOVE -> move(e)
             MotionEvent.ACTION_POINTER_UP -> if (e.getPointerId(e.actionIndex) == pointer) release()
-            MotionEvent.ACTION_UP -> {
-                if (cell?.key?.id == Layouts.DEL) on.delete(MotionEvent.ACTION_UP, e.getX(e.actionIndex))
-                if (e.getPointerId(e.actionIndex) == pointer) release()
-            }
-            MotionEvent.ACTION_CANCEL -> {
-                if (cell?.key?.id == Layouts.DEL) on.delete(MotionEvent.ACTION_CANCEL, 0f)
-                cancelTouch()
-            }
+            MotionEvent.ACTION_UP -> if (e.getPointerId(e.actionIndex) == pointer) release()
+            MotionEvent.ACTION_CANCEL -> cancelTouch()
         }
         invalidate()
         return true
@@ -258,14 +253,15 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
     private val nodes = object : AccessibilityNodeProvider() {
         override fun createAccessibilityNodeInfo(id: Int): AccessibilityNodeInfo? {
             val view = this@KeysView
-            if (id == HOST_VIEW_ID) return AccessibilityNodeInfo(view).also { n ->
+            if (id == HOST_VIEW_ID) return AccessibilityNodeInfo.obtain(view).also { n ->
                 view.onInitializeAccessibilityNodeInfo(n)
                 for (i in cells.indices) n.addChild(view, i)
             }
             val s = cells.getOrNull(id) ?: return null
             val at = IntArray(2).also(::getLocationOnScreen)
             val r = Rect().also(s.r::round)
-            return AccessibilityNodeInfo(view, id).apply {
+            @Suppress("DEPRECATION")
+            return AccessibilityNodeInfo.obtain(view, id).apply {
                 setParent(view)
                 packageName = context.packageName
                 className = "android.widget.Button"

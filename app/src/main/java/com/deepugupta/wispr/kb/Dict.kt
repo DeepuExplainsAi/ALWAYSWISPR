@@ -13,6 +13,7 @@ class Dict {
     private val freq = HashMap<String, Int>(90_000) // lower case -> frequency
     private val shown = HashMap<String, String>()   // lower case -> how it is written, when not lower case
     private var sorted = emptyArray<String>()
+    private val mine = HashSet<String>()     // the user's own: never corrected
 
     fun load(lines: Sequence<String>) {
         for (l in lines) {
@@ -33,6 +34,7 @@ class Dict {
     /** A word the user keeps: suggested, and never autocorrected again. */
     fun learn(word: String) {
         val k = word.lowercase()
+        mine.add(k)
         val fresh = k !in freq
         add(word, maxOf(freq[k] ?: 0, LEARNED))
         if (fresh) sorted = sorted.toMutableList().apply { add(-(binarySearch(k) + 1), k) }.toTypedArray()
@@ -70,6 +72,7 @@ class Dict {
      */
     fun correct(word: String): String? {
         val w = word.lowercase()
+        if (w in mine) return null
         if (w == "i") return "I".takeIf { word == "i" }
         if (w.length < 2 || w.length > 24 || !w.all { it in 'a'..'z' || it == '\'' }) return null
         // "dont" is listed only as a rare word; the apostrophe form is what was meant

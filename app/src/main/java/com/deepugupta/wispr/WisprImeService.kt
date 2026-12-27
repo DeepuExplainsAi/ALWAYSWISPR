@@ -92,7 +92,7 @@ class WisprImeService : InputMethodService() {
         getSystemService(ClipboardManager::class.java)?.addPrimaryClipChangedListener(clipWatch)
     }
 
-    private val clipWatch = ClipboardManager.OnPrimaryClipChangedListener { if (!secretBox()) ClipHistory.capture(applicationContext) }
+    private val clipWatch = ClipboardManager.OnPrimaryClipChangedListener { if (board?.secret != true) ClipHistory.capture(applicationContext) }
     private var deleteKey: DeleteKey? = null
 
     override fun onCreateInputView(): View {
@@ -244,6 +244,7 @@ class WisprImeService : InputMethodService() {
                 if (recording || busy) return
                 setInputView(onCreateInputView())
                 board?.start(currentInputEditorInfo)
+                board?.openMenu() // the setting that was tapped stays in view
                 tintNavBar()
             }
             override fun markForDelete(n: Int?) = this@WisprImeService.markForDelete(n)
@@ -373,7 +374,7 @@ class WisprImeService : InputMethodService() {
             if (busy) { show(BubbleView.Mode.WORK); statusView?.text = "Writing it down…" } // still finishing the last one
             keyboardBox?.popIn()
         }
-        if (restarting) board?.update() else board?.start(info)
+        board?.start(info, restarting)
         if (recording) {
             // Another app (even the home screen, for a moment) gets the same short wait; ✓ there only copies.
             val back = info?.packageName == spokeIn
@@ -381,7 +382,7 @@ class WisprImeService : InputMethodService() {
             if (!back) h.postDelayed(leftRun, KEEP_LISTENING_MS)
             show(BubbleView.Mode.REC); statusView?.text = "Listening… tap ✓ to ${if (back) "type" else "copy"}"; awake(true)
         }
-        ClipHistory.capture(applicationContext)
+        if (board?.secret != true) ClipHistory.capture(applicationContext)
         keyboardBox?.rootView?.requestApplyInsets()
         tintNavBar()
     }
