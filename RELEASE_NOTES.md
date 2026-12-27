@@ -5,9 +5,9 @@ A full typing keyboard with voice typing built in. Typing works offline; voice a
 ### Download for Android: any ONE of the APKs
 | APK | What you get |
 | --- | --- |
-| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0-beta.1.apk` | Full keyboard with voice, AI, emoji and clipboard. |
-| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0-beta.1.apk` | Voice only, WITHOUT Accessibility. |
-| **Orb**<br>`Wispr-Orb-v5.9.0-beta.1.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0-beta.2.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0-beta.2.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.9.0-beta.2.apk` | WITH Accessibility: an orange orb over your own keyboard. |
 
 Installing one replaces the other; your key and settings stay.
 

@@ -22,8 +22,12 @@ Asked: act as Team B on the owner's clean-room blueprint, add the Wispr voice ke
 - [x] Release build and unit tests pass in CI (run 52103034389). Pictures at 320/411 looked right.
 - [x] Review findings fixed; Advanced APK checked: no accessibility service (owner's hard rule for this APK).
 - [x] Pre-release `v5.9.0-beta.1` tagged on the owner's request to push what is done.
-- [ ] Advanced real-typing device test has not passed yet. Run 52104890766 failed on test setup (test box did not ask
-  for capitals; fixed in 82c2377). Check run 52107216406. Older keyboard tests passed.
+- [x] Advanced real-typing device test passed on Android 34 and 36 (run 52112705596, dd2d4a9). Cause of the earlier
+  failures: screen readers/tests were not told when key labels changed.
+- [x] Pre-release `v5.9.0-beta.2` with that fix.
+- Owner's rules (2026-12-27): never change the signing key; an update must keep the API key and all data; a new key
+  can be entered in Settings; do not change how updates behave. Verified: same certificate on 5.8.3 and 5.9.0 APKs.
+  Uninstall keeps data only if "Keep app data" is ticked (`hasFragileUserData`); not tried on a real phone.
 - [ ] CodeRabbit full review of the advanced keyboard (comment `@coderabbitai full review` on PR #31) and fix findings.
 - [ ] Owner tries it on a real phone.
 
