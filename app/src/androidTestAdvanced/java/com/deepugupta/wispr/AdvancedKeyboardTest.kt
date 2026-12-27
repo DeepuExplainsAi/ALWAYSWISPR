@@ -1,7 +1,21 @@
-And I also want you to trigger the code Revit and patch all advanced keyboard. I do not want any accessibility feature. You cannot use any accessibility mode, because if accessibility is enabled, Google is not allowed to enter, the app shows as harmful, and Google Pay is blocked on my phone.
-What is accessibility? Accessibility on Android is not allowed. Only the keyboard feature is allowed as the recommended one. You can see my repository. It contains two types of APK. The first one is without accessibility and the second one is with accessibility. I want without accessibility, not with. But the advanced keyboard and testing has to be done by you.
-i answwer beforee
-val device = UiDevice.getInstance(inst)
+package com.deepugupta.wispr
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Real taps on the Advanced keyboard: what reaches the app's text box is what a person would get. */
+@RunWith(AndroidJUnit4::class)
+class AdvancedKeyboardTest {
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(inst)
     private val pkg = inst.targetContext.packageName
 
     private fun sh(cmd: String) = device.executeShellCommand(cmd)
