@@ -1,8 +1,80 @@
 # Wispr handoff (read first)
 
 ## STRICT RULE FOR EVERY AI (owner, 2026-12-27): update this file after ALL work
-Before you end any turn that changed or learned something: update this file (what is DONE, what REMAINS, what is untested, the next step), commit and push.
-Tick a box only when verified. Never delete an open item without saying why. The next AI follows this rule too.
+Before you end any turn that changed or learned something: update this file, commit and push.
+- Write in detail, not a summary: what was asked, what changed (files), how it was verified, what is NOT verified,
+  what remains, the next step.
+- Tick a box only when verified. Never delete an open item without saying why. The next AI follows this rule too.
+
+## Where things stand (2026-12-27)
+- Latest stable: **v5.8.3** (= `main`). Do not change it.
+- Pre-releases: **v5.8.4-beta.1, beta.2, beta.3** (+ matching `desktop-` tags). Newest to test: beta.3.
+- Branch: `fix/v5.8.0`. Review PR #31 (fix/v5.8.0 -> main) exists for CodeRabbit only. **Do not merge.**
+- CI passed for beta.3: device tests (Android 14 and 16, fake Groq server), PC smoke test, release unit tests
+  (first release run failed with Maven HTTP 429; rerun passed).
+- **Nothing in 5.8.4 has been tried on a real phone.**
+
+## OPEN ISSUES (work on these, top first)
+
+### 1. "Didn't catch that. Audio saved, tap Retry." - NOT FIXED, cause unknown, most painful
+Owner's report: happens with short (under 1-2 min) and long recordings; 4-5 Retries never help; seen after
+talking to an AI in the Google app and then moving to Google search. He cannot re-speak a long dictation.
+When text does arrive it sometimes looks unprocessed (no AI cleanup). His installed version is not confirmed.
+- Where the message comes from: `Engine.kt` `work()` throws `NoSpeech` when (a) the speech models return blank
+  (`transcribeAny`), including when `TranscriptCore.parseTranscriptionResponse` filters everything (junk segments,
+  known hallucinations, hint echo), or (b) `shape()` returns blank (cleanup model said EMPTY).
+- Unproven ideas: mic delivers silence/noise in some app states (the "mic gave only silence" check fires only when
+  amplitude is exactly 0); a filter drops real speech; the model returns blank.
+- Next step: owner installs beta.3, opens Wispr -> Recent -> "Listen to your recording".
+  No voice heard = recording problem (Recorder.kt / WisprImeService). Voice clear = transcription/filter problem:
+  log which of the three paths fired and show it in the message.
+
+### 2. Output is sometimes plain speech text (cleanup not running)
+beta.2 shows a toast with the reason ("...: typed as heard, without Polish."). Ask the owner for a screenshot.
+PC (`desktop/main/engine.js`) still falls back silently: add the same message there.
+
+### 3. Mis-heard words
+"page" -> "lock" and "keyboard" -> "buddh" are not addressed. "Wispr Flow"/"Hinglish" were added to the speech
+word list (improved on synthetic speech only; not confirmed with his voice).
+
+### 4. CodeRabbit findings left
+- "Copied" can be shown although the clipboard write failed; with "keep history" off the text is then lost.
+- Keyboard hidden and reopened in ANOTHER FIELD of the same app within 8 s counts as the same place.
+
+### 5. Older
+Gibberish after clearing Recents (not reproduced); offline fallback spelling ("baink") when the Groq limit is over;
+split screen (not reproducible, ask him to confirm); name mishearing only patched by a prompt example.
+Reading papers / open-source apps (zachlatta/freeflow; Interspeech 2025 biswas25 Hindi-English Whisper) was asked
+for and is NOT done beyond finding the links and reading Groq's speech-to-text docs.
+
+## What 5.8.4 changed
+- Keyboard (`WisprImeService.kt`): keeps listening 8 s after the keyboard hides or screen goes off; in another app
+  it stops and copies (tick there also copies); screen stays on while listening; switching keyboards keeps words;
+  15 min limit. Other app's text is never sent as context.
+- Translation guard (`TranscriptCore.translated`, JS twin in `desktop/main/transcript_core.js`): rejects cleanup
+  output that turned spoken Hindi into English (then the words as heard are used). Taken-back words are ignored.
+- Speech prompt: adds "Wispr Flow, Hinglish" for auto/en/hi/hinglish; prompt-echo filter now from 3 words.
+- Failed recordings can be played in Recent (`getAudio` bridge: MainActivity.kt and desktop/main/main.js).
+- `.coderabbit.yaml` added.
+
+## Experiment: how Whisper hears mixed speech (branch `exp/whisper-mix`, never merge)
+faster-whisper large-v3 and turbo on synthetic gTTS clips in CI (not his voice, not Groq's serving):
+auto kept both languages; forcing `language=en` translated Hindi; a word list fixed "Wispr Flow"/"Hinglish";
+`hi` + word list once turned English-only speech into Hindi (large-v3). Do not force `language`.
+
+## How to build, test, release
+- Android builds only in CI (the sandbox cannot). Push to `fix/v5.8.0` runs `device.yml` (~13 min) and `smoke.yml`.
+- PC: after editing Prompts.kt run `node desktop/scripts/port-prompts.js`;
+  `cd desktop && npm ci --ignore-scripts && npm run build:ui && npm test` (28 tests).
+- UI is one file, `app/src/main/assets/web/index.html`, shared by phone and PC (PC strips `<li data-phone>`).
+- Release (pre-release):
+  1. Update `RELEASE_NOTES.md` (APK names contain the tag, e.g. `-beta.3`), What's new in index.html, this file.
+     Version: `gradle.properties` `wispr.version`, `desktop/package.json` + lock.
+  2. Push, wait for device + smoke to pass.
+  3. `git tag vX.Y.Z-beta.N && git push origin <tag>`; wait for release.yml; check `gh release view` says pre-release.
+  4. ONLY THEN push `desktop-vX.Y.Z-beta.N` (desktop.yml would otherwise create a release not marked pre-release).
+- CodeRabbit: comment `@coderabbitai full review` on the PR (no automatic review under 10 stars).
+- **Do not use the owner's Groq key** (not for tests, not in CI).
 
 ## Rules from the owner (Deepu)
 - What's new card style: plain one-line bullets under New / Improved / Fixed (no bold titles), list every small change separately.
@@ -17,19 +89,21 @@ Tick a box only when verified. Never delete an open item without saying why. The
 - "Fixed" in What's new = only verified fixes; everything else goes under "Improvements".
 - PC app (`desktop/`) gets the same features.
 
-## v5.8.0 stable (2026-12-26, approved by owner): betas 1-15 merged into `main`, phone + PC
+## History (older notes, kept; the sections above are current)
 
-## Done up to v5.8.0-beta.12
+### v5.8.0 stable (2026-12-26, approved by owner): betas 1-15 merged into `main`, phone + PC
+
+### Done up to v5.8.0-beta.12
 Edit paste, toggle-off chips, no Gurmukhi on Auto, web search button, Insert/Copy, hold/swipe delete, clipboard history,
 Teach a word, What's new card, animations, key show/copy/change, keep data on reinstall, permission off/switch, PC port.
 
-## Requested after beta.12 (in beta.13; none tried on a real phone yet)
+### Requested after beta.12 (in beta.13; none tried on a real phone yet)
 - Done: no GitHub links on the update card; Polish lays out lists (Write only corrects); Edit Clear; search gets today's date;
   swipe delete selects in the app, deletes on release; smaller mini window + no fullscreen mode; What's new is its own sheet.
 - Open: split screen not reproducible here, ask the owner to confirm. Name mishearing only patched by a prompt example.
 - Open: gibberish dictation ("Let ball par kaha rakhen... neeb ma pass pass pandhar"): needs his audio recording to reproduce.
 
-## v5.8.3 stable (2026-12-26, owner asked: fix, test, then release)
+### v5.8.3 stable (2026-12-26, owner asked: fix, test, then release)
 - Device test (Android 14 + 16) and PC smoke test passed. Nothing tried on the owner's real phone yet.
 - Added: set Wispr as default keyboard (Home + Settings).
 - Open: Polish + Auto sometimes writes English for Hindi speech (cause not proven, needs his recording).
@@ -37,7 +111,7 @@ Teach a word, What's new card, animations, key show/copy/change, keep data on re
 - Open: split screen not reproducible; name mishearing only patched by a prompt example.
 - Do not use the owner's Groq key in CI: it eats the daily limit.
 
-## Now: 5.8.4-beta.1 (owner request, 2026-12-26 after v5.8.3). Not done until ticked.
+### Now: 5.8.4-beta.1 (owner request, 2026-12-26 after v5.8.3). Not done until ticked.
 Rules: PRE-RELEASE only (tag v5.8.4-beta.1 + desktop-v5.8.4-beta.1); never mark it latest, don't change old releases.
 Do NOT use the owner's Groq key. Don't merge to main. Reply in simple Hinglish.
 - [x] Polish + Auto (Hindi switch off): he spoke a little English, then Hindi at the end; output was ALL English. Must be Hinglish for Hindi, English only for English.
@@ -59,20 +133,3 @@ Open:
 
 5.8.4-beta.3: owner says "Didn't catch that" happens even on <1-2 min recordings and Retry never helps; he cannot re-speak. Added "Listen" on failed Recent items. NEXT: ask whether he hears his voice (no = mic capture; yes = Whisper/filters).
 
-## State after 5.8.4-beta.3 (read this first)
-DONE (pre-releases beta.1-3 published; v5.8.3 is still Latest; CI device 34/36 + PC passed; nothing tried on a real phone):
-keyboard keeps listening 8s + screen on; Hindi-to-English translation guard; Wispr Flow/Hinglish words; says why Polish failed; Listen button on failed recordings; CodeRabbit (PR #31, do not merge).
-REMAINS:
-1. "Didn't catch that. Audio saved" (short recordings too, Retry never helps; seen after AI chat -> Google search). NOT FIXED, cause unknown.
-   Next: owner plays the failed recording in beta.3 (Recent -> Listen). No voice = mic capture; clear voice = Whisper/filters.
-2. Output may be untouched speech text (AI cleanup not running). Unconfirmed; ask for a screenshot of the beta toast.
-3. "page" -> "lock", "keyboard" -> "buddh".
-4. CodeRabbit: copy can fail silently with keep-history off; another field in the same app counts as the same place.
-5. PC types as heard without a message when Polish fails.
-6. Older: gibberish after clearing Recents (not reproduced), offline fallback spelling, split screen.
-Rules: pre-release only, never Latest, no merge to main, do NOT use the owner's Groq key, reply in simple Hinglish.
-
-## How to
-- Desktop: `node desktop/scripts/port-prompts.js` after editing Prompts.kt; `cd desktop && npm run build:ui && npm test`.
-- Android builds only in CI: push branch + `git tag v5.8.0-beta.N && git push origin <tag>`; CI workflows: release, device, smoke.
-- Groq key: owner said do not use it.
