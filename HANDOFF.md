@@ -33,6 +33,16 @@ Teach a word, What's new card, animations, key show/copy/change, keep data on re
 - Open: split screen not reproducible; name mishearing only patched by a prompt example.
 - Do not use the owner's Groq key in CI: it eats the daily limit.
 
+## Now: 5.8.4-beta.1 (owner request, 2026-12-26 after v5.8.3). Not done until ticked.
+Rules: PRE-RELEASE only (tag v5.8.4-beta.1 + desktop-v5.8.4-beta.1); never mark it latest, don't change old releases.
+Do NOT use the owner's Groq key. Don't merge to main. Reply in simple Hinglish.
+- [ ] Polish + Auto (Hindi switch off): he spoke a little English, then Hindi at the end; output was ALL English. Must be Hinglish for Hindi, English only for English.
+- [ ] Names mis-heard: "Hinglish" -> "English", "Wispr Flow" -> "Par log / Front Card Pay", "page" -> "lock", "keyboard" -> "buddh".
+- [ ] Screen/keyboard goes off for a second -> listening stops at once. Recording must survive that.
+- [ ] Screen must not switch off while the Wispr keyboard is recording (keep screen on).
+- [ ] Read Whisper docs / dictation papers / open-source apps (e.g. zachlatta/freeflow) and apply what fits.
+- [ ] Test everything (CI device test + PC test, no real key) before the pre-release.
+
 ## How to
 - Desktop: `node desktop/scripts/port-prompts.js` after editing Prompts.kt; `cd desktop && npm run build:ui && npm test`.
 - Android builds only in CI: push branch + `git tag v5.8.0-beta.N && git push origin <tag>`; CI workflows: release, device, smoke.
