@@ -10,6 +10,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 import android.graphics.Typeface
@@ -37,7 +38,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
 
     private val dp = resources.displayMetrics.density
     var rows: List<List<Key>> = emptyList()
-        set(v) { field = v; cancelTouch(); requestLayout(); invalidate(); relabelled() }
+        set(v) { field = v; cancelTouch(); requestLayout(); invalidate() }
     var colors = Colors(0, 0, 0, 0, 0, 0, 0)
     var rowHeight = 52f
     var shifted = false
@@ -79,8 +80,14 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         invalidate()
     }
 
-    /** Screen readers and UI tests keep the old key names unless told they changed. */
-    private fun relabelled() = sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+    /** Screen readers and UI tests keep the old keys unless told that the children changed, not just this view. */
+    private fun relabelled() {
+        if (context.getSystemService(AccessibilityManager::class.java)?.isEnabled != true) return
+        @Suppress("DEPRECATION")
+        val e = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+        e.contentChangeTypes = AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE
+        sendAccessibilityEventUnchecked(e)
+    }
 
     override fun onMeasure(w: Int, h: Int) =
         setMeasuredDimension(MeasureSpec.getSize(w), (rows.size * rowHeight * dp).toInt())
@@ -98,6 +105,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             var x = (width - row.sumOf { it.w.toDouble() }.toFloat() * unit) / 2
             row.map { k -> Cell(k, RectF(x, y * h, x + k.w * unit, (y + 1) * h)).also { x += k.w * unit } }
         }
+        relabelled()
     }
 
     private fun at(x: Float, y: Float): Cell? = cells.minByOrNull {
