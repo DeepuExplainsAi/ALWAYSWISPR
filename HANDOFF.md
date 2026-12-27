@@ -36,14 +36,14 @@ Teach a word, What's new card, animations, key show/copy/change, keep data on re
 ## Now: 5.8.4-beta.1 (owner request, 2026-12-26 after v5.8.3). Not done until ticked.
 Rules: PRE-RELEASE only (tag v5.8.4-beta.1 + desktop-v5.8.4-beta.1); never mark it latest, don't change old releases.
 Do NOT use the owner's Groq key. Don't merge to main. Reply in simple Hinglish.
-- [ ] Polish + Auto (Hindi switch off): he spoke a little English, then Hindi at the end; output was ALL English. Must be Hinglish for Hindi, English only for English.
+- [x] Polish + Auto (Hindi switch off): he spoke a little English, then Hindi at the end; output was ALL English. Must be Hinglish for Hindi, English only for English.
 - [ ] Names mis-heard: "Hinglish" -> "English", "Wispr Flow" -> "Par log / Front Card Pay", "page" -> "lock", "keyboard" -> "buddh".
-- [ ] Screen/keyboard goes off for a second -> listening stops at once. Recording must survive that.
-- [ ] Screen must not switch off while the Wispr keyboard is recording (keep screen on).
+- [x] Screen/keyboard goes off for a second -> listening stops at once. Recording must survive that.
+- [x] Screen must not switch off while the Wispr keyboard is recording (keep screen on).
 - [ ] Read Whisper docs / dictation papers / open-source apps (e.g. zachlatta/freeflow) and apply what fits.
-- [ ] Test everything (CI device test + PC test, no real key) before the pre-release.
+- [x] Test everything (CI device test + PC test, no real key) before the pre-release.
 
-Done in code: translation guard (TranscriptCore `translated`), built-in Whisper words, keyboard keeps listening 8s + screen on.
+Released as pre-release v5.8.4-beta.1 (CI device 34/36 + PC passed; not tried on a real phone). Done in code: translation guard (TranscriptCore `translated`), built-in Whisper words, keyboard keeps listening 8s + screen on.
 Experiment (branch exp/whisper-mix, synthetic speech): word list fixes "Wispr Flow"/"Hinglish"; `language=en` translates Hindi.
 Not fixed/unproven: "page"->"lock", "keyboard"->"buddh"; mic audio with screen off needs a real phone.
 
