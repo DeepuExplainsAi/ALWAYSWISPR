@@ -150,3 +150,39 @@ Open:
 
 5.8.4-beta.3: owner says "Didn't catch that" happens even on <1-2 min recordings and Retry never helps; he cannot re-speak. Added "Listen" on failed Recent items. NEXT: ask whether he hears his voice (no = mic capture; yes = Whisper/filters).
 
+
+## 5.9.0-beta.3 (2026-12-27, owner asked: "Gboard jaisa + Wispr", own name, very detailed handoff)
+Reply to the owner in simple Hinglish. Pre-release only; never mark latest, never merge to main.
+
+### Owner's full request (screenshots of Gboard 18.8.4 on his phone)
+1. Keyboard felt short. 2. Mic pill default smaller than old "S". 3. Opens with animation + vibration, animation "best possible".
+4. Emoji / GIF / sticker / :-) panel like Gboard, every emoji in Gboard-like categories. 5. Free, ideally unlimited, open-source or API.
+6. Gboard's look plus Wispr voice, under his own name. 7. Run CodeRabbit.
+
+### Done in beta.3 (code only; NOT tried on a real phone)
+- Row height S/M/L = 48/56/64dp (was 46/52/60). `KeysView.slots`: every page is as tall as the letters page (4 or 5 rows).
+- Mic pill S/M/L = 132/176/250dp, 40dp high in the Advanced keyboard; default S.
+- `Board.buzz()`: tick on keyboard open and pill open/close (follows the Vibrate switch).
+- Emoji: `assets/web/panel.html` (emoji section) + generated `assets/web/emoji.js` (`python3 scripts/gen-emoji.py`,
+  Unicode latest = 18.0). Categories, Recent (localStorage), skin tones on long press, text faces, ABC and delete.
+  Emoji the phone font cannot draw are hidden by a canvas width check (verify on the phone; jsdom cannot).
+
+### Not done, in the order to do them
+- GIF + stickers: needs the owner's free Klipy key (partner.klipy.com/api-keys). Test key 100 calls/hour; Klipy says the
+  production key is unlimited after a request form (checked 2026-12-27). Tenor shut down 2026-06-30. Insert with
+  InputConnectionCompat.commitContent; show Klipy attribution. Let the user paste the key like the Groq key; never commit it.
+- Emoji search (a WebView inside the keyboard cannot be typed into: route Board keys into the search box).
+- Emoji suggestion row and Gboard toolbar (grid, sticker, settings, translate, palette, mic); grid menu with round tiles.
+- Number pad like Gboard (operator column), "12 34" key on symbols, comma key with emoji hint, clipboard images.
+- Resize by dragging, floating keyboard, translate bar.
+- Better animation (spring on keyboard/pill; androidx.dynamicanimation is Apache-2.0).
+- Emoji Kitchen: Google's images, no licence or public API. Do not use.
+
+### Sources and licences
+- Gboard is closed source; the owner's video is only its "Third Party Notices" list (generic libraries, no keyboard code).
+- Reusable: FlorisBoard and AOSP LatinIME (Apache-2.0). HeliBoard is GPL-3: do not copy into this Apache-2.0 app.
+
+### How to
+- Android builds only in CI (`release.yml` workflow_dispatch on a branch = test build, tag `v*-beta.N` = pre-release).
+- CodeRabbit: PR into fix/v5.8.0, comment `@coderabbitai review`; free limit is about one review per hour.
+- Work in ~/ (not /tmp, it is wiped).

@@ -48,6 +48,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private enum class Page { LETTERS, SYM, SYM2, NUMBERS, CURSOR, MENU }
 
     private var page = Page.LETTERS
+    private var pillOpen = false
     private var shift = 0 // 0 off, 1 next letter, 2 locked
     private var shiftAt = 0L
     private var selecting = false
@@ -160,7 +161,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         mic = BubbleView(ime).apply {
             orbDp = 46f
             val room = ime.resources.displayMetrics.widthPixels / dp - 12
-            pillDp = minOf(room, when (store.str("kbPill")) { "S" -> 176f; "L" -> 340f; else -> 250f })
+            pillDp = minOf(room, when (store.str("kbPill")) { "M" -> 176f; "L" -> 250f; else -> 132f })
+            pillHeightDp = 40f
         }
         strip = FrameLayout(ime).apply {
             clipChildren = false
@@ -169,7 +171,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         }
         keys = KeysView(ime, this).apply {
             colors = this@Board.colors
-            rowHeight = when (store.str("kbHeight")) { "S" -> 46f; "L" -> 60f; else -> 52f }
+            rowHeight = when (store.str("kbHeight")) { "S" -> 48f; "L" -> 64f; else -> 56f }
         }
         view = LinearLayout(ime).apply {
             orientation = LinearLayout.VERTICAL
@@ -190,11 +192,18 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     /** The mic sits at the end of the strip; while recording its pill takes the middle. */
     fun recording(on: Boolean) {
+        if (on != pillOpen) buzz()
+        pillOpen = on
         (mic.layoutParams as FrameLayout.LayoutParams).gravity = (if (on) Gravity.CENTER_HORIZONTAL else Gravity.END) or Gravity.CENTER_VERTICAL
         mic.requestLayout()
     }
 
     fun openMenu() = show(Page.MENU)
+
+    /** A tick when the keyboard or the pill opens, if Vibrate is on. */
+    fun buzz() {
+        if (store.bool("kbVibrate")) keys.post { keys.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
+    }
 
     fun showMode() {
         modeChip.text = store.str("mode").replaceFirstChar { it.uppercase() }
@@ -230,6 +239,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private fun show(p: Page) {
         page = p
         keys.glide = store.bool("kbGlide") && !secret && !hindi
+        keys.slots = if (store.bool("kbNumRow") || secret) 5 else 4
         keys.rows = when (p) {
             Page.LETTERS -> if (hindi) Layouts.hindi(shift > 0) else Layouts.letters(store.bool("kbNumRow") || secret, field)
             Page.SYM -> Layouts.symbols(1)

@@ -50,9 +50,10 @@ class BubbleView(ctx: Context) : View(ctx) {
     // 56dp orb, 176x46dp recording pill; the Advanced keyboard resizes both to sit in its top strip
     var orbDp = 56f
     var pillDp = 176f
+    var pillHeightDp = 46f
     private val orbBox get() = d(orbDp)
     private val pillW get() = d(pillDp)
-    private val pillH get() = d(46f)
+    private val pillH get() = d(pillHeightDp)
 
     private val body = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }

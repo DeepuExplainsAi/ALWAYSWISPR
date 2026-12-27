@@ -40,7 +40,9 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
     var rows: List<List<Key>> = emptyList()
         set(v) { field = v; cancelTouch(); requestLayout(); invalidate() }
     var colors = Colors(0, 0, 0, 0, 0, 0, 0)
-    var rowHeight = 52f
+    var rowHeight = 56f
+    /** Height in rows, the same on every page so the keyboard never jumps. */
+    var slots = 4
     var shifted = false
         set(v) { field = v; invalidate(); relabelled() }
     var caps = false
@@ -90,7 +92,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
     }
 
     override fun onMeasure(w: Int, h: Int) =
-        setMeasuredDimension(MeasureSpec.getSize(w), (rows.size * rowHeight * dp).toInt())
+        setMeasuredDimension(MeasureSpec.getSize(w), (slots * rowHeight * dp).toInt())
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) = place()
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) = place()

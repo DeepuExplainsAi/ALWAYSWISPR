@@ -373,6 +373,7 @@ class WisprImeService : InputMethodService() {
             setInputView(onCreateInputView())
             if (busy) { show(BubbleView.Mode.WORK); statusView?.text = "Writing it down…" } // still finishing the last one
             keyboardBox?.popIn()
+            board?.buzz()
         }
         board?.start(info, restarting)
         if (recording) {

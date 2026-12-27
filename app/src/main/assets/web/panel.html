@@ -107,8 +107,18 @@ button{background:none;border:0;cursor:pointer}
 .words span{padding:3px 2px;border-radius:6px;cursor:pointer}
 .words span.x{background:var(--accent);color:#fff;text-decoration:line-through}
 .egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:2px}
-.egrid button{height:40px;font-size:1.45rem}
-#emojiDel{position:sticky;bottom:0;margin-top:8px;min-height:40px}
+.egrid button{height:44px;font-size:1.7rem;content-visibility:auto}
+.egrid h4{grid-column:1/-1;margin:8px 2px 2px;font-size:.75rem;color:var(--ink-3)}
+body.emo .top,body.emo .tabs{display:none}
+#t-emoji{display:flex;flex-direction:column;height:100%}
+#t-emoji.hidden{display:none}
+.ebar{display:flex;gap:4px;flex:none}
+.ebar button{flex:1;min-height:40px;border-radius:999px;font-size:1.1rem;font-weight:700}
+.ebar button[aria-pressed="true"]{background:var(--sunk)}
+#emojiScroll{flex:1;min-height:0;overflow-y:auto}
+#tones{position:fixed;left:8px;right:8px;bottom:52px;display:flex;flex-wrap:wrap;justify-content:center;background:var(--sunk);border-radius:16px;padding:4px}
+#tones.hidden{display:none}
+#tones button{width:44px;height:44px;font-size:1.7rem}
 
 /* models */
 .mlist{display:grid;gap:6px}
@@ -212,8 +222,15 @@ button:active{transform:scale(.95)}
 
     <!-- EMOJI (opened by the keyboard's emoji key) -->
     <section id="t-emoji" class="hidden">
-      <div class="egrid" id="emojis"></div>
-      <button class="big soft" id="emojiDel">⌫ Delete</button>
+      <div class="ebar" id="ecats"></div>
+      <div id="emojiScroll"><div class="egrid" id="emojis"></div></div>
+      <div id="tones" class="hidden"></div>
+      <div class="ebar">
+        <button id="emojiAbc">ABC</button>
+        <button data-kind="emoji" aria-label="Emoji" aria-pressed="true">☺</button>
+        <button data-kind="kao" aria-label="Text faces" aria-pressed="false">:-)</button>
+        <button id="emojiDel" aria-label="Delete">⌫</button>
+      </div>
     </section>
 
     <!-- CLIPBOARD (opened by the keyboard's clipboard key) -->
@@ -236,6 +253,7 @@ button:active{transform:scale(.95)}
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="emoji.js"></script>
 <script>
 /* Wispr by Deepu Gupta. Copyright 2026 Deepu Gupta. SPDX-License-Identifier: Apache-2.0 */
 (() => {
@@ -286,6 +304,8 @@ button:active{transform:scale(.95)}
     if (t === "chat") renderChat();
     if (t === "models") renderModels();
     if (t === "clip") renderClip();
+    document.body.classList.toggle("emo", t === "emoji");
+    if (t === "emoji") renderEmoji();
     if (t !== "chat") { $("q").blur(); }
   }
   document.querySelector(".tabs").onclick = e => { const b = e.target.closest("button"); if (b) go(b.dataset.tab); };
@@ -494,9 +514,61 @@ button:active{transform:scale(.95)}
   $("cutWords").onclick = e => { if (e.target.tagName === "SPAN") e.target.classList.toggle("x"); };
 
   /* ---------- emoji (keyboard) ---------- */
-  const EMOJI = "😀 😃 😄 😁 😆 😅 😂 🤣 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😋 😛 😜 🤪 😝 🤗 🤭 🤫 🤔 😐 😑 😶 😏 😒 🙄 😬 😌 😔 😪 😴 😷 🤒 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🥳 😎 🤓 😕 😟 🙁 😮 😲 😳 🥺 😧 😨 😰 😢 😭 😱 😖 😣 😞 😓 😩 😫 😤 😡 😠 🤬 💀 👻 🤖 🙈 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💕 💯 💥 🔥 ✨ ⭐ 🎉 🎊 🎂 🎁 🏆 👍 👎 👌 ✌️ 🤞 🤟 🤙 👈 👉 👆 👇 ☝️ ✋ 👋 👏 🙌 🤝 🙏 💪 👀 🚀 ✅ ❌ ❓ ❗".split(" ");
-  $("emojis").innerHTML = EMOJI.map(e => `<button>${e}</button>`).join("");
-  $("emojis").onclick = e => { if (e.target.tagName === "BUTTON" && N.type) N.type(e.target.textContent); };
+  const KAO = ":-) :-( ;-) :-D :-P :-O :-| :-/ :'( <3 ^_^ ^.^ -_- >_< T_T o_O ಠ_ಠ ¯\\_(ツ)_/¯ (╯°□°)╯︵┻━┻ ┬─┬ノ(º_ºノ) (ʘ‿ʘ) (◕‿◕) (づ｡◕‿‿◕｡)づ (¬‿¬) ʕ•ᴥ•ʔ (ง'̀-'́)ง (｡♥‿♥｡) (ಥ﹏ಥ) ᕙ(⇀‸↼)ᕗ \\(^o^)/".split(" ");
+  const seen = () => { try { return JSON.parse(localStorage.getItem("emojiRecent")) || []; } catch { return []; } };
+  // Newer emoji the phone's font cannot draw are left out: no empty boxes.
+  const pen = document.createElement("canvas").getContext("2d");
+  pen.font = "20px sans-serif";
+  const one = pen.measureText("😀").width;
+  const drawable = e => pen.measureText(e).width < one * 1.5;
+  let kind = "emoji", groups = null;
+  function emojiList(){
+    groups = groups || (window.EMOJI || []).map(([icon, name, list]) => [icon, name, list.map(x => x.split(" ")).filter(v => drawable(v[0]))]);
+    return groups;
+  }
+  const keys = (list, cls) => list.map(v => `<button${cls || ""} data-t="${esc(v.join(" "))}">${esc(v[0])}</button>`).join("");
+  function renderEmoji(at){
+    const kao = kind === "kao";
+    $("tones").classList.add("hidden");
+    $("ecats").classList.toggle("hidden", kao);
+    $("emojis").style.gridTemplateColumns = kao ? "1fr 1fr" : "";
+    if (kao) $("emojis").innerHTML = KAO.map(k => `<button data-k="${esc(k)}">${esc(k)}</button>`).join("");
+    else {
+      const all = emojiList(), recent = seen();
+      at = at ?? (recent.length ? -1 : 0);
+      const [name, list] = at < 0 ? ["Recent", recent.map(e => [e])] : [all[at]?.[1] || "", all[at]?.[2] || []];
+      $("ecats").innerHTML = [["🕘", -1], ...all.map((g, i) => [g[0], i])].map(([icon, i]) => `<button data-at="${i}" aria-pressed="${i === at}">${icon}</button>`).join("");
+      $("emojis").innerHTML = `<h4>${esc(name)}</h4>` + keys(list);
+    }
+    $("emojiScroll").scrollTop = 0;
+  }
+  function typeEmoji(e){
+    if (!N.type) return;
+    N.type(e);
+    try { localStorage.setItem("emojiRecent", JSON.stringify([e, ...seen().filter(x => x !== e)].slice(0, 32))); } catch {}
+  }
+  let hold = 0, held = false;
+  const release = () => clearTimeout(hold);
+  $("emojis").onpointerdown = e => {
+    held = false;
+    const v = (e.target.dataset.t || "").split(" ");
+    if (v.length > 1) hold = setTimeout(() => { held = true; $("tones").innerHTML = v.map(x => `<button>${x}</button>`).join(""); $("tones").classList.remove("hidden"); }, 350);
+  };
+  $("emojis").onpointerup = $("emojis").onpointercancel = $("emojiScroll").onscroll = release;
+  $("emojis").oncontextmenu = e => e.preventDefault();
+  $("emojis").onclick = e => {
+    const d = e.target.dataset;
+    if (d.k) { if (N.type) N.type(d.k); }
+    else if (d.t && !held) { $("tones").classList.add("hidden"); typeEmoji(d.t.split(" ")[0]); }
+  };
+  $("tones").onclick = e => { if (e.target.tagName !== "BUTTON") return; typeEmoji(e.target.textContent); $("tones").classList.add("hidden"); };
+  $("ecats").onclick = e => { const b = e.target.closest("button"); if (b) renderEmoji(+b.dataset.at); };
+  document.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => {
+    kind = b.dataset.kind;
+    document.querySelectorAll("[data-kind]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    renderEmoji();
+  });
+  $("emojiAbc").onclick = () => { go("home"); N.close(); };
   $("emojiDel").onclick = () => N.backspace && N.backspace();
 
   /* ---------- clipboard (keyboard and PC) ---------- */
