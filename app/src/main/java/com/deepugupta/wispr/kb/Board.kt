@@ -95,8 +95,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     /** Builds the views; [dark] picks the palette. */
     fun build(dark: Boolean): View {
         fun c(hex: String) = Color.parseColor(hex)
-        colors = if (dark) KeysView.Colors(c("#393939"), c("#474747"), c("#E3E3E3"), c("#A8A8A8"), c("#F26A0A"), Color.WHITE, c("#5A5A5A"))
-        else KeysView.Colors(c("#FFFFFF"), c("#D9DBE1"), c("#18181B"), c("#6B6C75"), c("#F26A0A"), Color.WHITE, c("#FFFFFF"))
+        colors = if (dark) KeysView.Colors(c("#393939"), c("#474747"), c("#E3E3E3"), c("#A8A8A8"), c("#A8C7FA"), c("#062E6F"), c("#5A5A5A"))
+        else KeysView.Colors(c("#FFFFFF"), c("#D7DBE0"), c("#1F1F1F"), c("#5F6368"), c("#0B57D0"), Color.WHITE, c("#FFFFFF"))
 
         fun text(size: Float) = TextView(ime).apply {
             gravity = Gravity.CENTER
@@ -178,6 +178,9 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             val room = ime.resources.displayMetrics.widthPixels / dp - 12
             pillDp = minOf(room, when (store.str("kbPill")) { "M" -> 176f; "L" -> 250f; else -> 132f })
             pillHeightDp = 40f
+            // at rest a grey mic like Gboard's; the orange pill is Wispr listening
+            restFill = colors.key
+            restInk = colors.ink
         }
         strip = FrameLayout(ime).apply {
             clipChildren = false

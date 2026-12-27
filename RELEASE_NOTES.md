@@ -17,6 +17,7 @@ Installing one replaces the other; your key and settings stay.
 - GIFs and stickers from KLIPY, in apps that accept them.
 - Languages: switch on only the ones you use (16, including all major Indian scripts); the 🌐 key moves between them.
 - Keyboard laid out like the screenshot: tool bar on top, number row, emoji on the comma key.
+- Gboard colours, with a grey mic button.
 - Hair and couple emoji offer all their skin tones; sending a GIF no longer closes a panel you opened meanwhile.
 - Taller keys, the same height on every page; a smaller recording bar; a tick when the keyboard opens.
 - Word suggestions, careful autocorrect (one Delete undoes it) and glide typing, all offline.

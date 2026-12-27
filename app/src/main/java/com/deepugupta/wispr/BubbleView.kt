@@ -51,6 +51,10 @@ class BubbleView(ctx: Context) : View(ctx) {
     var orbDp = 56f
     var pillDp = 176f
     var pillHeightDp = 46f
+    /** When set, the idle orb is a plain mic button in these colours. */
+    var restFill = 0
+    var restInk = 0
+    private val micIcon = ctx.getDrawable(R.drawable.ic_b_mic)?.mutate()
     private val orbBox get() = d(orbDp)
     private val pillW get() = d(pillDp)
     private val pillH get() = d(pillHeightDp)
@@ -156,6 +160,15 @@ class BubbleView(ctx: Context) : View(ctx) {
         val cx = width / 2f
         val cy = height / 2f
         val r = min(width, height) * 0.38f * reveal
+        if (mode == Mode.IDLE && restFill != 0) {
+            fill.color = restFill
+            c.drawCircle(cx, cy, r, fill)
+            val half = (r * 0.65f).toInt()
+            micIcon?.setTint(restInk)
+            micIcon?.setBounds(cx.toInt() - half, cy.toInt() - half, cx.toInt() + half, cy.toInt() + half)
+            micIcon?.draw(c)
+            return
+        }
         ensureOrbShaders(cx, cy, r)
 
         c.drawCircle(cx, cy, r, body)
