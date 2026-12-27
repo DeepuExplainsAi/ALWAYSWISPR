@@ -20,7 +20,7 @@
 
 ### 2026-12-27, latest
 - Owner approved release: tag `v5.9.0-beta.5` cut from `kb/beta5` WITHOUT merging PR #35, so CodeRabbit can still review it.
-- beta.6 (pushed, being built): `hi_abc` = `kb/Translit.kt` (rules + word list, offline); `hi` = `Layouts.varnamala` (vowel row turns into का कि की after a consonant; 1/2 page has the rest). Not tried on a phone. Owner: the emoji mark on the comma key must be grey like Gboard's (done, with the globe). Owner said keys looked stretched next to Gboard: row height is now 0.121 x screen width (measured from his screenshot).
+- beta.6 (pushed, being built): `hi_abc` = `kb/Translit.kt` (rules + word list, offline); `hi` = `Layouts.varnamala` (vowel row turns into का कि की after a consonant; 1/2 page has the rest). Not tried on a phone. Owner: the emoji mark on the comma key must be grey like Gboard's (done, with the globe). Owner said keys looked stretched next to Gboard: row height is now 0.121 x screen width (measured from his screenshot). Height has 5 levels (XS-XL). Compare emulator screenshots with his Gboard screenshot (todoforai attachment 1000105236) before calling the match done; beta.5 is published, these changes are not.
 - Then CodeRabbit on PR #35 (`@coderabbitai review`; no reply yet to the requests after 17:12 UTC), then merge into `fix/v5.8.0`.
 - Owner's rule: commit and push early and often, and keep this block current, so work survives a limit running out.
 
