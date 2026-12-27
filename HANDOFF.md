@@ -50,6 +50,18 @@ Not verified on a phone: search header, panel height, GIF sending, Hindi keyboar
 - Release v5.9.0-beta.6 from kb/beta5. Do NOT merge `main` or tag v5.9.0. Device and release CI passed on 0415941, emulator screenshots showed no overlap.
 - OPEN BUG (not reproduced): Translate mode, he said "main ghar jata hu", it typed "I did it". He suspects the voice handling. Unproven suspect: `Louder.boost` raises quiet recordings (and their noise) up to 10x. Next: ask if Write mode hears the same sentence right.
 
+### 2026-12-28: list after v5.9.0-beta.6 (published, pre-release) - IN PROGRESS
+1. App screens: back to the old look (drop the Gboard colours in advanced theme.css).
+2. Silence with the pill on types junk; voice sometimes wrong. Fix at the source.
+3. Pill and waveform grey, never orange or blue.
+4. Translate icon: tap cycles Polish -> Translate -> Write; active tint grey, not blue.
+5. Emoji tap glitch/overlap. GIF search glitch, no blinking cursor in its box.
+6. Delete key works only one letter at a time ("cut button").
+7. Clipboard pin.
+8. Key heights to match Gboard (bottom row taller, number row shorter).
+9. New API key paste box with Connect/Test in settings (which provider: ASK).
+10. He asks: what glide does, where keyboard languages are, which open-source libraries were added. Answer.
+
 ### How to work here
 - Update this block BEFORE starting each new piece of work (owner's rule).
 - Owner writes Hinglish from a phone; reply in short simple Hinglish. In-app "What's new" stays English.
