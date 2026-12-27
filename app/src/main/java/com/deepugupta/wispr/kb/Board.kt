@@ -53,6 +53,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private var pillOpen = false
     private var shift = 0 // 0 off, 1 next letter, 2 locked
     private var shiftAt = 0L
+    private var more = false
+    private var signsFor: Char? = null
     private var selecting = false
     private var field = ""
     /** A password box: nothing is suggested, remembered or copied from it. */
@@ -263,6 +265,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         else used.let { u -> u.firstOrNull { it.code == store.str("kbLang") } ?: u[0] }
     /** Suggestions, autocorrect and glide have English and Hinglish words only. */
     private val english get() = lang.code == "en"
+    private val translit get() = !plain && lang.code == "hi_abc"
+    private fun String.isLatin() = isNotEmpty() && all { it in 'a'..'z' || it in 'A'..'Z' }
     private val capitals get() = lang.shifted == null
 
     private fun show(p: Page) {
@@ -270,7 +274,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         keys.glide = store.bool("kbGlide") && !secret && english
         keys.slots = if (store.bool("kbNumRow") || secret) 5 else 4
         keys.rows = when (p) {
-            Page.LETTERS -> Layouts.letters(lang, shift > 0, store.bool("kbNumRow") || secret, used.size > 1 && !secret && field.isEmpty(), field)
+            Page.LETTERS -> if (lang.code == "hi") Layouts.varnamala(signsFor, more, store.bool("kbNumRow"), used.size > 1)
+                else Layouts.letters(lang, shift > 0, store.bool("kbNumRow") || secret, used.size > 1 && !secret && field.isEmpty(), field)
             Page.SYM -> Layouts.symbols(1)
             Page.SYM2 -> Layouts.symbols(2)
             Page.NUMBERS -> Layouts.numbers()
@@ -336,6 +341,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             Layouts.ENTER -> enter()
             ":sym" -> show(Page.SYM)
             ":sym2" -> show(Page.SYM2)
+            ":more" -> { more = !more; show(page) }
             ":abc" -> { selecting = false; show(Page.LETTERS) }
             ":lang" -> { val u = used; store.put("kbLang", u[(u.indexOf(lang) + 1) % u.size].code); shift = 0; show(Page.LETTERS); update() }
             ":langs" -> show(Page.LANGS)
@@ -397,8 +403,17 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         if (glided != null && s.length == 1 && s[0].isLetter() && c.getTextBeforeCursor(1, 0)?.lastOrNull()?.isLetter() == true) c.commitText(" ", 1)
         glided = null
         fixed = null
-        val separator = s.length == 1 && s[0] in " .,?!;:\n"
+        val separator = s.length == 1 && s[0] in " .,?!;:।\n"
         c.beginBatchEdit()
+        if (separator && translit) {
+            val word = wordBefore()
+            if (word.isLatin()) {
+                val deva = Translit.hindi(word)
+                c.deleteSurroundingText(word.length, 0)
+                c.commitText(deva, 1)
+                fixed = word + s to deva + s // one Delete brings the English letters back
+            }
+        }
         if (separator && !plain && english && store.bool("kbCorrect")) {
             val word = wordBefore()
             val better = word.takeIf { it.isNotEmpty() }?.let { dict?.autocorrect(it) }
@@ -430,7 +445,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             undo != null && c.getTextBeforeCursor(undo.second.length, 0)?.toString() == undo.second -> {
                 c.deleteSurroundingText(undo.second.length, 0)
                 c.commitText(undo.first, 1)
-                keep(undo.first.dropLast(1)) // they meant it: never correct this word again
+                if (!translit) keep(undo.first.dropLast(1)) // they meant it: never correct this word again
             }
             glide != null && c.getTextBeforeCursor(glide.length, 0)?.toString() == glide -> c.deleteSurroundingText(glide.length, 0)
             else -> ime.sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
@@ -499,6 +514,14 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         glided?.let {
             if (ic?.getTextBeforeCursor(it.length, 0)?.toString() == it) return
             glided = null // the cursor moved away: those chips belong to another word
+        }
+        if (page == Page.LETTERS && lang.code == "hi") {
+            val last = ic?.getTextBeforeCursor(1, 0)?.lastOrNull()?.takeIf { it in '\u0915'..'\u0939' || it in '\u0958'..'\u095F' || it == '़' }
+            if (last != signsFor) { signsFor = last; show(page) }
+        }
+        if (translit) {
+            val word = wordBefore()
+            return if (word.isLatin()) suggest(listOf(Translit.hindi(word)), word) else suggest(emptyList())
         }
         val words = dict ?: return suggest(emptyList()) // still loading: never block a keypress
         val word = if (plain || !english) "" else wordBefore()

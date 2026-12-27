@@ -2,6 +2,7 @@ package com.deepugupta.wispr
 
 import com.deepugupta.wispr.kb.Dict
 import com.deepugupta.wispr.kb.Layouts
+import com.deepugupta.wispr.kb.Translit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -33,7 +34,17 @@ class DictTest {
 
     @Test fun everyKeyTypesOneLetter() {
         for (lang in Layouts.languages) for (shift in listOf(false, true))
-            for (key in Layouts.letters(lang, shift, false, false).flatten()) if (!key.action) assert(key.id.length <= 2) { "${lang.code}: ${key.id}" }
+            for (key in Layouts.letters(lang, shift, false, false).flatten()) if (!key.action) assert(key.id.length <= 3) { "${lang.code}: ${key.id}" }
+    }
+
+    @Test fun typesHindiFromEnglishLetters() {
+        mapOf("namaste" to "नमस्ते", "mera" to "मेरा", "naam" to "नाम", "hindi" to "हिंदी", "accha" to "अच्छा", "kya" to "क्या",
+            "nhi" to "नहीं", "pani" to "पानी", "karna" to "करना", "prem" to "प्रेम").forEach { (typed, want) -> assertEquals(typed, want, Translit.hindi(typed)) }
+    }
+
+    @Test fun vowelRowFollowsTheConsonant() {
+        assertEquals("अ", Layouts.varnamala(null, false, false, false)[0][0].id)
+        assertEquals("का", Layouts.varnamala('क', false, false, false)[0][1].label)
     }
 
     @Test fun completesAndLearns() {

@@ -55,9 +55,30 @@ object Layouts {
         return Lang(code, name, move(HINDI), shifted, period = period)
     }
 
+    /** The whole alphabet in order, five rows, as on Gboard's हिन्दी keyboard. */
+    private val VARNAMALA get() = listOf("अ आ इ ई उ ऊ ए ऐ ओ औ", "क ख ग घ च छ ज झ ़ ं", "ट ठ ड ढ ण त थ द ध न", "प फ ब भ म य र ल व श", "ष स ह ज्ञ क्ष श्र ऋ ्")
+    private const val SIGNS = "ािीुूेैोौ"
+
+    /** [after] is the letter before the cursor: behind a consonant the vowel row shows its signs, का कि की. */
+    fun varnamala(after: Char?, more: Boolean, numberRow: Boolean, globe: Boolean): List<List<Key>> {
+        val consonant = after != null && (after in 'क'..'ह' || after in '\u0958'..'\u095F' || after == '़')
+        val vowels = if (!consonant) spaced(VARNAMALA[0])
+            else listOf(Key("ृ", "${after}ृ".trimStart('़'))) + SIGNS.map { Key(it.toString(), "${after}$it".trimStart('़')) }
+        val rows = if (more) listOf(spaced("१ २ ३ ४ ५ ६ ७ ८ ९ ०"), spaced("ँ ः ॅ ॉ ऑ ृ ङ ञ ड़ ढ़"))
+            else listOf(vowels) + VARNAMALA.subList(1, 4).map(::spaced)
+        val last = if (more) spaced("ऍ ऎ ऒ ळ ऱ ॐ ॥ ₹") else spaced(VARNAMALA[4])
+        return listOfNotNull(chars("1234567890").takeIf { numberRow && !more }) + rows +
+            listOf(listOf(Key(":more", if (more) "2/2" else "1/2")) + last + Key(DEL, "⌫")) +
+            listOf(listOfNotNull(
+                Key(":sym", "?१२३", 1.5f), Key(",", alt = EMOJI), Key(":lang", "🌐").takeIf { globe },
+                Key(SPACE, "हिन्दी", if (globe) 3f else 4f), Key(":cursor", "◂▸"), Key("।", alt = ".,?!'\"-:;@"), Key(ENTER, "⏎", 1.5f),
+            ))
+    }
+
     val languages = listOf(
         Lang("en", "English", QWERTY),
-        Lang("hi", "हिन्दी", HINDI, HINDI_SHIFT, period = "।"),
+        Lang("hi_abc", "abc → हिन्दी", QWERTY, period = "।"),
+        Lang("hi", "हिन्दी", VARNAMALA, period = "।"),
         Lang("mr", "मराठी", HINDI, HINDI_SHIFT),
         indic("bn", "বাংলা", 0x0980, "।", more = "ৎ ড় ঢ় য়"),
         indic("pa", "ਪੰਜਾਬੀ", 0x0A00, "।", more = "ੰ ੱ ੜ"),
