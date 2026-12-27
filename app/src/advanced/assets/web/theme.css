@@ -1,3 +1,5 @@
 /* Gboard's greys and blue, matching the keys. */
 :root:root{--bg:#eceff1;--sunk:#ffffff;--line:#d7dbe0;--ink:#1f1f1f;--ink-2:#3c4043;--ink-3:#5f6368;--accent:#0b57d0;--accent-soft:#d3e3fd}
 :root:root[data-theme="dark"]{--bg:#1f1f1f;--sunk:#393939;--line:#474747;--ink:#e3e3e3;--ink-2:#d0d0d0;--ink-3:#a8a8a8;--accent:#a8c7fa;--accent-soft:#062e6f}
+/* the light blue of the dark theme needs dark marks on it, not white */
+:root[data-theme="dark"] .cbtn[aria-pressed="true"],:root[data-theme="dark"] .words span.x,:root[data-theme="dark"] .btn.accent{color:#062e6f}

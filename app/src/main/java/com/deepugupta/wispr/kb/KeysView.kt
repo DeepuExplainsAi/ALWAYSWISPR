@@ -145,7 +145,8 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             val pressed = s === cell && !gliding
             val icon = icons[k.id]
             if (icon != null) {
-                val r = minOf(16f * dp, s.r.height() * 0.32f)
+                val r = minOf(16f * dp, s.r.height() * 0.28f)
+                val name = minOf(11f * dp, s.r.height() * 0.24f)
                 val x = s.r.centerX()
                 val y = s.r.top + r + 2f * dp
                 paint.color = if (accent) colors.accent else colors.key
@@ -157,8 +158,8 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
                 icon.draw(c)
                 paint.color = colors.ink
                 paint.typeface = Typeface.DEFAULT
-                paint.textSize = 11f * dp
-                c.drawText(k.label, x, y + r + 11f * dp, paint)
+                paint.textSize = name
+                c.drawText(k.label, x, y + r + name, paint)
                 continue
             }
             paint.color = when { accent -> colors.accent; special -> colors.special; else -> colors.key }

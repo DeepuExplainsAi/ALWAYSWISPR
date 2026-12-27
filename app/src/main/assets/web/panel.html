@@ -551,7 +551,7 @@ button:active{transform:scale(.95)}
   async function renderMedia(at){
     const no = ++mediaNo, sort = kind;
     const words = typeof at === "string" ? at : at ? TAGS[at] : "";
-    $("ecats").innerHTML = `<button class="word" data-find="1">🔍 Search</button>` + TAGS.map((t, i) => `<button class="word" data-at="${i}" aria-pressed="${i === at}">${t}</button>`).join("");
+    $("ecats").innerHTML = (N.canSearch && N.canSearch() ? `<button class="word" data-find="1">🔍 Search</button>` : "") + TAGS.map((t, i) => `<button class="word" data-at="${i}" aria-pressed="${i === at}">${t}</button>`).join("");
     $("emojis").innerHTML = "<h4>Loading…</h4>";
     const q = words ? `search?q=${encodeURIComponent(words)}&` : "trending?";
     try {

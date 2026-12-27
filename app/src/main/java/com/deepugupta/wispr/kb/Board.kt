@@ -274,6 +274,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         query = null
         searchBox.visibility = View.GONE
         keys.searching = false
+        show(page)
         update()
     }
 
@@ -281,6 +282,12 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         val q = query ?: return
         searchText.text = if (q.isEmpty()) "Search " + queryKind else "$q|"
         searchRows.visibility = if (q.isEmpty()) View.VISIBLE else View.GONE
+        vowelsAfter(q.lastOrNull())
+    }
+
+    private fun vowelsAfter(c: Char?) {
+        val last = c?.takeIf { it in '\u0915'..'\u0939' || it in '\u0958'..'\u095F' || it == '़' }
+        if (last != signsFor) { signsFor = last; if (page == Page.LETTERS && lang.code == "hi") show(page) }
     }
 
     private fun find(words: String) {
@@ -384,6 +391,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     override fun spaceHeld() = host.switchKeyboard()
 
     override fun cursor(steps: Int) {
+        if (query != null) return
         repeat(minOf(20, kotlin.math.abs(steps))) { arrow(if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT) }
     }
 
@@ -398,6 +406,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         status.text = ""
         retry.visibility = View.GONE
         val id = key.id
+        if (query != null && key.action && id !in SEARCH_KEYS) endSearch()
         if (!key.action) return type(if (shift > 0 && page == Page.LETTERS && id.length == 1) id[0].uppercaseChar().toString() else id)
         fun flip(k: String) { store.put(k, !store.bool(k)); show(page) }
         fun cycle(k: String, all: List<String>) { store.put(k, all[(all.indexOf(store.str(k)) + 1) % all.size]); host.rebuild() }
@@ -597,8 +606,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             glided = null // the cursor moved away: those chips belong to another word
         }
         if (page == Page.LETTERS && lang.code == "hi") {
-            val last = ic?.getTextBeforeCursor(1, 0)?.lastOrNull()?.takeIf { it in '\u0915'..'\u0939' || it in '\u0958'..'\u095F' || it == '़' }
-            if (last != signsFor) { signsFor = last; show(page) }
+            vowelsAfter(ic?.getTextBeforeCursor(1, 0)?.lastOrNull())
         }
         if (translit) {
             val word = wordBefore()
@@ -638,6 +646,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private companion object {
         val ORDER = intArrayOf(1, 0, 2)
+        val SEARCH_KEYS = setOf(Layouts.SHIFT, Layouts.SPACE, Layouts.ENTER, ":sym", ":sym2", ":abc", ":lang", ":more")
         val PASSWORDS = setOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
         val LOCK = Any()
         @Volatile var dict: Dict? = null

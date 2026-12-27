@@ -603,6 +603,7 @@ class WisprImeService : InputMethodService() {
         @JavascriptInterface fun klipyKey(): String = BuildConfig.KLIPY_KEY
         @JavascriptInterface fun startSearch(kind: String) { h.post { closeMiniPanel(); board?.startSearch(kind) } }
         /** What the keys searched for, handed over once. */
+        @JavascriptInterface fun canSearch(): Boolean = board != null
         @JavascriptInterface fun takeSearch(): String = pendingSearch.also { pendingSearch = "" }
         @JavascriptInterface fun sendMedia(kind: String, gif: String, webp: String) {
             h.post {
