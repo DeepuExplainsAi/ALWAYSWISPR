@@ -20,3 +20,5 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 - Switching to another keyboard while speaking keeps your words.
 - The keyboard mic stops by itself after 15 minutes.
 
+
+**Privacy:** your API key and history are encrypted on your device. Audio and text are sent only to Groq, over encrypted HTTPS, for processing. No Wispr server, no account, no tracking.

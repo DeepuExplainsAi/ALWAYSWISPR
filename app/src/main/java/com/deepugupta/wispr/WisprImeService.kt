@@ -332,9 +332,11 @@ class WisprImeService : InputMethodService() {
             keyboardBox?.popIn()
         }
         if (recording) {
+            // Another app (even the home screen, for a moment) gets the same short wait; ✓ there only copies.
+            val back = info?.packageName == spokeIn
             h.removeCallbacks(leftRun)
-            if (info?.packageName != spokeIn) stopAndDictate(left = true)
-            else { show(BubbleView.Mode.REC); statusView?.text = "Listening… tap ✓ to type"; awake(true) }
+            if (!back) h.postDelayed(leftRun, KEEP_LISTENING_MS)
+            show(BubbleView.Mode.REC); statusView?.text = "Listening… tap ✓ to ${if (back) "type" else "copy"}"; awake(true)
         }
         ClipHistory.capture(applicationContext)
         keyboardBox?.rootView?.requestApplyInsets()
@@ -744,7 +746,7 @@ class WisprImeService : InputMethodService() {
         Engine.submit(
             applicationContext,
             file,
-            if (left) "" else typedSoFar(),
+            if (left || currentInputEditorInfo?.packageName != spokeIn) "" else typedSoFar(),
             onStatus = { msg -> h.post { statusView?.text = msg } },
             onDone = ::finishDictation
         )
