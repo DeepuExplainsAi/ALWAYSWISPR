@@ -40,6 +40,15 @@ Status: items 1-5 are coded and pushed (native search header in `Board`, `theme.
 Releasing v5.9.0 (+ desktop-v5.9.0): merge into `main`, tag without suffix. This approval covers v5.9.0 only.
 Not verified on a phone: search header, panel height, GIF sending, Hindi keyboards. CodeRabbit never reviewed the commits after b310c1c.
 
+### 2026-12-28: KLIPY ads (next update, AFTER v5.9.0)
+- Owner wants to earn: he switched on "Ads API" for the KLIPY key "Wispr" (same key). Ads show at positions 1-5 of the grid.
+- Not built: `panel.html renderMedia` drops items without `file`. Docs: docs.klipy.com/advertisements (ad items carry HTML in `content`; send ad-min/max width and height). A test call returned no ads yet.
+- Render ads only in the GIF/sticker panel, sandboxed, with no bridge to `WisprPanel` (it can read and type text). CSP needs widening only for that frame.
+- Change the "no tracking" line in the release notes and README privacy text when ads ship.
+
+### v5.9.0 stable, state at this note
+Final code 0415941 (CodeRabbit findings fixed). Waiting for release.yml and device.yml on it; then check screenshots, merge kb/beta5 into `main`, tag `v5.9.0`, then `desktop-v5.9.0`.
+
 ### How to work here
 - Update this block BEFORE starting each new piece of work (owner's rule).
 - Owner writes Hinglish from a phone; reply in short simple Hinglish. In-app "What's new" stays English.
