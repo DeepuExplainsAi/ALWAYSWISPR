@@ -138,7 +138,7 @@ if (kind === "bubble") {
   ipcRenderer.on("js", (_e, code) => run(code));
 
   const SYNC = {
-    main: ["getSettings", "setSetting", "models", "refreshModels", "perms", "requestPerm", "notice", "getHistory", "clearHistory", "copy", "share",
+    main: ["getSettings", "setSetting", "models", "refreshModels", "perms", "requestPerm", "notice", "getHistory", "getAudio", "clearHistory", "copy", "share",
       "removeKey", "revealKey", "updateState", "checkUpdate", "startUpdate", "cancelUpdate", "skipUpdate", "openReleasePage"],
     panel: ["getSettings", "setSetting", "models", "hasTarget", "close", "keyboard", "dictate", "insert", "copy",
       "chatHistory", "chatReset", "openApp", "clips", "removeClip", "clearClips"],

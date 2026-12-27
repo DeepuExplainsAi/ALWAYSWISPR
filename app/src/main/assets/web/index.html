@@ -9,7 +9,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; media-src data:; base-uri 'none'; form-action 'none'">
 <meta name="author" content="Deepu Gupta">
 <meta name="copyright" content="Copyright 2026 Deepu Gupta. Apache-2.0">
 <title>Wispr</title>
@@ -288,6 +288,8 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 .tip{font-size:.8125rem;color:var(--ink-2);background:var(--sunk);border-radius:var(--r-sm);padding:var(--space-sm);margin:var(--space-xs) 0}
 .tip .link{min-height:0;color:var(--accent-press);text-decoration:underline}
 .recent li.fail p{color:var(--err)}
+.recent li button.listen{color:var(--accent-press);font-size:.8125rem}
+.recent li audio{width:100%}
 .recent li.pend p{color:var(--ink-3)}
 .legal{font-size:.75rem;color:var(--ink-3);line-height:1.45}
 </style>
@@ -413,6 +415,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       <li data-phone>Switching to another keyboard while speaking keeps your words.</li>
       <li data-phone>The keyboard mic stops by itself after 15 minutes.</li>
       <li data-phone>If Polish cannot run, the keyboard now says why.</li>
+      <li>Listen to the recording of a dictation that did not work, under Recent.</li>
     </ul>
     <div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
   </div>
@@ -795,13 +798,19 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     $("recent").innerHTML = H.map((h,i) => {
       if (h.status === "ok") return `<li><button data-i="${i}"><p>${esc(h.text)}</p><small>${ago(h.t)}</small></button></li>`;
       if (h.status === "pending" && Date.now() - h.t < 180000) return `<li class="pend"><button disabled><p>Writing it down…</p><small>${ago(h.t)}</small></button></li>`;
-      return `<li class="fail"><button data-retry="${i}"><p>${esc(h.err || "Didn't finish. Audio is saved.")}</p><small>Tap to retry</small></button></li>`;
+      return `<li class="fail"><button data-retry="${i}"><p>${esc(h.err || "Didn't finish. Audio is saved.")}</p><small>Tap to retry</small></button><button class="listen" data-play="${i}">▶ Listen to your recording</button></li>`;
     }).join("");
     $("emptyNote").classList.toggle("hidden", H.length > 0);
     $("clearHist").classList.toggle("hidden", !H.length);
   }
   $("recent").onclick = async e => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;
+    if (b.dataset.play !== undefined){
+      const a = N.getAudio(H[b.dataset.play].id); if (!a) return toast("No audio saved");
+      const p = document.createElement("audio"); p.controls = true; p.autoplay = true;
+      p.src = `data:audio/${a.startsWith("UklGR") ? "wav" : a.startsWith("GkXf") ? "webm" : "mp4"};base64,${a}`;
+      b.replaceWith(p); return;
+    }
     if (b.dataset.retry !== undefined){
       const h = H[b.dataset.retry]; if (!h || busy || recording) return;
       busy = true; setState("work");

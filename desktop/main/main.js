@@ -414,6 +414,7 @@ const bridge = {
     requestPerm: requestPerm,
     notice: () => NOTICE,
     getHistory: () => st.historyJson(),
+    getAudio: (id) => { try { return crypto.decrypt(fs.readFileSync(st.audioPath(id))).toString("base64"); } catch { return ""; } },
     clearHistory: () => st.clearHistory(),
     share: (text) => { clipboard.writeText(String(text)); },
     removeKey: () => { st.apiKey = ""; },

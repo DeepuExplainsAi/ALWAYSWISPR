@@ -413,6 +413,12 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun getHistory(): String = store.historyJson()
 
+        /** The saved recording of a failed dictation, so it is never lost. Base64, or "". */
+        @JavascriptInterface
+        fun getAudio(itemId: String): String = runCatching {
+            android.util.Base64.encodeToString(Crypto.decrypt(java.io.File(store.audioDir, "$itemId.enc").readBytes()), android.util.Base64.NO_WRAP)
+        }.getOrDefault("")
+
         @JavascriptInterface
         fun retry(itemId: String, id: String) {
             Engine.retry(this@MainActivity, itemId, { m -> status(id, m) }) { ok, text, _ -> cb(id, ok, text) }
