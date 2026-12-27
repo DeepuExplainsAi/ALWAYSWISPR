@@ -37,11 +37,11 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
 
     private val dp = resources.displayMetrics.density
     var rows: List<List<Key>> = emptyList()
-        set(v) { field = v; cancelTouch(); requestLayout(); invalidate() }
+        set(v) { field = v; cancelTouch(); requestLayout(); invalidate(); relabelled() }
     var colors = Colors(0, 0, 0, 0, 0, 0, 0)
     var rowHeight = 52f
     var shifted = false
-        set(v) { field = v; invalidate() }
+        set(v) { field = v; invalidate(); relabelled() }
     var caps = false
     var glide = false
 
@@ -78,6 +78,9 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         }
         invalidate()
     }
+
+    /** Screen readers and UI tests keep the old key names unless told they changed. */
+    private fun relabelled() = sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
 
     override fun onMeasure(w: Int, h: Int) =
         setMeasuredDimension(MeasureSpec.getSize(w), (rows.size * rowHeight * dp).toInt())
