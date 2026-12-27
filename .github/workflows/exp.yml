@@ -6,4 +6,4 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q faster-whisper gTTS && python .github/exp.py
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q faster-whisper "av<15" gTTS && python .github/exp.py
