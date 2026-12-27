@@ -149,7 +149,7 @@ const isJunkSegment = (s) => (s.no_speech_prob > 0.6 && s.avg_logprob < -1) || s
 /** On unclear audio Whisper writes back the style hint it was given. */
 function isHintEcho(text, hint, segments) {
   const n = normalizeCredit(text);
-  return n.split(" ").length >= 5 && ` ${normalizeCredit(hint)} `.includes(` ${n} `) &&
+  return n.split(" ").length >= 3 && ` ${normalizeCredit(hint)} `.includes(` ${n} `) &&
     (segments || []).some((s) => s.no_speech_prob >= HALLUCINATION_NO_SPEECH_THRESHOLD);
 }
 
@@ -250,6 +250,15 @@ const sounds = (text) => Translit.toRoman(String(text || "")).toLowerCase().repl
 
 const CORRECTION = /\b(sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\b|सॉरी|मतलब|नहीं नहीं|काट|हटा/i;
 
+const HINDI_WORDS = new Set("hai hain nahi nahin mein men hun vahan mujhe mera meri aur bhi kya lekin wahan yahan aap tum raha rahi tha thi hoga liye ka ki ke ko se karna jana jaana lana chalna".split(" "));
+const hindiWords = (t) => Translit.toRoman(t).toLowerCase().split(/[^a-z]+/).filter((w) => HINDI_WORDS.has(w)).length;
+
+/** Spoken Hindi came back as English. */
+function translated(raw, out) {
+  const said = hindiWords(raw);
+  return said >= 3 && !Translit.hasNonLatinIndic(out) && hindiWords(out) < said * 0.4;
+}
+
 /** The model replied to the speaker, or dropped a big part of what was said. */
 const REPLY = /^\W*(thank|thanks|you're welcome|you are welcome|welcome|sure|no problem|my pleasure|happy to|glad)\b/i;
 
@@ -291,6 +300,9 @@ function guard(rawTranscript, llmOutput, systemPrompt, isTranslateMode = false) 
   }
   if (!isTranslateMode && changedWhatWasSaid(rawTranscript, cleaned)) {
     return { text: rawTranscript, isEmptyFiller: false, rejectedReason: "changed_meaning" };
+  }
+  if (!isTranslateMode && translated(rawTranscript, cleaned)) {
+    return { text: rawTranscript, rejectedReason: "translated" };
   }
   return { text: cleaned, isEmptyFiller: false, rejectedReason: null };
 }

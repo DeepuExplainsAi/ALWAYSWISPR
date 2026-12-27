@@ -60,9 +60,13 @@ class KeyboardSwitchTest {
     private fun dictate(step: String) {
         see(By.clazz("android.widget.EditText"), step).text = ""
         record(step)
+        tick(step)
+        see(By.textContains("Kal meeting hai"), "$step-typed")
+    }
+
+    private fun tick(step: String) {
         val pill = orb("Recording", step).visibleBounds
         device.click(pill.right - (24 * inst.targetContext.resources.displayMetrics.density).toInt(), pill.centerY())
-        see(By.textContains("Kal meeting hai"), "$step-typed")
     }
 
     /** The owner's case: stay on this keyboard, move between apps, and keep talking. */
@@ -82,12 +86,27 @@ class KeyboardSwitchTest {
                 openBox(); keys("d$i-back")
                 dictate("d$i")
             }
-            // leave while the mic is on, come back: the mic is free and typing still works
+            // the keyboard drops away for a moment while speaking: it is still listening, and ✓ types
+            see(By.clazz("android.widget.EditText"), "d5").text = ""
             record("d5-leave")
             device.pressHome()
-            Thread.sleep(1500)
-            openBox(); keys("d6-back")
-            dictate("d6")
+            Thread.sleep(1000)
+            openBox()
+            tick("d5-still")
+            see(By.textContains("Kal meeting hai"), "d5-typed")
+            // the screen goes off and on while speaking
+            see(By.clazz("android.widget.EditText"), "d6").text = ""
+            record("d6-screen")
+            device.sleep(); Thread.sleep(1000); device.wakeUp(); sh("wm dismiss-keyguard")
+            openBox()
+            tick("d6-still")
+            see(By.textContains("Kal meeting hai"), "d6-typed")
+            // gone for long: it stops by itself and the mic is free again
+            record("d7-gone")
+            device.pressHome()
+            Thread.sleep(11000)
+            openBox(); keys("d8-back")
+            dictate("d8")
         } finally {
             st.put("baseUrl", "")
             sh("ime reset")

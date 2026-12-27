@@ -43,7 +43,11 @@ Do NOT use the owner's Groq key. Don't merge to main. Reply in simple Hinglish.
 - [ ] Read Whisper docs / dictation papers / open-source apps (e.g. zachlatta/freeflow) and apply what fits.
 - [ ] Test everything (CI device test + PC test, no real key) before the pre-release.
 
+Done in code: translation guard (TranscriptCore `translated`), built-in Whisper words, keyboard keeps listening 8s + screen on.
+Experiment (branch exp/whisper-mix, synthetic speech): word list fixes "Wispr Flow"/"Hinglish"; `language=en` translates Hindi.
+Not fixed/unproven: "page"->"lock", "keyboard"->"buddh"; mic audio with screen off needs a real phone.
+
 ## How to
 - Desktop: `node desktop/scripts/port-prompts.js` after editing Prompts.kt; `cd desktop && npm run build:ui && npm test`.
 - Android builds only in CI: push branch + `git tag v5.8.0-beta.N && git push origin <tag>`; CI workflows: release, device, smoke.
-- Groq key: `tfa-vault get -f key api/groq` (never print).
+- Groq key: owner said do not use it.

@@ -378,7 +378,7 @@ class MainActivity : Activity() {
             }
             if (recorder.isRecording) return true
             val ok = recorder.start()
-            if (ok) Beep.play(this@MainActivity, true)
+            if (ok) { Beep.play(this@MainActivity, true); runOnUiThread { web.keepScreenOn = true } }
             return ok
         }
 
@@ -388,6 +388,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun stopRec(id: String) {
             val f = recorder.stop()
+            runOnUiThread { web.keepScreenOn = false }
             Beep.play(this@MainActivity, false)
             if (f == null) {
                 cb(id, false, "Too short. Hold on a moment longer.")
@@ -400,13 +401,14 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun teachStop(id: String) {
             val f = recorder.stop()
+            runOnUiThread { web.keepScreenOn = false }
             Beep.play(this@MainActivity, false)
             if (f == null) return cb(id, false, "Too short. Hold on a moment longer.")
             Assistant.transcribe(this@MainActivity, f, { m -> status(id, m) }) { ok, text -> cb(id, ok, text) }
         }
 
         @JavascriptInterface
-        fun cancelRec() { recorder.cancel() }
+        fun cancelRec() { recorder.cancel(); runOnUiThread { web.keepScreenOn = false } }
 
         @JavascriptInterface
         fun getHistory(): String = store.historyJson()

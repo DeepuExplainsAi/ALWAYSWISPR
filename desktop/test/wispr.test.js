@@ -313,3 +313,11 @@ test("old Hindi/Hinglish settings move to Auto, keeping the script choice", () =
   }
   assert.strictEqual(new Store(fs.mkdtempSync(path.join(os.tmpdir(), "w-"))).str("lang"), "auto");
 });
+
+test("Hindi translated to English is rejected", () => {
+  const core = require("../main/transcript_core");
+  const raw = "I think people recognize it quickly. लेकिन मुझे कल बैंक जाना है और वहाँ से दूध लाना है।";
+  const why = (out) => core.applyPostProcessGuards(raw, out, "sys").rejectedReason;
+  assert.equal(why("I think people recognize it quickly. But I have to go to the bank tomorrow and bring milk from there."), "translated");
+  assert.ok(!why("I think people recognize it quickly. Lekin mujhe kal bank jaana hai aur wahan se doodh lana hai."));
+});

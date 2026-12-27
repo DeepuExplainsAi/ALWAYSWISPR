@@ -472,6 +472,7 @@ class BubbleService : AccessibilityService() {
     private fun setState(s: St) {
         st = s
         val v = view ?: return
+        v.keepScreenOn = s == St.REC
         val before = lp.gravity
         if (s == St.REC) placeCentre() else if (centred) placeSide()
         v.setMode(

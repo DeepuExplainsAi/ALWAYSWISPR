@@ -39,6 +39,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import android.widget.ImageView
 import android.widget.ImageButton
 import android.view.inputmethod.ExtractedTextRequest
@@ -330,6 +331,11 @@ class WisprImeService : InputMethodService() {
             if (busy) { show(BubbleView.Mode.WORK); statusView?.text = "Writing it down…" } // still finishing the last one
             keyboardBox?.popIn()
         }
+        if (recording) {
+            h.removeCallbacks(leftRun)
+            if (info?.packageName != spokeIn) stopAndDictate(left = true)
+            else { show(BubbleView.Mode.REC); statusView?.text = "Listening… tap ✓ to type"; awake(true) }
+        }
         ClipHistory.capture(applicationContext)
         keyboardBox?.rootView?.requestApplyInsets()
         tintNavBar()
@@ -590,7 +596,7 @@ class WisprImeService : InputMethodService() {
             if (!Perms.mic(applicationContext)) return false
             if (recorder.isRecording) return true
             val ok = recorder.start()
-            if (ok) Beep.play(applicationContext, true)
+            if (ok) { Beep.play(applicationContext, true); h.post { awake(true) } }
             return ok
         }
 
@@ -598,6 +604,7 @@ class WisprImeService : InputMethodService() {
 
         @JavascriptInterface fun voiceStop(id: String) {
             val f = recorder.stop()
+            h.post { awake(false) }
             Beep.play(applicationContext, false)
             if (f == null) {
                 panelCb(id, false, "Too short. Speak a little longer.")
@@ -611,7 +618,7 @@ class WisprImeService : InputMethodService() {
             )
         }
 
-        @JavascriptInterface fun voiceCancel() { recorder.cancel() }
+        @JavascriptInterface fun voiceCancel() { recorder.cancel(); h.post { awake(false) } }
 
         @JavascriptInterface fun sizePreset(preset: String) {
             h.post {
@@ -662,6 +669,18 @@ class WisprImeService : InputMethodService() {
         runCatching { startActivity(i) }
     }
 
+    private var spokeIn: String? = null
+
+    /** The screen must not switch off while someone is speaking. */
+    private fun awake(on: Boolean) {
+        val f = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        window.window?.run { if (on) addFlags(f) else clearFlags(f) }
+    }
+
+    /** The keyboard stayed away: stop listening and keep the words (copied and in History), never type them elsewhere. */
+    private val leftRun = Runnable { stopAndDictate(left = true) }
+    private val maxRun = Runnable { stopAndDictate() } // a forgotten mic must not hold the screen on
+
     private fun startRecording() {
         if (!Perms.mic(this)) {
             statusView?.text = "Allow Microphone permission in the Wispr app first."
@@ -678,6 +697,9 @@ class WisprImeService : InputMethodService() {
             return
         }
         recording = true
+        spokeIn = currentInputEditorInfo?.packageName
+        awake(true)
+        h.postDelayed(maxRun, 15 * 60 * 1000L)
         retryKey?.visibility = View.GONE
         Beep.play(this, true)
         show(BubbleView.Mode.REC)
@@ -689,15 +711,21 @@ class WisprImeService : InputMethodService() {
     private fun cancelRecording() {
         if (!recording) return
         recording = false
+        awake(false)
         h.removeCallbacks(levelRun)
+        h.removeCallbacks(leftRun)
+        h.removeCallbacks(maxRun)
         recorder.cancel()
         resetUi("Cancelled")
     }
 
-    private fun stopAndDictate() {
+    private fun stopAndDictate(left: Boolean = false) {
         if (!recording) return
         recording = false
+        awake(false)
         h.removeCallbacks(levelRun)
+        h.removeCallbacks(leftRun)
+        h.removeCallbacks(maxRun)
         val file = recorder.stop()
         Beep.play(this, false)
         if (file == null) {
@@ -710,13 +738,13 @@ class WisprImeService : InputMethodService() {
             return
         }
         busy = true
-        target = currentInputEditorInfo?.packageName
+        target = if (left) null else spokeIn // null: matches no app, so it is copied
         show(BubbleView.Mode.WORK)
         statusView?.text = "Writing it down…"
         Engine.submit(
             applicationContext,
             file,
-            typedSoFar(),
+            if (left) "" else typedSoFar(),
             onStatus = { msg -> h.post { statusView?.text = msg } },
             onDone = ::finishDictation
         )
@@ -739,8 +767,13 @@ class WisprImeService : InputMethodService() {
             show(BubbleView.Mode.IDLE)
             if (ok && text.isNotBlank()) {
                 // Switched apps while it was writing: never type into the other app.
-                if (currentInputEditorInfo?.packageName == target) commitDirect(text)
-                else { Clip.copy(applicationContext, text); resetUi("You changed apps, so it was copied. Long-press to paste.") }
+                if (target != null && currentInputEditorInfo?.packageName == target) commitDirect(text)
+                else {
+                    Clip.copy(applicationContext, text)
+                    val msg = "Copied. Long-press a text box to paste."
+                    resetUi(msg)
+                    if (target == null) Toast.makeText(applicationContext, msg, Toast.LENGTH_LONG).show()
+                }
                 return@post
             }
             resetUi(text.ifBlank { "Didn't catch that. Try again." })
@@ -773,23 +806,26 @@ class WisprImeService : InputMethodService() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
 
     override fun onFinishInputView(finishingInput: Boolean) {
-        // Leaving the app frees the mic; the next app starts with a normal keyboard.
-        if (recording) cancelRecording() else recorder.cancel()
+        // A keyboard that drops away for a moment (screen off, popup) must not stop the listening.
+        if (recording) { h.removeCallbacks(leftRun); h.postDelayed(leftRun, KEEP_LISTENING_MS) }
+        else { recorder.cancel(); awake(false) } // the mini window's mic
         settle()
         super.onFinishInputView(finishingInput)
     }
 
     override fun onDestroy() {
         h.removeCallbacks(levelRun)
+        h.removeCallbacks(leftRun)
         deleteKey?.stop()
         getSystemService(ClipboardManager::class.java)?.removePrimaryClipChangedListener(clipWatch)
         panelWeb?.destroy()
         panelWeb = null
-        if (recording) recorder.cancel()
+        if (recording) stopAndDictate(left = true) // switched to another keyboard: keep the words
         super.onDestroy()
     }
 
     companion object {
+        private const val KEEP_LISTENING_MS = 8000L
         private const val READY = "Tap the orb and speak"
         private const val HOST = "appassets.androidplatform.net"
         private val ACCENT = Color.parseColor("#E8620A")

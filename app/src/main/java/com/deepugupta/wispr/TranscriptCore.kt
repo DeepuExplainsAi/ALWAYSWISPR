@@ -156,7 +156,7 @@ object TranscriptCore {
     /** On unclear audio Whisper writes back the style hint it was given. */
     private fun isHintEcho(text: String, hint: String, segments: List<JSONObject>): Boolean {
         val n = normalizeCredit(text)
-        return n.split(" ").size >= 5 && " ${normalizeCredit(hint)} ".contains(" $n ") &&
+        return n.split(" ").size >= 3 && " ${normalizeCredit(hint)} ".contains(" $n ") &&
             segments.any { it.optDouble("no_speech_prob", 0.0) >= HALLUCINATION_NO_SPEECH_THRESHOLD }
     }
 
@@ -298,6 +298,15 @@ object TranscriptCore {
     private val REPLY = Regex("^\\W*(thank|thanks|you're welcome|you are welcome|welcome|sure|no problem|my pleasure|happy to|glad)\\b", RegexOption.IGNORE_CASE)
     private val SPOKEN_REPLY = Regex("थैंक|धन्यवाद|शुक्रिया|श्योर|वेलकम|شکریہ")
 
+    private val HINDI_WORDS = "hai hain nahi nahin mein men hun vahan mujhe mera meri aur bhi kya lekin wahan yahan aap tum raha rahi tha thi hoga liye ka ki ke ko se karna jana jaana lana chalna".split(" ").toSet()
+    private fun hindiWords(t: String) = Translit.toRoman(t).lowercase().split(Regex("[^a-z]+")).count { it in HINDI_WORDS }
+
+    /** Spoken Hindi came back as English. */
+    private fun translated(raw: String, out: String): Boolean {
+        val said = hindiWords(raw)
+        return said >= 3 && !Translit.hasNonLatinIndic(out) && hindiWords(out) < said * 0.4
+    }
+
     /** The model replied to the speaker, or dropped a big part of what was said. */
     private fun changedWhatWasSaid(raw: String, out: String): Boolean {
         val said = sounds(stripFillers(raw))
@@ -358,6 +367,9 @@ object TranscriptCore {
         }
         if (!isTranslateMode && changedWhatWasSaid(rawTranscript, cleaned)) {
             return GuardedOutcome(rawTranscript, rejectedReason = "changed_meaning")
+        }
+        if (!isTranslateMode && translated(rawTranscript, cleaned)) {
+            return GuardedOutcome(rawTranscript, rejectedReason = "translated")
         }
         return GuardedOutcome(cleaned)
     }
