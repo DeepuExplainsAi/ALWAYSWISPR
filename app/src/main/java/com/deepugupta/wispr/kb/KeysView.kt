@@ -165,11 +165,11 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             paint.textSize = (if (k.action && label.length > 1) 14f else 23f) * dp
             paint.typeface = if (special) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             if (k.id == Layouts.SPACE) paint.color = colors.hint
-            c.drawText(label, s.r.centerX(), s.r.centerY() - (paint.ascent() + paint.descent()) / 2, paint)
+            // drawn icons, not emoji, so they stay grey like Gboard's
+            if (k.id == ":lang") grey(c, ":langs", s.r.centerX(), s.r.centerY(), 11f * dp)
+            else c.drawText(label, s.r.centerX(), s.r.centerY() - (paint.ascent() + paint.descent()) / 2, paint)
             if (k.alt == Layouts.EMOJI) {
-                paint.color = colors.hint
-                paint.textSize = 14f * dp
-                c.drawText("☺", s.r.centerX(), s.r.top + 20f * dp, paint)
+                grey(c, ":emoji", s.r.centerX(), s.r.top + 15f * dp, 8f * dp)
             }
             // with the number row up, the keys stay clean
             if (slots == 4 && k.id.length == 1 && k.alt.isNotEmpty() && k.id[0].isLetter()) {
@@ -207,6 +207,13 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             paint.color = if (alts.isNotEmpty() && i == altAt) colors.onAccent else colors.ink
             c.drawText(if (shifted) a.uppercase() else a, x + altWidth / 2, top + 32f * dp, paint)
         }
+    }
+
+    private fun grey(c: Canvas, name: String, x: Float, y: Float, half: Float) {
+        val icon = icons.getValue(name)
+        icon.setTint(colors.hint)
+        icon.setBounds((x - half).toInt(), (y - half).toInt(), (x + half).toInt(), (y + half).toInt())
+        icon.draw(c)
     }
 
     private fun press(i: Int, e: MotionEvent) {
