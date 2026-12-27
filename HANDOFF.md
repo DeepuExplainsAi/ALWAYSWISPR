@@ -20,7 +20,11 @@ Asked: act as Team B on the owner's clean-room blueprint, add the Wispr voice ke
 - Code, coverage and gaps: `docs/ADVANCED_KEYBOARD.md`. Version is now 5.9.0; first tag `v5.9.0-beta.1`.
 - release.yml builds 3 APKs; device.yml also types on the advanced keyboard; updater picks the APK by build.
 - [x] Release build and unit tests pass in CI (run 52103034389). Pictures at 320/411 looked right.
-- [ ] Device test (run 52103023578), then tag `v5.9.0-beta.1` with `RELEASE_NOTES.md`.
+- [x] Review findings fixed; Advanced APK checked: no accessibility service (owner's hard rule for this APK).
+- [x] Pre-release `v5.9.0-beta.1` tagged on the owner's request to push what is done.
+- [ ] Advanced real-typing device test has not passed yet. Run 52104890766 failed on test setup (test box did not ask
+  for capitals; fixed in 82c2377). Check run 52107216406. Older keyboard tests passed.
+- [ ] CodeRabbit full review of the advanced keyboard (comment `@coderabbitai full review` on PR #31) and fix findings.
 - [ ] Owner tries it on a real phone.
 
 ## OPEN ISSUES (work on these, top first)
