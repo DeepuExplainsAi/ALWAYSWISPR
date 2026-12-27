@@ -133,6 +133,9 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         chips = List(3) { i -> text(15f).apply { setOnClickListener { pick(i) } } }
         chipRow = LinearLayout(ime).apply { chips.forEach { addView(it, LinearLayout.LayoutParams(0, -1, 1f)) } }
         chipRow.visibility = View.GONE
+        chipRow.showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+        chipRow.dividerDrawable = GradientDrawable().apply { setColor(colors.special); setSize(dp(1), 0) }
+        chipRow.dividerPadding = dp(11)
         // the tools make way for suggestions, and both for a message
         val idle = FrameLayout(ime).apply {
             addView(tools, FrameLayout.LayoutParams(-1, -1))

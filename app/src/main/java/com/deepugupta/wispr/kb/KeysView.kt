@@ -45,6 +45,9 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         ":correct" to R.drawable.kb_m_correct, ":sound" to R.drawable.kb_m_sound, ":vibrate" to R.drawable.kb_m_vibrate, ":theme" to R.drawable.kb_m_theme,
         ":height" to R.drawable.kb_m_height, ":pill" to R.drawable.kb_m_pill, ":hand" to R.drawable.kb_m_hand, ":app" to R.drawable.kb_m_app,
     ).mapValues { context.getDrawable(it.value)!!.mutate() }
+    private val shiftIcon = context.getDrawable(R.drawable.kb_shift)!!.mutate()
+    private val delIcon = context.getDrawable(R.drawable.kb_backspace)!!.mutate()
+    private val enterIcon = context.getDrawable(R.drawable.kb_enter)!!.mutate()
     var rows: List<List<Key>> = emptyList()
         set(v) { field = v; cancelTouch(); requestLayout(); invalidate() }
     var colors = Colors(0, 0, 0, 0, 0, 0, 0)
@@ -130,11 +133,11 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
     override fun onDraw(c: Canvas) {
         val gapX = 3f * dp
         val gapY = 4.5f * dp
-        val round = 8f * dp
+        val round = 7f * dp
         paint.textAlign = Paint.Align.CENTER
         for (s in cells) {
             val k = s.key
-            val special = k.action && k.id != Layouts.SPACE
+            val special = k.action && k.id != Layouts.SPACE || k.alt == Layouts.EMOJI || k.alt.startsWith(".,")
             val accent = k.on || (k.id == Layouts.SHIFT && caps)
             val pressed = s === cell && !gliding
             val icon = icons[k.id]
@@ -161,15 +164,22 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             val corner = if (pill) s.r.height() / 2 else round
             c.drawRoundRect(s.r.left + gapX, s.r.top + gapY, s.r.right - gapX, s.r.bottom - gapY, corner, corner, paint)
             paint.color = if (accent) colors.onAccent else colors.ink
-            val label = if (k.id == Layouts.SHIFT && shifted) "⬆" else shownLabel(k)
-            paint.textSize = (if (k.action && label.length > 1) 14f else 24f) * dp
-            paint.typeface = if (special) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            val label = shownLabel(k)
+            paint.textSize = if (k.action && label.length > 1) 15f * dp else rowHeight * 0.5f * dp
+            paint.typeface = if (special && k.action) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             if (k.id == Layouts.SPACE) paint.color = colors.hint
             // drawn icons, not emoji, so they stay grey like Gboard's
-            if (k.id == ":lang") grey(c, ":langs", s.r.centerX(), s.r.centerY(), 11f * dp)
+            val drawn = when (k.id) { Layouts.SHIFT -> shiftIcon; Layouts.DEL -> delIcon; Layouts.ENTER -> enterIcon; else -> null }
+            if (drawn != null) {
+                // a filled arrow says Shift is on, an outline says it is off
+                drawn.setTint(if (accent) colors.onAccent else colors.ink)
+                val half = (if (k.id == Layouts.SHIFT && shifted) 14f else 12f) * dp
+                drawn.setBounds((s.r.centerX() - half).toInt(), (s.r.centerY() - half).toInt(), (s.r.centerX() + half).toInt(), (s.r.centerY() + half).toInt())
+                drawn.draw(c)
+            } else if (k.id == ":lang") grey(c, ":langs", s.r.centerX(), s.r.centerY(), 11f * dp)
             else c.drawText(label, s.r.centerX(), s.r.centerY() - (paint.ascent() + paint.descent()) / 2, paint)
             if (k.alt == Layouts.EMOJI) {
-                grey(c, ":emoji", s.r.centerX(), s.r.top + 15f * dp, 8f * dp)
+                grey(c, ":emoji", s.r.centerX(), s.r.top + s.r.height() * 0.28f, 7f * dp)
             }
             // with the number row up, the keys stay clean
             if (slots == 4 && k.id.length == 1 && k.alt.isNotEmpty() && k.id[0].isLetter()) {
