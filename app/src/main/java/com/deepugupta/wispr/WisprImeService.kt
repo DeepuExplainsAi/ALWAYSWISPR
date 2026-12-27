@@ -588,6 +588,11 @@ class WisprImeService : InputMethodService() {
         @JavascriptInterface fun type(text: String) { h.post { currentInputConnection?.commitText(text, 1) } }
         @JavascriptInterface fun backspace() { h.post { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) } }
 
+        @JavascriptInterface fun klipyKey(): String = BuildConfig.KLIPY_KEY
+        @JavascriptInterface fun sendMedia(kind: String, gif: String, webp: String) {
+            h.post { Media.send(this@WisprImeService, kind == "gifs", gif, webp) { statusView?.text = it; closeMiniPanel() } }
+        }
+
         @JavascriptInterface fun hasTarget(): Boolean = currentInputConnection != null
 
         @JavascriptInterface fun close() { h.post { closeMiniPanel() } }

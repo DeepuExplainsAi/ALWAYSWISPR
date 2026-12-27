@@ -72,6 +72,7 @@ jobs:
       - name: Build release APK
         env:
           WISPR_REPO: ${{ github.repository }}
+          WISPR_KLIPY_KEY: ${{ secrets.WISPR_KLIPY_KEY }}
           WISPR_KEYSTORE_PASSWORD: ${{ secrets.WISPR_KEYSTORE_PASSWORD }}
           WISPR_KEY_ALIAS: ${{ secrets.WISPR_KEY_ALIAS }}
           WISPR_KEY_PASSWORD: ${{ secrets.WISPR_KEY_PASSWORD }}

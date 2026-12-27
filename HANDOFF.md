@@ -168,7 +168,7 @@ Reply to the owner in simple Hinglish. Pre-release only; never mark latest, neve
   Emoji the phone font cannot draw are hidden by a canvas width check (verify on the phone; jsdom cannot).
 
 ### Not done, in the order to do them
-- GIF + stickers: needs the owner's free Klipy key (partner.klipy.com/api-keys). Test key 100 calls/hour; Klipy says the
+- (DONE in beta.3, see below) GIF + stickers: needed the owner's free Klipy key (partner.klipy.com/api-keys). Test key 100 calls/hour; Klipy says the
   production key is unlimited after a request form (checked 2026-12-27). Tenor shut down 2026-06-30. Insert with
   InputConnectionCompat.commitContent; show Klipy attribution. Let the user paste the key like the Groq key; never commit it.
 - Emoji search (a WebView inside the keyboard cannot be typed into: route Board keys into the search box).
@@ -186,3 +186,11 @@ Reply to the owner in simple Hinglish. Pre-release only; never mark latest, neve
 - Android builds only in CI (`release.yml` workflow_dispatch on a branch = test build, tag `v*-beta.N` = pre-release).
 - CodeRabbit: PR into fix/v5.8.0, comment `@coderabbitai review`; free limit is about one review per hour.
 - Work in ~/ (not /tmp, it is wiped).
+
+### GIF and stickers (beta.3)
+- Owner's Klipy key: vault `api/klipy`, GitHub secret `WISPR_KLIPY_KEY` -> `BuildConfig.KLIPY_KEY`. Never commit it.
+  It is inside the APK, so it can be extracted. Treat it as a TEST key (100 calls/hour, shared by all users) until the
+  owner gets production access in the Klipy partner panel.
+- `panel.html` (tag chips, no typed search yet) -> `PanelBridge.sendMedia` -> `Media.kt` -> `commitContent` via FileProvider.
+- The panel CSP allows only its own scripts, api.klipy.com and static.klipy.com.
+- Not verified on a real phone: sending into WhatsApp, how stickers look there, Klipy attribution guidelines.

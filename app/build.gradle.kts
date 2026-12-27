@@ -39,6 +39,8 @@ android {
         buildConfigField("String", "COPYRIGHT", "\"Copyright 2026 Deepu Gupta. Apache-2.0\"")
         buildConfigField("String", "UPDATE_REPO", "\"$wisprRepo\"")
         buildConfigField("boolean", "SELF_UPDATE", selfUpdate.toString())
+        // GIF and sticker search; without a key the two buttons stay hidden
+        buildConfigField("String", "KLIPY_KEY", "\"${System.getenv("WISPR_KLIPY_KEY").orEmpty().filter { it.isLetterOrDigit() }}\"")
     }
 
     // "keyboard" declares no AccessibilityService: Play Protect doesn't block its install, there is no
@@ -91,6 +93,7 @@ android {
 
 dependencies {
     implementation("androidx.webkit:webkit:1.18.0")
+    implementation("androidx.core:core:1.20.0")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1")

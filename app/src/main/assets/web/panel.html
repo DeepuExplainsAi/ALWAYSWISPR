@@ -11,7 +11,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data: https://static.klipy.com; connect-src https://api.klipy.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Wispr</title>
 <style>
 :root{
@@ -113,6 +113,11 @@ body.emo .top,body.emo .tabs{display:none}
 #t-emoji{display:flex;flex-direction:column;height:100%}
 #t-emoji.hidden{display:none}
 .ebar{display:flex;gap:4px;flex:none}
+.egrid.media{display:block;columns:2;column-gap:6px}
+.egrid.media button{display:block;width:100%;height:auto;margin-bottom:6px;break-inside:avoid}
+.egrid.media img{display:block;width:100%;border-radius:8px}
+#ecats{overflow-x:auto}
+#ecats .word{flex:none;padding:0 12px;font-size:.875rem}
 .ebar button{flex:1;min-height:40px;border-radius:999px;font-size:1.1rem;font-weight:700}
 .ebar button[aria-pressed="true"]{background:var(--sunk)}
 #emojiScroll{flex:1;min-height:0;overflow-y:auto}
@@ -228,6 +233,8 @@ button:active{transform:scale(.95)}
       <div class="ebar">
         <button id="emojiAbc">ABC</button>
         <button data-kind="emoji" aria-label="Emoji" aria-pressed="true">☺</button>
+        <button data-kind="gifs" aria-label="GIF" aria-pressed="false">GIF</button>
+        <button data-kind="stickers" aria-label="Stickers" aria-pressed="false">▣</button>
         <button data-kind="kao" aria-label="Text faces" aria-pressed="false">:-)</button>
         <button id="emojiDel" aria-label="Delete">⌫</button>
       </div>
@@ -527,12 +534,41 @@ button:active{transform:scale(.95)}
     return groups;
   }
   const keys = (list, cls) => list.map(v => `<button${cls || ""} data-t="${esc(v.join(" "))}">${esc(v[0])}</button>`).join("");
+  // GIFs and stickers come from KLIPY; only builds that carry a key show the two buttons.
+  const klipy = N.klipyKey ? N.klipyKey() : "";
+  document.querySelectorAll('[data-kind="gifs"],[data-kind="stickers"]').forEach(b => b.hidden = !klipy);
+  const TAGS = ["Trending", "Happy", "LOL", "Love", "Sad", "Angry", "Wow", "Thank you", "Namaste", "Bollywood"];
+  let mediaNo = 0, media = [];
+  function who(){
+    try {
+      let id = localStorage.getItem("klipyUser");
+      if (!id) localStorage.setItem("klipyUser", id = Math.random().toString(36).slice(2));
+      return id;
+    } catch { return "wispr"; }
+  }
+  async function renderMedia(at){
+    const no = ++mediaNo, sort = kind;
+    $("ecats").innerHTML = TAGS.map((t, i) => `<button class="word" data-at="${i}" aria-pressed="${i === at}">${t}</button>`).join("");
+    $("emojis").innerHTML = "<h4>Loading…</h4>";
+    const q = at ? `search?q=${encodeURIComponent(TAGS[at])}&` : "trending?";
+    try {
+      const r = await fetch(`https://api.klipy.com/api/v1/${encodeURIComponent(klipy)}/${sort}/${q}per_page=24&customer_id=${who()}`);
+      if (!r.ok) throw new Error(r.status);
+      const list = (await r.json()).data.data.filter(x => x.file);
+      if (no !== mediaNo) return;
+      media = list.map(x => ({ title: x.title, show: x.file.sm.webp.url, gif: x.file.md.gif.url, webp: x.file.md.webp.url }));
+      $("emojis").innerHTML = media.map((m, i) => `<button data-m="${i}" aria-label="${esc(m.title || "Image")}"><img src="${esc(m.show)}" alt="" loading="lazy"></button>`).join("") + "<h4>Powered by KLIPY</h4>";
+    } catch { if (no === mediaNo) $("emojis").innerHTML = "<h4>Could not load. Check the internet and tap again.</h4>"; }
+  }
   function renderEmoji(at){
-    const kao = kind === "kao";
+    mediaNo++;
+    const kao = kind === "kao", pictures = kind === "gifs" || kind === "stickers";
+    $("emojis").classList.toggle("media", pictures);
     $("tones").classList.add("hidden");
     $("ecats").classList.toggle("hidden", kao);
     $("emojis").style.gridTemplateColumns = kao ? "1fr 1fr" : "";
-    if (kao) $("emojis").innerHTML = KAO.map(k => `<button data-k="${esc(k)}">${esc(k)}</button>`).join("");
+    if (pictures) renderMedia(at ?? 0);
+    else if (kao) $("emojis").innerHTML = KAO.map(k => `<button data-k="${esc(k)}">${esc(k)}</button>`).join("");
     else {
       const all = emojiList(), recent = seen();
       at = at ?? (recent.length ? -1 : 0);
@@ -557,8 +593,9 @@ button:active{transform:scale(.95)}
   $("emojis").onpointerup = $("emojis").onpointercancel = $("emojiScroll").onscroll = release;
   $("emojis").oncontextmenu = e => e.preventDefault();
   $("emojis").onclick = e => {
-    const d = e.target.dataset;
-    if (d.k) { if (N.type) N.type(d.k); }
+    const d = e.target.closest("button")?.dataset || {};
+    if (d.m) { const m = media[+d.m]; N.sendMedia(kind, m.gif, m.webp); }
+    else if (d.k) { if (N.type) N.type(d.k); }
     else if (d.t && !held) { $("tones").classList.add("hidden"); typeEmoji(d.t.split(" ")[0]); }
   };
   $("tones").onclick = e => { if (e.target.tagName !== "BUTTON") return; typeEmoji(e.target.textContent); $("tones").classList.add("hidden"); };

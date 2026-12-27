@@ -14,6 +14,7 @@ Installing one replaces the other; your key and settings stay.
 ### New
 - Advanced Whisper Keyboard: letters, numbers and symbols, long-press characters, one-handed and height settings, dark and light.
 - Every emoji by category, with recent ones and skin tones (long press), plus text faces.
+- GIFs and stickers from KLIPY, in apps that accept them.
 - Taller keys, the same height on every page; a smaller recording bar; a tick when the keyboard opens.
 - Word suggestions, careful autocorrect (one Delete undoes it) and glide typing, all offline.
 - Hindi letters, cursor pad, emoji and clipboard history.
