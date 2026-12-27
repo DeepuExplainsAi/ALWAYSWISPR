@@ -12,9 +12,9 @@ C={"en_then_hi":[("en",E),("hi",H)],"hi_then_en":[("hi",H),("en",E)],"en_only":[
    "names":[("hi","मैंने Wispr Flow जैसा Hinglish keyboard बनाया है, release page पर pre-release डालना।")]}
 V="Words: Wispr Flow, Hinglish."
 HINT="Okay, so kal ki meeting ke liye presentation ready hai. I'll send it to you tonight, theek hai? Haan, no problem."
-m=WhisperModel("large-v3",device="cpu",compute_type="int8")
+m=WhisperModel("large-v3-turbo",device="cpu",compute_type="int8")
 for n,p in C.items():
     say(n,p)
-    for tag,kw in [("auto",{}),("hi",{"language":"hi"}),("auto+words",{"initial_prompt":V}),("hi+words",{"language":"hi","initial_prompt":V}),("auto+hint",{"initial_prompt":HINT})]:
+    for tag,kw in [("auto",{}),("hi",{"language":"hi"}),("auto+words",{"initial_prompt":V}),("hi+words",{"language":"hi","initial_prompt":V}),("auto+hint",{"initial_prompt":HINT}),("en",{"language":"en"})]:
         seg,info=m.transcribe(np.frombuffer(wave.open(n+".wav").readframes(10**8),np.int16).astype(np.float32)/32768,temperature=0,beam_size=5,condition_on_previous_text=True,**kw)
         print("RESULT",n,tag,info.language,"|"," ".join(s.text.strip() for s in seg),flush=True)
