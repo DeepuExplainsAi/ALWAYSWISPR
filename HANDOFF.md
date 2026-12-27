@@ -1,5 +1,9 @@
 # Wispr handoff (read first)
 
+## STRICT RULE FOR EVERY AI (owner, 2026-12-27): update this file after ALL work
+Before you end any turn that changed or learned something: update this file (what is DONE, what REMAINS, what is untested, the next step), commit and push.
+Tick a box only when verified. Never delete an open item without saying why. The next AI follows this rule too.
+
 ## Rules from the owner (Deepu)
 - What's new card style: plain one-line bullets under New / Improved / Fixed (no bold titles), list every small change separately.
 - **Stable release rule (always, for every AI agent):** small changes go out as `-beta.N` pre-releases for testing.
@@ -54,6 +58,19 @@ Open:
 - PC types as heard without any message when Polish fails.
 
 5.8.4-beta.3: owner says "Didn't catch that" happens even on <1-2 min recordings and Retry never helps; he cannot re-speak. Added "Listen" on failed Recent items. NEXT: ask whether he hears his voice (no = mic capture; yes = Whisper/filters).
+
+## State after 5.8.4-beta.3 (read this first)
+DONE (pre-releases beta.1-3 published; v5.8.3 is still Latest; CI device 34/36 + PC passed; nothing tried on a real phone):
+keyboard keeps listening 8s + screen on; Hindi-to-English translation guard; Wispr Flow/Hinglish words; says why Polish failed; Listen button on failed recordings; CodeRabbit (PR #31, do not merge).
+REMAINS:
+1. "Didn't catch that. Audio saved" (short recordings too, Retry never helps; seen after AI chat -> Google search). NOT FIXED, cause unknown.
+   Next: owner plays the failed recording in beta.3 (Recent -> Listen). No voice = mic capture; clear voice = Whisper/filters.
+2. Output may be untouched speech text (AI cleanup not running). Unconfirmed; ask for a screenshot of the beta toast.
+3. "page" -> "lock", "keyboard" -> "buddh".
+4. CodeRabbit: copy can fail silently with keep-history off; another field in the same app counts as the same place.
+5. PC types as heard without a message when Polish fails.
+6. Older: gibberish after clearing Recents (not reproduced), offline fallback spelling, split screen.
+Rules: pre-release only, never Latest, no merge to main, do NOT use the owner's Groq key, reply in simple Hinglish.
 
 ## How to
 - Desktop: `node desktop/scripts/port-prompts.js` after editing Prompts.kt; `cd desktop && npm run build:ui && npm test`.
