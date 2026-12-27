@@ -41,6 +41,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         fun openApp()
         fun rebuild()
         fun markForDelete(n: Int?)
+        fun search(kind: String, query: String)
     }
 
     private val store = Store.get(ime.applicationContext)
@@ -55,6 +56,12 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private var shiftAt = 0L
     private var more = false
     private var signsFor: Char? = null
+    /** Not null while GIFs or stickers are being searched: the keys type here, not into the app. */
+    private var query: StringBuilder? = null
+    private var queryKind = "gifs"
+    private lateinit var searchBox: LinearLayout
+    private lateinit var searchText: TextView
+    private lateinit var searchRows: LinearLayout
     private var selecting = false
     private var field = ""
     /** A password box: nothing is suggested, remembered or copied from it. */
@@ -186,6 +193,11 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             // at rest the Wispr wave in Gboard's grey; the orange pill is Wispr listening
             restFill = colors.key
             restInk = colors.ink
+            pillAccent = colors.accent
+            pillOnAccent = colors.onAccent
+            pillQuiet = colors.special
+            pillCross = colors.ink
+            waveTint = colors.accent
         }
         strip = FrameLayout(ime).apply {
             clipChildren = false
@@ -204,6 +216,27 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             orientation = LinearLayout.VERTICAL
             clipChildren = false
             setPadding(dp(1), dp(3), dp(1), dp(4))
+            searchText = text(17f).apply { gravity = Gravity.CENTER_VERTICAL }
+            searchRows = LinearLayout(ime).apply { orientation = LinearLayout.VERTICAL; background = pill(colors.key) }
+            searchBox = LinearLayout(ime).apply {
+                orientation = LinearLayout.VERTICAL
+                visibility = View.GONE
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+                addView(LinearLayout(ime).apply {
+                    addView(text(22f).apply { this.text = "←"; contentDescription = "Close search"; setOnClickListener { endSearch() } }, LinearLayout.LayoutParams(dp(44), -1))
+                    addView(searchText, LinearLayout.LayoutParams(0, -1, 1f))
+                }, LinearLayout.LayoutParams(-1, dp(44)))
+                addView(searchRows, LinearLayout.LayoutParams(-1, -2))
+            }
+            listOf("Happy birthday", "Good morning", "Thank you").forEach { word ->
+                searchRows.addView(text(15f).apply {
+                    this.text = "🔍  $word"
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(16), 0, dp(16), 0)
+                    setOnClickListener { find(word) }
+                }, LinearLayout.LayoutParams(-1, dp(40)))
+            }
+            addView(searchBox, LinearLayout.LayoutParams(-1, -2))
             addView(strip, LinearLayout.LayoutParams(-1, dp(48)))
             val hand = store.str("kbHand")
             val side = if (hand == "Off") 0 else ime.resources.displayMetrics.widthPixels / 6
@@ -226,6 +259,34 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     }
 
     fun openMenu() = show(Page.MENU)
+
+    fun startSearch(kind: String) {
+        queryKind = kind
+        query = StringBuilder()
+        searchBox.visibility = View.VISIBLE
+        keys.searching = true
+        showQuery()
+        show(Page.LETTERS)
+        suggest(emptyList())
+    }
+
+    private fun endSearch() {
+        query = null
+        searchBox.visibility = View.GONE
+        keys.searching = false
+        update()
+    }
+
+    private fun showQuery() {
+        val q = query ?: return
+        searchText.text = if (q.isEmpty()) "Search " + queryKind else "$q|"
+        searchRows.visibility = if (q.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun find(words: String) {
+        endSearch()
+        host.search(queryKind, words)
+    }
 
     /** A tick when the keyboard or the pill opens, if Vibrate is on. */
     fun buzz() {
@@ -250,6 +311,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             cls == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
         // an app restarting the same box must not throw the person back to the letters
         val same = restarting && type == inputType
+        if (!same && query != null) { query = null; searchBox.visibility = View.GONE; keys.searching = false }
         inputType = type
         secret = password
         incognito = (info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
@@ -278,7 +340,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private fun show(p: Page) {
         page = p
-        keys.glide = store.bool("kbGlide") && !secret && english
+        keys.glide = store.bool("kbGlide") && !secret && english && query == null
         keys.slots = if (store.bool("kbNumRow") || secret) 5 else 4
         keys.rows = when (p) {
             Page.LETTERS -> if (lang.code == "hi") Layouts.varnamala(signsFor, more, store.bool("kbNumRow"), used.size > 1)
@@ -312,6 +374,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     }
 
     override fun delete(action: Int, x: Float) {
+        // holding and swiping delete act on the app's text, which a search must not touch
+        if (query != null) { if (action == MotionEvent.ACTION_DOWN) backspace(); return }
         val e = MotionEvent.obtain(0, SystemClock.uptimeMillis(), action, x, 0f, 0)
         deleteKey.onTouch(dummy, e)
         e.recycle()
@@ -391,6 +455,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     }
 
     private fun enter() {
+        query?.let { return find(it.toString().trim()) }
         val options = ime.currentInputEditorInfo?.imeOptions ?: 0
         val action = options and EditorInfo.IME_MASK_ACTION
         if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED && options and EditorInfo.IME_FLAG_NO_ENTER_ACTION == 0)
@@ -405,6 +470,11 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     }
 
     private fun type(s: String) {
+        query?.let { q ->
+            if (q.length < 40) q.append(s)
+            if (shift == 1) { shift = 0; show(page) }
+            return showQuery()
+        }
         val c = ic ?: return
         // a word typed right after a glided one is a new word
         if (glided != null && s.length == 1 && s[0].isLetter() && c.getTextBeforeCursor(1, 0)?.lastOrNull()?.isLetter() == true) c.commitText(" ", 1)
@@ -444,6 +514,10 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     }
 
     fun backspace() {
+        query?.let { q ->
+            if (q.isNotEmpty()) q.deleteCharAt(q.length - 1)
+            return showQuery()
+        }
         val c = ic ?: return
         val undo = fixed
         val glide = glided
@@ -512,7 +586,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     /** Shift for a new sentence, and words for what is being typed. */
     fun update() {
-        if (!::keys.isInitialized) return
+        if (!::keys.isInitialized || query != null) return
         val info = ime.currentInputEditorInfo
         if (shift != 2 && page == Page.LETTERS && capitals) {
             val want = if (!plain && info != null && (ic?.getCursorCapsMode(info.inputType) ?: 0) != 0) 1 else 0

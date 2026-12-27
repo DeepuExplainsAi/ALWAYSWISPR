@@ -71,6 +71,7 @@ class Dict {
      * so only a slip of one letter (swapped, missed, extra, or the key next door) towards a common word counts.
      */
     fun correct(word: String): String? {
+        SHORT[word.lowercase()]?.let { m -> return if (word[0].isUpperCase()) m.replaceFirstChar(Char::uppercase) else m }
         val w = word.lowercase()
         if (w in mine) return null
         if (w == "i") return "I".takeIf { word == "i" }
@@ -101,6 +102,7 @@ class Dict {
      * usually Hinglish ("kshe", "kro"), not a mistake, so only near-certain slips are changed on their own.
      */
     fun autocorrect(word: String): String? {
+        if (word.lowercase() in SHORT) return null
         val best = correct(word) ?: return null
         val w = word.lowercase()
         if (w == "i" || w in CONTRACTIONS || w in SLIPS) return best
@@ -180,6 +182,12 @@ class Dict {
         const val SAMPLES = 32
         const val COMMON = 90
         const val LEARNED = 140
+        /** Hinglish as it is typed in a hurry, and the word meant: offered as a suggestion, never forced. */
+        val SHORT = ("kshe:kaise kse:kaise kro:karo kr:kar krna:karna krne:karne krke:karke krdo:kardo krta:karta skta:sakta skte:sakte " +
+            "nhi:nahi nai:nahi bta:bata btao:batao rha:raha rhi:rahi rhe:rahe gya:gaya gyi:gayi pta:pata rkh:rakh rkho:rakho " +
+            "kyu:kyun mje:mujhe mjhe:mujhe mra:mera tmhe:tumhe phle:pehle phele:pehle bhot:bahut bht:bahut acha:accha " +
+            "thk:thik kch:kuch sth:saath sb:sab ab:ab hmara:hamara bnao:banao bna:bana dkh:dekh dkho:dekho lga:laga lgta:lagta " +
+            "seach:search serch:search").split(' ').associate { it.substringBefore(':') to it.substringAfter(':') }.filter { it.key != it.value }
         val SLIPS = setOf("teh", "adn", "hte", "taht", "waht")
         val CONTRACTIONS = mapOf(
             "dont" to "don't", "doesnt" to "doesn't", "didnt" to "didn't", "isnt" to "isn't", "wasnt" to "wasn't",

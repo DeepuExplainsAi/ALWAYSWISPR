@@ -47,6 +47,12 @@ class DictTest {
         assertEquals("का", Layouts.varnamala('क', false, false, false)[0][1].label)
     }
 
+    @Test fun suggestsTheHinglishWordMeant() {
+        assertEquals("kaise", d.correct("kshe"))
+        assertEquals("karo", d.correct("kro"))
+        assertEquals("Nahi", d.correct("Nhi"))
+    }
+
     @Test fun completesAndLearns() {
         assert("keyboard" in d.complete("keyboa"))
         d.learn("Deepu")

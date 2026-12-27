@@ -12,6 +12,9 @@ A full typing keyboard with voice typing built in. Typing works offline; voice a
 Installing one replaces the other; your key and settings stay.
 
 ### New
+- GIF and sticker search on the normal keys, as on Gboard.
+- Gboard colours for the recording pill and the app screens.
+- Better suggestions for Hinglish words typed short (kshe → kaise).
 - Five keyboard heights (menu → Height).
 - Two Hindi keyboards like Gboard: abc → हिन्दी (type in English letters, get Hindi) and हिन्दी (अ आ इ, five rows).
 - Advanced Whisper Keyboard: letters, numbers and symbols, long-press characters, one-handed and height settings, dark and light.

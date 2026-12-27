@@ -34,6 +34,8 @@ Owner's screenshots: todo attachments 1000105238, 1000105243, 1000105244, pasted
 6. "No key or anything may be lost, even after delete/old version" (API key, settings). Android wipes app data on uninstall and the Keystore key with it; check backup/export options and tell the owner the tradeoff.
 7. Use agent-skills, get CodeRabbit's review, then release.
 
+Status: items 1-5 are coded and pushed (native search header in `Board`, `theme.css` per flavor, `Dict.SHORT`). Not yet seen on an emulator or phone: the search header and the panel. Item 6 is unanswered (uninstall wipes data; a backup file would be the fix). Item 7: CI, CodeRabbit on PR #35, then release beta.6.
+
 ### How to work here
 - Update this block BEFORE starting each new piece of work (owner's rule).
 - Owner writes Hinglish from a phone; reply in short simple Hinglish. In-app "What's new" stays English.

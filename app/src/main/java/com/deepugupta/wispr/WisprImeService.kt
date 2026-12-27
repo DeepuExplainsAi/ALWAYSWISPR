@@ -248,6 +248,11 @@ class WisprImeService : InputMethodService() {
                 tintNavBar()
             }
             override fun markForDelete(n: Int?) = this@WisprImeService.markForDelete(n)
+            override fun search(kind: String, query: String) {
+                if (recording || busy) return
+                pendingSearch = JSONObject().put("kind", kind).put("q", query).toString()
+                openMiniPanel("emoji")
+            }
         })
         board = b
         deleteKey = null
@@ -488,8 +493,12 @@ class WisprImeService : InputMethodService() {
         return wv
     }
 
+    @Volatile private var pendingSearch = ""
+
     private fun openMiniPanel(tab: String) {
         panelOpen = true
+        // the same height as the keys it replaces, so the app behind never jumps
+        keyboardBox?.height?.takeIf { board != null && it > 0 }?.let { h -> panelBox?.let { it.layoutParams = it.layoutParams.apply { height = h } } }
         val loaded = panelWeb != null
         ensurePanelWeb(tab)
         keyboardBox?.visibility = View.GONE
@@ -592,6 +601,9 @@ class WisprImeService : InputMethodService() {
         @JavascriptInterface fun backspace() { h.post { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) } }
 
         @JavascriptInterface fun klipyKey(): String = BuildConfig.KLIPY_KEY
+        @JavascriptInterface fun startSearch(kind: String) { h.post { closeMiniPanel(); board?.startSearch(kind) } }
+        /** What the keys searched for, handed over once. */
+        @JavascriptInterface fun takeSearch(): String = pendingSearch.also { pendingSearch = "" }
         @JavascriptInterface fun sendMedia(kind: String, gif: String, webp: String) {
             h.post {
                 // close now: by the time the download ends the panel may be recording something else

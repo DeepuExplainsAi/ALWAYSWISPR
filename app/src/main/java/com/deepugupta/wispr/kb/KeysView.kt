@@ -57,6 +57,9 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
     var shifted = false
         set(v) { field = v; invalidate(); relabelled() }
     var caps = false
+    var searching = false
+        set(v) { field = v; invalidate() }
+    private val searchIcon = context.getDrawable(R.drawable.kb_search)!!.mutate()
     var glide = false
 
     private class Cell(val key: Key, val r: RectF)
@@ -169,7 +172,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             paint.typeface = if (special && k.action) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             if (k.id == Layouts.SPACE) paint.color = colors.hint
             // drawn icons, not emoji, so they stay grey like Gboard's
-            val drawn = when (k.id) { Layouts.SHIFT -> shiftIcon; Layouts.DEL -> delIcon; Layouts.ENTER -> enterIcon; else -> null }
+            val drawn = when (k.id) { Layouts.SHIFT -> shiftIcon; Layouts.DEL -> delIcon; Layouts.ENTER -> if (searching) searchIcon else enterIcon; else -> null }
             if (drawn != null) {
                 // a filled arrow says Shift is on, an outline says it is off
                 drawn.setTint(if (accent) colors.onAccent else colors.ink)

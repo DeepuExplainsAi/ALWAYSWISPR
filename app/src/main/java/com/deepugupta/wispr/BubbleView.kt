@@ -54,6 +54,14 @@ class BubbleView(ctx: Context) : View(ctx) {
     /** When set, the resting orb keeps its waves but wears these colours. */
     var restFill = 0
     var restInk = 0
+    /** The recording pill's colours; the Advanced keyboard swaps Wispr orange for its own. */
+    var pillAccent = 0xFFF26A0A.toInt()
+    var pillOnAccent = Color.WHITE
+    var pillQuiet = 0x3CFF8A1F
+    var pillCross = 0xFFF26A0A.toInt()
+    /** 0 keeps the wave orange. */
+    var waveTint = 0
+        set(v) { field = v; wave.tint(v) }
     private val orbBox get() = d(orbDp)
     private val pillW get() = d(pillDp)
     private val pillH get() = d(pillHeightDp)
@@ -222,16 +230,16 @@ class BubbleView(ctx: Context) : View(ctx) {
         val half = (cx - pad - d(4f) - d(15f)) * open
         val lx = cx - half
         val rx = cx + half
-        fill.color = Color.argb(60, 255, 138, 31)
+        fill.color = pillQuiet
         c.drawCircle(lx, cy, br, fill)
-        fill.color = Color.parseColor("#F26A0A")
+        fill.color = pillAccent
         c.drawCircle(rx, cy, br, fill)
-        stroke.color = Color.parseColor("#F26A0A")
+        stroke.color = pillCross
         stroke.strokeWidth = d(2.2f)
         val xs = d(4.6f) * min(1f, open)
         c.drawLine(lx - xs, cy - xs, lx + xs, cy + xs, stroke)
         c.drawLine(lx + xs, cy - xs, lx - xs, cy + xs, stroke)
-        stroke.color = Color.WHITE
+        stroke.color = pillOnAccent
         path.reset()
         path.moveTo(rx - d(5.8f), cy + d(0.3f))
         path.lineTo(rx - d(1.7f), cy + d(4.3f))
