@@ -13,7 +13,10 @@ for line in txt.splitlines():
     ch = "".join(chr(int(c, 16)) for c in m[1].split())
     name = m[2]
     if TONE.search(ch):  # skin tones hang off their base emoji (long press)
-        base = seen.get(name.split(":")[0]) or seen.get(name.split(",")[0])
+        # drop only the tone words: "man: light skin tone, red hair" -> "man: red hair"
+        head, _, tail = name.partition(": ")
+        rest = [q for q in tail.split(", ") if not q.endswith("skin tone")]
+        base = seen.get(head + (": " + ", ".join(rest) if rest else "")) or seen.get(head)
         if base: base.append(ch); continue
     item = [ch]
     seen[name] = item

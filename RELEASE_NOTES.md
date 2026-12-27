@@ -5,9 +5,9 @@ A full typing keyboard with voice typing built in. Typing works offline; voice a
 ### Download for Android: any ONE of the APKs
 | APK | What you get |
 | --- | --- |
-| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0-beta.3.apk` | Full keyboard with voice, AI, emoji and clipboard. |
-| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0-beta.3.apk` | Voice only, WITHOUT Accessibility. |
-| **Orb**<br>`Wispr-Orb-v5.9.0-beta.3.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0-beta.4.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0-beta.4.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.9.0-beta.4.apk` | WITH Accessibility: an orange orb over your own keyboard. |
 
 Installing one replaces the other; your key and settings stay.
 
@@ -15,6 +15,7 @@ Installing one replaces the other; your key and settings stay.
 - Advanced Whisper Keyboard: letters, numbers and symbols, long-press characters, one-handed and height settings, dark and light.
 - Every emoji by category, with recent ones and skin tones (long press), plus text faces.
 - GIFs and stickers from KLIPY, in apps that accept them.
+- Hair and couple emoji offer all their skin tones; sending a GIF no longer closes a panel you opened meanwhile.
 - Taller keys, the same height on every page; a smaller recording bar; a tick when the keyboard opens.
 - Word suggestions, careful autocorrect (one Delete undoes it) and glide typing, all offline.
 - Hindi letters, cursor pad, emoji and clipboard history.

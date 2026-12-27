@@ -199,3 +199,6 @@ Reply to the owner in simple Hinglish. Pre-release only; never mark latest, neve
 It is Gboard 18.8.4's "Third Party Notices" list: the libraries the owner is pointing to. Gboard itself is closed; these parts are open source
 and fit us: androidx `dynamicanimation` (spring open animation, next step for "best animation"), `emoji2` / emoji picker (newest emoji on old
 phones), Glide (animated GIF previews if the WebView grid is ever replaced), Lottie. OkHttp is already used.
+
+### 5.9.0-beta.4
+Fixed CodeRabbit's findings on beta.3 (review PR #34, draft, never merge; base branch `review/base`). A merged PR gets no review: review before merging.

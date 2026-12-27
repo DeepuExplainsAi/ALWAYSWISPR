@@ -14,7 +14,10 @@ import java.io.File
 
 /** Puts a GIF or sticker into the box being typed in, the way Gboard does. */
 object Media {
-    private val http = OkHttpClient()
+    private val http = OkHttpClient.Builder().followRedirects(false).build()
+    private val HOSTS = listOf("static", "static1", "static2").map { "https://$it.klipy.com/" }
+    private const val MAX_BYTES = 8L * 1024 * 1024
+    private var busy = false // one download at a time; main thread only
 
     /** [done] gets a message for the status line, empty when the picture went in. */
     fun send(ime: InputMethodService, isGif: Boolean, gif: String, webp: String, done: (String) -> Unit) {
@@ -23,18 +26,23 @@ object Media {
             .firstOrNull { m -> accepted.any { ClipDescription.compareMimeTypes(m, it) } }
             ?: return done("This box does not take " + if (isGif) "GIFs" else "stickers")
         val url = if (mime == "image/gif") gif else webp
-        if (!url.startsWith("https://static.klipy.com/")) return done("Could not send")
+        if (HOSTS.none { url.startsWith(it) }) return done("Could not send")
         val box: InputConnection = ime.currentInputConnection ?: return done("Could not send")
+        if (busy) return done("Still sending the last one")
+        busy = true
         Thread {
             val file = runCatching {
                 http.newCall(Request.Builder().url(url).build()).execute().use { r ->
                     check(r.isSuccessful)
                     val dir = File(ime.cacheDir, "media").apply { mkdirs() }
                     dir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 3_600_000 }?.forEach { it.delete() }
-                    File(dir, "${url.hashCode()}.${mime.substringAfter('/')}").apply { writeBytes(r.body.bytes()) }
+                    check(!r.body.source().request(MAX_BYTES + 1))
+                    // a new file each time: the last one may still be being read
+                    File.createTempFile("m", ".${mime.substringAfter('/')}", dir).apply { writeBytes(r.body.bytes()) }
                 }
             }.getOrNull()
             Handler(Looper.getMainLooper()).post {
+                busy = false
                 // never into another box than the one it was picked for
                 val sent = file != null && box === ime.currentInputConnection && box.commitContent(
                     InputContentInfo(FileProvider.getUriForFile(ime, ime.packageName + ".media", file), ClipDescription("image", arrayOf(mime))),

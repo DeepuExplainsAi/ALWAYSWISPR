@@ -590,7 +590,11 @@ class WisprImeService : InputMethodService() {
 
         @JavascriptInterface fun klipyKey(): String = BuildConfig.KLIPY_KEY
         @JavascriptInterface fun sendMedia(kind: String, gif: String, webp: String) {
-            h.post { Media.send(this@WisprImeService, kind == "gifs", gif, webp) { statusView?.text = it; closeMiniPanel() } }
+            h.post {
+                // close now: by the time the download ends the panel may be recording something else
+                closeMiniPanel()
+                Media.send(this@WisprImeService, kind == "gifs", gif, webp) { if (it.isNotEmpty()) statusView?.text = it }
+            }
         }
 
         @JavascriptInterface fun hasTarget(): Boolean = currentInputConnection != null
