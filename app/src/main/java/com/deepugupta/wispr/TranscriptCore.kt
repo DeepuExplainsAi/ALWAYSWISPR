@@ -157,7 +157,7 @@ object TranscriptCore {
     private fun isHintEcho(text: String, hint: String, segments: List<JSONObject>): Boolean {
         val n = normalizeCredit(text)
         return n.split(" ").size >= 3 && " ${normalizeCredit(hint)} ".contains(" $n ") &&
-            segments.any { it.optDouble("no_speech_prob", 0.0) >= HALLUCINATION_NO_SPEECH_THRESHOLD }
+            segments.any { !(it.has("text") && it.optString("text").isBlank()) && it.optDouble("no_speech_prob", 0.0) >= HALLUCINATION_NO_SPEECH_THRESHOLD }
     }
 
     fun isHallucination(text: String, segments: JSONArray?): Boolean {
@@ -293,17 +293,17 @@ object TranscriptCore {
             .split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
             .map { it.take(1) + it.drop(1).replace(Regex("[aeiouy]"), "").replace(Regex("(.)\\1+"), "$1") }
 
-    private val CORRECTION = Regex("\\b(sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\\b|सॉरी|मतलब|नहीं नहीं|काट|हटा", RegexOption.IGNORE_CASE)
+    private val CORRECTION = Regex("\\b(?:sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\\b|सॉरी|मतलब|नहीं नहीं|काट|हटा", RegexOption.IGNORE_CASE)
 
     private val REPLY = Regex("^\\W*(thank|thanks|you're welcome|you are welcome|welcome|sure|no problem|my pleasure|happy to|glad)\\b", RegexOption.IGNORE_CASE)
     private val SPOKEN_REPLY = Regex("थैंक|धन्यवाद|शुक्रिया|श्योर|वेलकम|شکریہ")
 
-    private val HINDI_WORDS = "hai hain nahi nahin mein men hun vahan mujhe mera meri aur bhi kya lekin wahan yahan aap tum raha rahi tha thi hoga liye ka ki ke ko se karna jana jaana lana chalna".split(" ").toSet()
+    private val HINDI_WORDS = "hai hain nahi nahin mein hun vahan mujhe mera meri aur bhi kya lekin wahan yahan aap tum raha rahi tha thi hoga liye ka ki ke ko se karna jana jaana lana chalna".split(" ").toSet()
     private fun hindiWords(t: String) = Translit.toRoman(t).lowercase().split(Regex("[^a-z]+")).count { it in HINDI_WORDS }
 
     /** Spoken Hindi came back as English. */
     private fun translated(raw: String, out: String): Boolean {
-        val said = hindiWords(raw)
+        val said = hindiWords(raw.split(CORRECTION).last()) // taken-back words do not count
         return said >= 3 && !Translit.hasNonLatinIndic(out) && hindiWords(out) < said * 0.4
     }
 

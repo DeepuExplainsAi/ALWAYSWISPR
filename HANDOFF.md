@@ -47,6 +47,12 @@ Released as pre-release v5.8.4-beta.1 (CI device 34/36 + PC passed; not tried on
 Experiment (branch exp/whisper-mix, synthetic speech): word list fixes "Wispr Flow"/"Hinglish"; `language=en` translates Hindi.
 Not fixed/unproven: "page"->"lock", "keyboard"->"buddh"; mic audio with screen off needs a real phone.
 
+5.8.4-beta.2: CodeRabbit set up (.coderabbit.yaml, review PR #31, DO NOT MERGE; trigger with comment `@coderabbitai full review`, no auto review under 10 stars). Its 5 small findings fixed; Android now says why Polish did not run.
+Open:
+- Owner still sees "Didn't catch that. Audio saved, tap Retry." after moving from an AI chat to Google search. Cause unknown; ask which version and whether Retry works.
+- CodeRabbit (not fixed): copy can fail silently with "keep history" off; another field in the same app counts as the same place.
+- PC types as heard without any message when Polish fails.
+
 ## How to
 - Desktop: `node desktop/scripts/port-prompts.js` after editing Prompts.kt; `cd desktop && npm run build:ui && npm test`.
 - Android builds only in CI: push branch + `git tag v5.8.0-beta.N && git push origin <tag>`; CI workflows: release, device, smoke.

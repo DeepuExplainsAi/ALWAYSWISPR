@@ -150,7 +150,7 @@ const isJunkSegment = (s) => (s.no_speech_prob > 0.6 && s.avg_logprob < -1) || s
 function isHintEcho(text, hint, segments) {
   const n = normalizeCredit(text);
   return n.split(" ").length >= 3 && ` ${normalizeCredit(hint)} `.includes(` ${n} `) &&
-    (segments || []).some((s) => s.no_speech_prob >= HALLUCINATION_NO_SPEECH_THRESHOLD);
+    (segments || []).some((s) => s.text?.trim() !== "" && s.no_speech_prob >= HALLUCINATION_NO_SPEECH_THRESHOLD);
 }
 
 /** The language to force when the user picked English/Hindi/Hinglish but Whisper heard something else; else null. */
@@ -248,14 +248,14 @@ function appearsToHaveExecutedInstruction(rawTranscript, cleanedTranscript, isTr
 const sounds = (text) => Translit.toRoman(String(text || "")).toLowerCase().replace(/ph/g, "f").replace(/w/g, "v")
   .split(/[^\p{L}]+/u).filter(Boolean).map((w) => w[0] + w.slice(1).replace(/[aeiouy]/g, "").replace(/(.)\1+/g, "$1"));
 
-const CORRECTION = /\b(sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\b|सॉरी|मतलब|नहीं नहीं|काट|हटा/i;
+const CORRECTION = /\b(?:sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\b|सॉरी|मतलब|नहीं नहीं|काट|हटा/i;
 
-const HINDI_WORDS = new Set("hai hain nahi nahin mein men hun vahan mujhe mera meri aur bhi kya lekin wahan yahan aap tum raha rahi tha thi hoga liye ka ki ke ko se karna jana jaana lana chalna".split(" "));
+const HINDI_WORDS = new Set("hai hain nahi nahin mein hun vahan mujhe mera meri aur bhi kya lekin wahan yahan aap tum raha rahi tha thi hoga liye ka ki ke ko se karna jana jaana lana chalna".split(" "));
 const hindiWords = (t) => Translit.toRoman(t).toLowerCase().split(/[^a-z]+/).filter((w) => HINDI_WORDS.has(w)).length;
 
 /** Spoken Hindi came back as English. */
 function translated(raw, out) {
-  const said = hindiWords(raw);
+  const said = hindiWords(raw.split(new RegExp(CORRECTION.source, "i")).pop()); // taken-back words do not count
   return said >= 3 && !Translit.hasNonLatinIndic(out) && hindiWords(out) < said * 0.4;
 }
 

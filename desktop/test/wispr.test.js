@@ -321,3 +321,10 @@ test("Hindi translated to English is rejected", () => {
   assert.equal(why("I think people recognize it quickly. But I have to go to the bank tomorrow and bring milk from there."), "translated");
   assert.ok(!why("I think people recognize it quickly. Lekin mujhe kal bank jaana hai aur wahan se doodh lana hai."));
 });
+
+test("stutters and taken-back Hindi are not treated as translation", () => {
+  const core = require("../main/transcript_core");
+  const why = (raw, out) => core.applyPostProcessGuards(raw, out, "sys").rejectedReason;
+  assert.ok(!why("The men, men, men arrived at noon.", "The men arrived at noon."));
+  assert.notEqual(why("mujhe bank jana hai nahi nahi send the file", "Send the file."), "translated");
+});

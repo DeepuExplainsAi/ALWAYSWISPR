@@ -243,7 +243,8 @@ object Engine {
                 withRetry(app, onStatus) { chatAnyGuarded(st, key, sys, input, base, translate, typed) }
             } catch (e: GroqError) {
                 // The caller then types the words as heard: say why.
-                if (e.code == 429 && !translate) post { Toast.makeText(app, "Groq AI limit reached: typed as heard, without Polish.", Toast.LENGTH_LONG).show() }
+                val why = if (e.code == 429) "Groq AI limit reached" else e.message.orEmpty().take(80).trimEnd('.')
+                if (!translate) post { Toast.makeText(app, "$why: typed as heard, without Polish.", Toast.LENGTH_LONG).show() }
                 throw e
             }
             if (res.isEmptyFiller) return ""

@@ -740,7 +740,7 @@ class WisprImeService : InputMethodService() {
             return
         }
         busy = true
-        target = if (left) null else spokeIn // null: matches no app, so it is copied
+        target = if (left || currentInputEditorInfo?.packageName != spokeIn) null else spokeIn // null: matches no app, so it is copied
         show(BubbleView.Mode.WORK)
         statusView?.text = "Writing it down…"
         Engine.submit(
