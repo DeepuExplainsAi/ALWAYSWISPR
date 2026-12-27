@@ -202,3 +202,9 @@ phones), Glide (animated GIF previews if the WebView grid is ever replaced), Lot
 
 ### 5.9.0-beta.4
 Fixed CodeRabbit's findings on beta.3 (review PR #34, draft, never merge; base branch `review/base`). A merged PR gets no review: review before merging.
+
+### 5.9.0-beta.5: languages and Gboard-like look
+- `kb/Layouts.kt` `languages`: add a language there. Indic ones are Devanagari InScript shifted by Unicode block. Settings `kbLangs` (on), `kbLang` (current).
+- Suggestions, autocorrect and glide are English/Hinglish only; other languages need word lists (AOSP/HeliBoard dictionaries, check licence).
+- Not done: abc->Hindi transliteration, handwriting, compact Hindi, emoji/GIF search, Gboard number pad.
+- Owner's blueprint of the target keyboard (static analysis, no measurements): `todoforai:keyboard-blueprint/`.

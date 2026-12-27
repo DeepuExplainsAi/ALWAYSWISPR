@@ -18,7 +18,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.os.SystemClock
 import android.view.View
-import android.view.animation.OvershootInterpolator
+import android.view.animation.PathInterpolator
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
@@ -99,8 +99,8 @@ class BubbleView(ctx: Context) : View(ctx) {
             // the pill spreads out from the orb; the orb pops back when it closes
             reveal = 1f
             if (isAttachedToWindow) revealAnim = ValueAnimator.ofFloat(if (expanded) 0f else 0.5f, 1f).apply {
-                duration = 300
-                interpolator = OvershootInterpolator(1.3f)
+                duration = 350
+                interpolator = PathInterpolator(0.2f, 0f, 0f, 1f) // quick start, long soft landing
                 addUpdateListener { reveal = it.animatedValue as Float; invalidate() }
                 start()
             }

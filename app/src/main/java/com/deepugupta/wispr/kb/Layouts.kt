@@ -10,11 +10,19 @@ class Key(val id: String, val label: String = id, val w: Float = 1f, val alt: St
     val action get() = id.length > 1 && id[0] == ':'
 }
 
+/**
+ * A keyboard language. [rows] are its three letter rows; [shifted] is the second layer of scripts without capitals
+ * (keys separated by spaces), null where Shift just makes capitals.
+ */
+class Lang(val code: String, val name: String, val rows: List<String>, val shifted: List<String>? = null, val comma: String = ",", val period: String = ".")
+
 object Layouts {
     const val SHIFT = ":shift"
     const val DEL = ":del"
     const val SPACE = ":space"
     const val ENTER = ":enter"
+    /** Holding a key with this opens emoji. */
+    const val EMOJI = ":emoji"
 
     private val ALTS = mapOf(
         'q' to "1", 'w' to "2", 'e' to "3éèêë", 'r' to "4", 't' to "5", 'y' to "6", 'u' to "7úùûü", 'i' to "8íìîï",
@@ -25,41 +33,74 @@ object Layouts {
     private fun chars(s: String) = s.map { Key(it.toString(), alt = ALTS[it].orEmpty()) }
     private fun spaced(s: String) = s.split(' ').map { Key(it) }
 
-    private fun bottom(mode: String, modeLabel: String, comma: String, period: String, hindi: Boolean) = listOf(
-        Key(mode, modeLabel, 1.5f), Key(comma, alt = if (comma == ",") "'\"" else ""),
-        Key(":lang", if (hindi) "EN" else "अ"), Key(SPACE, "space", 4f), Key(period, alt = ".,?!'-:;@"), Key(ENTER, "⏎", 1.5f),
+    private fun bottom(mode: String, modeLabel: String, comma: String, period: String, space: String, globe: Boolean) = listOfNotNull(
+        Key(mode, modeLabel, 1.5f), Key(comma, alt = if (comma == ",") EMOJI else ""),
+        Key(":lang", "🌐").takeIf { globe }, Key(SPACE, space, if (globe) 4f else 5f),
+        Key(period, alt = ".,?!'\"-:;@"), Key(ENTER, "⏎", 1.5f),
     )
+
+    private val QWERTY = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
+
+    /** Devanagari in InScript order, plain and shifted. */
+    private val HINDI = listOf("ौ ै ा ी ू ब ह ग द ज ड", "ो े ् ि ु प र क त च ट", "ं म न व ल स य श ष")
+    private val HINDI_SHIFT = listOf("औ ऐ आ ई ऊ भ ङ घ ध झ ढ", "ओ ए अ इ उ फ ऱ ख थ छ ठ", "ँ ण ऩ ऴ ळ ऋ ञ ृ ः")
+
+    /** InScript is the same for the other Indian scripts: Unicode lays their blocks out like Devanagari's. */
+    private fun indic(code: String, name: String, block: Int, period: String = "."): Lang {
+        fun move(rows: List<String>) = rows.map { row ->
+            row.split(' ').map { (it[0] + (block - 0x0900)) }.filter { Character.isDefined(it) }.joinToString(" ")
+        }
+        return Lang(code, name, move(HINDI), move(HINDI_SHIFT), period = period)
+    }
+
+    val languages = listOf(
+        Lang("en", "English", QWERTY),
+        Lang("hi", "हिन्दी", HINDI, HINDI_SHIFT, period = "।"),
+        Lang("mr", "मराठी", HINDI, HINDI_SHIFT),
+        indic("bn", "বাংলা", 0x0980, "।"),
+        indic("pa", "ਪੰਜਾਬੀ", 0x0A00, "।"),
+        indic("gu", "ગુજરાતી", 0x0A80),
+        indic("or", "ଓଡ଼ିଆ", 0x0B00, "।"),
+        indic("ta", "தமிழ்", 0x0B80),
+        indic("te", "తెలుగు", 0x0C00),
+        indic("kn", "ಕನ್ನಡ", 0x0C80),
+        indic("ml", "മലയാളം", 0x0D00),
+        Lang("ur", "اردو", listOf("قوعرتےءیہپ", "اسدفگحجکل", "زشچطبنم"), listOf("ْ ّ ٰ ڑ ٹ َ ئ ِ ۃ ُ", "آ ص ڈ ث غ ھ ض خ ں", "ذ ژ ؤ ظ ً ٔ ۓ"), "،", "۔"),
+        Lang("ar", "العربية", listOf("ضصثقفغعهخحج", "شسيبلاتنمكط", "ذدزرةوىؤئء"), listOf("َ ً ُ ٌ ِ ٍ ّ ْ إ أ آ", "ظ ـ ٱ لا لأ لإ لآ ٰ ٓ ٔ ٕ", "؛ ؟ « » ٪ ٫ ٬ ۔ ، ."), "،"),
+        Lang("es", "Español", listOf("qwertyuiop", "asdfghjklñ", "zxcvbnm")),
+        Lang("fr", "Français", listOf("azertyuiop", "qsdfghjklm", "wxcvbn")),
+        Lang("de", "Deutsch", listOf("qwertzuiop", "asdfghjkl", "yxcvbnm")),
+        Lang("pt", "Português", QWERTY),
+        Lang("ru", "Русский", listOf("йцукенгшщзх", "фывапролджэ", "ячсмитьбю")),
+    )
+    val english = languages[0]
 
     /** [field]: "email" and "url" swap the comma for what those boxes need. */
-    fun letters(numberRow: Boolean, field: String = ""): List<List<Key>> = listOfNotNull(
-        chars("1234567890").takeIf { numberRow },
-        chars("qwertyuiop"),
-        chars("asdfghjkl"),
-        listOf(Key(SHIFT, "⇧", 1.5f)) + chars("zxcvbnm") + Key(DEL, "⌫", 1.5f),
-        bottom(":sym", "?123", when (field) { "email" -> "@"; "url" -> "/"; else -> "," }, ".", false),
-    )
-
-    private val HINDI = listOf(
-        "ौ ै ा ी ू ब ह ग द ज ड" to "औ ऐ आ ई ऊ भ ङ घ ध झ ढ",
-        "ो े ् ि ु प र क त च ट" to "ओ ए अ इ उ फ ऱ ख थ छ ठ",
-        "ं म न व ल स य श ष" to "ँ ण ऩ ऴ ळ ऋ ञ ृ ः",
-    )
-
-    /** Devanagari (InScript order); shift gives the second letter of each key. */
-    fun hindi(shift: Boolean): List<List<Key>> = HINDI.map { spaced(if (shift) it.second else it.first) }.let { r ->
-        listOf(r[0], r[1], listOf(Key(SHIFT, "⇧", 1.5f)) + r[2] + Key(DEL, "⌫", 1.5f), bottom(":sym", "?123", ",", "।", true))
+    fun letters(lang: Lang, shift: Boolean, numberRow: Boolean, globe: Boolean, field: String = ""): List<List<Key>> {
+        val rows = if (shift && lang.shifted != null) lang.shifted.map(::spaced) else lang.rows.map { if (lang.shifted != null) spaced(it) else chars(it) }
+        val comma = when (field) { "email" -> "@"; "url" -> "/"; else -> lang.comma }
+        return listOfNotNull(
+            chars("1234567890").takeIf { numberRow },
+            rows[0], rows[1],
+            listOf(Key(SHIFT, "⇧", 1.5f)) + rows[2] + Key(DEL, "⌫", 1.5f),
+            bottom(":sym", "?123", comma, lang.period, lang.name, globe),
+        )
     }
+
+    /** The on/off list, like Gboard's: only what is switched on is in the 🌐 key's round. */
+    fun languageList(on: List<String>): List<List<Key>> =
+        languages.map { Key(":use_" + it.code, it.name, on = it.code in on) }.chunked(3) + listOf(listOf(Key(":abc", "Done", 3f)))
 
     fun symbols(page: Int): List<List<Key>> = if (page == 1) listOf(
         spaced("1 2 3 4 5 6 7 8 9 0"),
         spaced("@ # ₹ _ & - + ( ) /"),
         listOf(Key(":sym2", "=\\<", 1.5f)) + spaced("* \" ' : ; ! ?") + Key(DEL, "⌫", 1.5f),
-        bottom(":abc", "ABC", ",", ".", false),
+        bottom(":abc", "ABC", ",", ".", "space", false),
     ) else listOf(
         spaced("~ ` | • √ π ÷ × ¶ ∆"),
         spaced("£ ¢ € ¥ ^ ° = { } \\"),
         listOf(Key(":sym", "?123", 1.5f)) + spaced("% © ® ™ ✓ [ ]") + Key(DEL, "⌫", 1.5f),
-        bottom(":abc", "ABC", "<", ">", false),
+        bottom(":abc", "ABC", "<", ">", "space", false),
     )
 
     fun numbers(): List<List<Key>> = listOf(
@@ -77,14 +118,14 @@ object Layouts {
     )
 
     /** Everything that is not a letter, one tap away. [on] lists the switched-on items. */
-    fun menu(on: Set<String>, height: String, pill: String, hand: String): List<List<Key>> {
+    fun menu(on: Set<String>, height: String, pill: String, hand: String, mode: String): List<List<Key>> {
         fun k(id: String, label: String) = Key(id, label, on = id in on)
         return listOf(
             listOf(k(":emoji", "😊 Emoji"), k(":clip", "Clipboard"), k(":aiedit", "✦ AI edit"), k(":ai", "✦ AI menu")),
-            listOf(k(":cursor", "Cursor pad"), k(":lang", "हिंदी"), k(":numrow", "Number row"), k(":glide", "Glide")),
+            listOf(k(":cursor", "Cursor pad"), k(":langs", "Languages"), k(":numrow", "Number row"), k(":glide", "Glide")),
             listOf(k(":correct", "Autocorrect"), k(":sound", "Sound"), k(":vibrate", "Vibrate"), k(":theme", "Theme")),
             listOf(k(":height", "Height $height"), k(":pill", "Pill $pill"), k(":hand", "Hand $hand"), k(":app", "Settings")),
-            listOf(Key(":abc", "ABC", 2f), Key(":switch", "Other keyboard", 2f)),
+            listOf(Key(":abc", "ABC"), Key(":mode", "Mode: $mode"), Key(":switch", "Other keyboard", 2f)),
         )
     }
 }

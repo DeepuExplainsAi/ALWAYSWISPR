@@ -258,8 +258,8 @@ class Store private constructor(private val app: Context) {
             "dark" to false, "bubble" to true, "payPause" to true,
             "updates" to "auto",
             // Advanced keyboard
-            "kbNumRow" to false, "kbGlide" to true, "kbCorrect" to true, "kbSound" to false, "kbVibrate" to true,
-            "kbHindi" to false, "kbHeight" to "M", "kbPill" to "S", "kbHand" to "Off"
+            "kbNumRow" to true, "kbGlide" to true, "kbCorrect" to true, "kbSound" to false, "kbVibrate" to true,
+            "kbLangs" to "en,hi", "kbLang" to "en", "kbHeight" to "M", "kbPill" to "S", "kbHand" to "Off"
         )
 
         @Volatile private var inst: Store? = null

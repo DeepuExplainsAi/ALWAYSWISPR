@@ -71,6 +71,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         val c = cell ?: return@Runnable
         when {
             c.key.id == Layouts.SPACE -> { cell = null; on.spaceHeld() }
+            c.key.alt == Layouts.EMOJI -> { cell = null; on.tap(Key(Layouts.EMOJI)) }
             c.key.alt.isNotEmpty() -> {
                 alts = c.key.alt.map { it.toString() }
                 altAt = 0
@@ -119,25 +120,33 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
     private fun shownLabel(k: Key) = if (k.id.length == 1 && shifted) k.label.uppercase() else k.label
 
     override fun onDraw(c: Canvas) {
-        val gapX = 2.5f * dp
-        val gapY = 4f * dp
-        val round = 9f * dp
+        val gapX = 3f * dp
+        val gapY = 4.5f * dp
+        val round = 8f * dp
         paint.textAlign = Paint.Align.CENTER
         for (s in cells) {
             val k = s.key
             val special = k.action && k.id != Layouts.SPACE
-            val accent = k.id == Layouts.ENTER || k.on || (k.id == Layouts.SHIFT && caps)
+            val accent = k.on || (k.id == Layouts.SHIFT && caps)
             val pressed = s === cell && !gliding
             paint.color = when { accent -> colors.accent; special -> colors.special; else -> colors.key }
             paint.alpha = if (pressed) 150 else 255
-            c.drawRoundRect(s.r.left + gapX, s.r.top + gapY, s.r.right - gapX, s.r.bottom - gapY, round, round, paint)
+            val pill = k.id == Layouts.ENTER || k.id == ":sym" || k.id == ":abc"
+            val corner = if (pill) s.r.height() / 2 else round
+            c.drawRoundRect(s.r.left + gapX, s.r.top + gapY, s.r.right - gapX, s.r.bottom - gapY, corner, corner, paint)
             paint.color = if (accent) colors.onAccent else colors.ink
             val label = if (k.id == Layouts.SHIFT && shifted) "⬆" else shownLabel(k)
-            paint.textSize = (if (label.length > 1) 14f else 21f) * dp
+            paint.textSize = (if (label.length > 1) 14f else 23f) * dp
             paint.typeface = if (special) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             if (k.id == Layouts.SPACE) paint.color = colors.hint
             c.drawText(label, s.r.centerX(), s.r.centerY() - (paint.ascent() + paint.descent()) / 2, paint)
-            if (k.id.length == 1 && k.alt.isNotEmpty() && k.id[0].isLetter()) {
+            if (k.alt == Layouts.EMOJI) {
+                paint.color = colors.hint
+                paint.textSize = 14f * dp
+                c.drawText("☺", s.r.centerX(), s.r.top + 20f * dp, paint)
+            }
+            // with the number row up, the keys stay clean
+            if (slots == 4 && k.id.length == 1 && k.alt.isNotEmpty() && k.id[0].isLetter()) {
                 paint.color = colors.hint
                 paint.textSize = 9f * dp
                 c.drawText(k.alt.take(1), s.r.right - 9f * dp, s.r.top + 15f * dp, paint)

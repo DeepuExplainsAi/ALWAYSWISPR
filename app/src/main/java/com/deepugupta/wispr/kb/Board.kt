@@ -19,11 +19,13 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.deepugupta.wispr.BubbleView
 import com.deepugupta.wispr.Crypto
 import com.deepugupta.wispr.DeleteKey
+import com.deepugupta.wispr.R
 import com.deepugupta.wispr.Store
 import com.deepugupta.wispr.press
 import java.io.File
@@ -45,7 +47,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private val dp = ime.resources.displayMetrics.density
     private fun dp(v: Int) = (v * dp + 0.5f).toInt()
 
-    private enum class Page { LETTERS, SYM, SYM2, NUMBERS, CURSOR, MENU }
+    private enum class Page { LETTERS, SYM, SYM2, NUMBERS, CURSOR, MENU, LANGS }
 
     private var page = Page.LETTERS
     private var pillOpen = false
@@ -67,7 +69,9 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private lateinit var keys: KeysView
     private lateinit var chips: List<TextView>
     private lateinit var chipRow: LinearLayout
-    private lateinit var modeChip: TextView
+    private lateinit var tools: LinearLayout
+    private lateinit var translate: ImageView
+    private var beforeTranslate = "polish"
     private lateinit var colors: KeysView.Colors
 
     lateinit var strip: FrameLayout private set
@@ -91,7 +95,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     /** Builds the views; [dark] picks the palette. */
     fun build(dark: Boolean): View {
         fun c(hex: String) = Color.parseColor(hex)
-        colors = if (dark) KeysView.Colors(c("#2E2F36"), c("#3E404A"), c("#F4F4F5"), c("#9A9BA6"), c("#F26A0A"), Color.WHITE, c("#4A4C58"))
+        colors = if (dark) KeysView.Colors(c("#393939"), c("#474747"), c("#E3E3E3"), c("#A8A8A8"), c("#F26A0A"), Color.WHITE, c("#5A5A5A"))
         else KeysView.Colors(c("#FFFFFF"), c("#D9DBE1"), c("#18181B"), c("#6B6C75"), c("#F26A0A"), Color.WHITE, c("#FFFFFF"))
 
         fun text(size: Float) = TextView(ime).apply {
@@ -103,14 +107,35 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         }
         fun pill(color: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(16).toFloat() }
 
-        val menu = text(18f).apply {
-            this.text = "▦"
-            contentDescription = "Keyboard menu"
-            background = pill(colors.key)
-            setOnClickListener { show(if (page == Page.MENU) Page.LETTERS else Page.MENU) }
+        fun icon(res: Int, name: String, tap: () -> Unit) = ImageView(ime).apply {
+            setImageResource(res)
+            setColorFilter(colors.ink)
+            scaleType = ImageView.ScaleType.CENTER
+            contentDescription = name
+            setOnClickListener { tap() }
+        }
+        val menu = icon(R.drawable.kb_menu, "Keyboard menu") { show(if (page == Page.MENU) Page.LETTERS else Page.MENU) }
+        translate = icon(R.drawable.kb_translate, "Translate") {
+            val now = store.str("mode")
+            if (now != "translate") beforeTranslate = now
+            setMode(if (now == "translate") beforeTranslate else "translate")
+        }
+        tools = LinearLayout(ime).apply {
+            listOf(
+                icon(R.drawable.kb_sticker, "Emoji, GIFs and stickers") { host.panel("emoji") },
+                icon(R.drawable.kb_settings, "Settings") { host.openApp() },
+                translate,
+                icon(R.drawable.kb_palette, "Theme") { store.put("kbDark", !store.bool("kbDark")); host.rebuild() },
+            ).forEach { addView(it, LinearLayout.LayoutParams(0, -1, 1f)) }
         }
         chips = List(3) { i -> text(15f).apply { setOnClickListener { pick(i) } } }
         chipRow = LinearLayout(ime).apply { chips.forEach { addView(it, LinearLayout.LayoutParams(0, -1, 1f)) } }
+        chipRow.visibility = View.GONE
+        // the tools make way for suggestions, and both for a message
+        val idle = FrameLayout(ime).apply {
+            addView(tools, FrameLayout.LayoutParams(-1, -1))
+            addView(chipRow, FrameLayout.LayoutParams(-1, -1))
+        }
         status = text(12f).apply {
             maxLines = 2
             setTextColor(colors.hint)
@@ -123,7 +148,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
                     removeCallbacks(clearStatus)
                     if (!s.isNullOrEmpty() && '…' !in s) postDelayed(clearStatus, 4000)
                     visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
-                    chipRow.visibility = if (s.isNullOrEmpty()) View.VISIBLE else View.INVISIBLE
+                    idle.visibility = if (s.isNullOrEmpty()) View.VISIBLE else View.INVISIBLE
                 }
             })
         }
@@ -138,25 +163,15 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         val middle = LinearLayout(ime).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(FrameLayout(ime).apply {
-                addView(chipRow, FrameLayout.LayoutParams(-1, -1))
+                addView(idle, FrameLayout.LayoutParams(-1, -1))
                 addView(status, FrameLayout.LayoutParams(-1, -1))
             }, LinearLayout.LayoutParams(0, -1, 1f))
             addView(retry, LinearLayout.LayoutParams(-2, dp(30)))
         }
-        modeChip = text(12f).apply {
-            typeface = Typeface.DEFAULT_BOLD
-            background = pill(colors.key)
-            setOnClickListener {
-                val modes = listOf("write", "polish", "translate")
-                store.put("mode", modes[(modes.indexOf(store.str("mode")) + 1) % modes.size])
-                showMode()
-            }
-        }
         row = LinearLayout(ime).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(menu, LinearLayout.LayoutParams(dp(36), dp(34)))
+            addView(menu, LinearLayout.LayoutParams(dp(44), -1))
             addView(middle, LinearLayout.LayoutParams(0, -1, 1f))
-            addView(modeChip, LinearLayout.LayoutParams(dp(64), dp(30)))
         }
         mic = BubbleView(ime).apply {
             orbDp = 46f
@@ -171,7 +186,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         }
         keys = KeysView(ime, this).apply {
             colors = this@Board.colors
-            rowHeight = when (store.str("kbHeight")) { "S" -> 48f; "L" -> 64f; else -> 56f }
+            rowHeight = when (store.str("kbHeight")) { "S" -> 46f; "L" -> 58f; else -> 52f }
         }
         view = LinearLayout(ime).apply {
             orientation = LinearLayout.VERTICAL
@@ -205,8 +220,13 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         if (store.bool("kbVibrate")) keys.post { keys.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
     }
 
-    fun showMode() {
-        modeChip.text = store.str("mode").replaceFirstChar { it.uppercase() }
+    /** The Translate tool is lit while dictation translates. */
+    fun showMode() = translate.setColorFilter(if (store.str("mode") == "translate") colors.accent else colors.ink)
+
+    private fun setMode(m: String) {
+        store.put("mode", m)
+        showMode()
+        status.text = "Mode: " + m.replaceFirstChar { it.uppercase() }
     }
 
     /** A new text box: pick the layout and what is safe to do in it. */
@@ -234,25 +254,32 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         update()
     }
 
-    private val hindi get() = store.bool("kbHindi")
+    private val used get() = store.str("kbLangs").split(',').let { on -> Layouts.languages.filter { it.code in on } }.ifEmpty { listOf(Layouts.english) }
+    /** Passwords, mail and web addresses are always typed in English. */
+    private val lang get() = if (secret || field.isNotEmpty()) Layouts.english
+        else used.let { u -> u.firstOrNull { it.code == store.str("kbLang") } ?: u[0] }
+    /** Suggestions, autocorrect and glide have English and Hinglish words only. */
+    private val english get() = lang.code == "en"
+    private val capitals get() = lang.shifted == null
 
     private fun show(p: Page) {
         page = p
-        keys.glide = store.bool("kbGlide") && !secret && !hindi
+        keys.glide = store.bool("kbGlide") && !secret && english
         keys.slots = if (store.bool("kbNumRow") || secret) 5 else 4
         keys.rows = when (p) {
-            Page.LETTERS -> if (hindi) Layouts.hindi(shift > 0) else Layouts.letters(store.bool("kbNumRow") || secret, field)
+            Page.LETTERS -> Layouts.letters(lang, shift > 0, store.bool("kbNumRow") || secret, used.size > 1 && !secret && field.isEmpty(), field)
             Page.SYM -> Layouts.symbols(1)
             Page.SYM2 -> Layouts.symbols(2)
             Page.NUMBERS -> Layouts.numbers()
             Page.CURSOR -> Layouts.editPad(selecting)
+            Page.LANGS -> Layouts.languageList(used.map { it.code })
             Page.MENU -> Layouts.menu(
-                listOf(":lang" to "kbHindi", ":numrow" to "kbNumRow", ":glide" to "kbGlide", ":correct" to "kbCorrect", ":sound" to "kbSound", ":vibrate" to "kbVibrate")
+                listOf(":numrow" to "kbNumRow", ":glide" to "kbGlide", ":correct" to "kbCorrect", ":sound" to "kbSound", ":vibrate" to "kbVibrate")
                     .filter { store.bool(it.second) }.map { it.first }.toSet(),
-                store.str("kbHeight"), store.str("kbPill"), store.str("kbHand")
+                store.str("kbHeight"), store.str("kbPill"), store.str("kbHand"), store.str("mode").replaceFirstChar { it.uppercase() }
             )
         }
-        keys.shifted = shift > 0 && p == Page.LETTERS
+        keys.shifted = shift > 0 && p == Page.LETTERS && capitals
         keys.caps = shift == 2
     }
 
@@ -307,7 +334,9 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             ":sym" -> show(Page.SYM)
             ":sym2" -> show(Page.SYM2)
             ":abc" -> { selecting = false; show(Page.LETTERS) }
-            ":lang" -> { store.put("kbHindi", !hindi); shift = 0; show(Page.LETTERS); update() }
+            ":lang" -> { val u = used; store.put("kbLang", u[(u.indexOf(lang) + 1) % u.size].code); shift = 0; show(Page.LETTERS); update() }
+            ":langs" -> show(Page.LANGS)
+            ":mode" -> { val all = listOf("write", "polish", "translate"); setMode(all[(all.indexOf(store.str("mode")) + 1) % all.size]); show(page) }
             ":cursor" -> show(Page.CURSOR)
             ":emoji" -> { show(Page.LETTERS); host.panel("emoji") }
             ":clip" -> { show(Page.LETTERS); host.panel("clip") }
@@ -335,6 +364,13 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             ":cut" -> { ic?.performContextMenuAction(android.R.id.cut); selecting = false; show(page) }
             ":copy" -> ic?.performContextMenuAction(android.R.id.copy)
             ":paste" -> ic?.performContextMenuAction(android.R.id.paste)
+            else -> if (id.startsWith(":use_")) {
+                val code = id.removePrefix(":use_")
+                val on = used.map { it.code }
+                val next = if (code in on) on - code else on + code
+                if (next.isNotEmpty()) store.put("kbLangs", next.joinToString(",")) // one language always stays
+                show(page)
+            }
         }
     }
 
@@ -360,7 +396,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         fixed = null
         val separator = s.length == 1 && s[0] in " .,?!;:\n"
         c.beginBatchEdit()
-        if (separator && !plain && !hindi && store.bool("kbCorrect")) {
+        if (separator && !plain && english && store.bool("kbCorrect")) {
             val word = wordBefore()
             val better = word.takeIf { it.isNotEmpty() }?.let { dict?.correct(it) }
             if (better != null && better != word) {
@@ -377,7 +413,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         } else c.commitText(s, 1)
         c.endBatchEdit()
         if (shift == 1 && s.length == 1 && s[0].isLetter()) { shift = 0; show(page) }
-        if (shift == 1 && hindi) { shift = 0; show(page) }
+        if (shift == 1 && !capitals) { shift = 0; show(page) }
         if (s == " " && (page == Page.SYM || page == Page.SYM2)) show(Page.LETTERS)
         update()
     }
@@ -427,6 +463,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             chip.typeface = if (i == 1) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
         typedShift = keepTyped.isNotEmpty()
+        tools.visibility = if (offered.isEmpty()) View.VISIBLE else View.GONE
+        chipRow.visibility = if (offered.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun pick(i: Int) {
@@ -451,7 +489,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     fun update() {
         if (!::keys.isInitialized) return
         val info = ime.currentInputEditorInfo
-        if (shift != 2 && page == Page.LETTERS && !hindi) {
+        if (shift != 2 && page == Page.LETTERS && capitals) {
             val want = if (!plain && info != null && (ic?.getCursorCapsMode(info.inputType) ?: 0) != 0) 1 else 0
             if (want != shift && SystemClock.uptimeMillis() - shiftAt > 600) { shift = want; keys.shifted = want > 0 }
         }
@@ -460,7 +498,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             glided = null // the cursor moved away: those chips belong to another word
         }
         val words = dict ?: return suggest(emptyList()) // still loading: never block a keypress
-        val word = if (plain || hindi) "" else wordBefore()
+        val word = if (plain || !english) "" else wordBefore()
         if (word.isEmpty()) return suggest(emptyList())
         val fix = words.correct(word)
         val list = (listOfNotNull(fix) + words.complete(word, 4)).filter { it != word }.distinct()

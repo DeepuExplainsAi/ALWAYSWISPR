@@ -42,11 +42,11 @@ class AdvancedKeyboardTest {
         try {
             sh("am start -W -f 0x10008000 -n $pkg/com.deepugupta.wispr.TypeActivity")
             box().click()
-            see(By.text("space"))
+            see(By.text("English"))
             Thread.sleep(2000) // the word list loads in the background
             shot("1-letters")
             // a new sentence starts with a capital, and a slip is put right on space
-            key("T"); key("e"); key("h"); key("space")
+            key("T"); key("e"); key("h"); key("English")
             typed("The ")
             // one Delete brings back what was really typed
             key("Delete")
@@ -55,14 +55,15 @@ class AdvancedKeyboardTest {
             typed("Teh 5")
             see(By.desc("Keyboard menu")).click()
             see(By.text("Cursor pad")); shot("3-menu")
-            key("हिंदी"); key("क"); shot("4-hindi")
+            key("Languages"); shot("4-languages"); key("Done")
+            key("🌐"); key("क"); shot("4-hindi")
             typed("Teh 5क")
-            key("EN")
+            key("🌐")
             see(By.desc("Keyboard menu")).click()
             key("Clipboard")
             Thread.sleep(2500); shot("5-clipboard")
         } finally {
-            Store.get(inst.targetContext).put("kbHindi", false)
+            Store.get(inst.targetContext).put("kbLang", "en")
             sh("ime reset")
         }
     }

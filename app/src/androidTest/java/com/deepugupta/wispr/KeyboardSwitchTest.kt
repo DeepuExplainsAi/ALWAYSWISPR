@@ -28,7 +28,7 @@ class KeyboardSwitchTest {
     }
 
     private fun openBox() { sh("am start -W -f 0x10008000 -n $pkg/com.deepugupta.wispr.TypeActivity"); see(By.clazz("android.widget.EditText"), "box").click() }
-    private fun keys(step: String) = see(By.text("space"), step)
+    private fun keys(step: String) = see(By.text(java.util.regex.Pattern.compile("space|English")), step)
 
     /** A permission popup on top of the box would fail the test for the wrong reason. */
     @org.junit.Before
