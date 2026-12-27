@@ -127,7 +127,7 @@ object Layouts {
             listOf(k(":cursor", "Cursor pad"), k(":langs", "Languages"), k(":numrow", "Number row"), k(":glide", "Glide")),
             listOf(k(":correct", "Autocorrect"), k(":sound", "Sound"), k(":vibrate", "Vibrate"), k(":theme", "Theme")),
             listOf(k(":height", "Height $height"), k(":pill", "Pill $pill"), k(":hand", "Hand $hand"), k(":app", "Settings")),
-            listOf(Key(":abc", "ABC"), Key(":mode", "Mode: $mode"), Key(":switch", "Other keyboard", 2f)),
+            listOf(Key(":abc", "ABC"), Key(":mode", "Mode: $mode", 1.5f), Key(":switch", "Other keyboard", 1.5f)),
         )
     }
 }
