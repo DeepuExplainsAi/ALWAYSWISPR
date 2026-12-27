@@ -24,6 +24,16 @@
 - Then CodeRabbit on PR #35 (`@coderabbitai review`; no reply yet to the requests after 17:12 UTC), then merge into `fix/v5.8.0`.
 - Owner's rule: commit and push early and often, and keep this block current, so work survives a limit running out.
 
+### 2026-12-28 00:10 (owner time): latest requests, in this order
+Owner's screenshots: todo attachments 1000105238, 1000105243, 1000105244, pasted-1798396276336, pasted-1798396374941.
+1. Recording pill: Gboard colours instead of orange; the cross/tick buttons must look professional.
+2. Autocorrect must offer the RIGHT suggestions (still never rewrite Hinglish).
+3. Emoji panel is taller than Gboard's and overlaps above and below. Same height as the keys; Gboard layout (back arrow, Search, category icons on top; ABC, emoji, GIF, sticker, :-), delete at the bottom).
+4. GIF/sticker search like Gboard: back arrow + "Search stickers", suggestion rows, the NORMAL keyboard below typing into the search box (not into the app), search key in place of enter. The current mini-keyboard in panel.html is confusing: replace it.
+5. The app's own screens in the same Gboard colours.
+6. "No key or anything may be lost, even after delete/old version" (API key, settings). Android wipes app data on uninstall and the Keystore key with it; check backup/export options and tell the owner the tradeoff.
+7. Use agent-skills, get CodeRabbit's review, then release.
+
 ### How to work here
 - Update this block BEFORE starting each new piece of work (owner's rule).
 - Owner writes Hinglish from a phone; reply in short simple Hinglish. In-app "What's new" stays English.
