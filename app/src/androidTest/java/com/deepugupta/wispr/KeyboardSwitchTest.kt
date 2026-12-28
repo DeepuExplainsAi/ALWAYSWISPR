@@ -32,6 +32,9 @@ class KeyboardSwitchTest {
 
     /** A permission popup on top of the box would fail the test for the wrong reason. */
     @org.junit.Before
+    fun acceptEmulatorNoise() { Louder.checkVoice = false }
+
+    @org.junit.Before
     fun allow() {
         listOf("RECORD_AUDIO", "POST_NOTIFICATIONS").forEach { sh("pm grant $pkg android.permission.$it") }
     }

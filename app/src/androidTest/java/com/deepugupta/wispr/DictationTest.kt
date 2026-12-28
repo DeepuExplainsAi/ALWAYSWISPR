@@ -63,10 +63,12 @@ class DictationTest {
     fun aRealRecording() {
         setUp()
         heard = "Kal meeting hai"
+        Louder.checkVoice = false
         val rec = Recorder(app)
         check(rec.start())
         repeat(30) { Thread.sleep(100); rec.level() }
         assertEquals("ok", dictate(rec.stop()!!, ""))
+        Louder.checkVoice = true
     }
 
     @Test

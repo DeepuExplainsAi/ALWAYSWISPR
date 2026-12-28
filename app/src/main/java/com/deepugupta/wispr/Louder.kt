@@ -21,10 +21,13 @@ object Louder {
     private const val CLEAR = 0.05
     private const val MAX_US = 5 * 60 * 1_000_000L
 
+    /** Off only in device tests: an emulator mic hears nothing but noise. */
+    @Volatile var checkVoice = true
+
     /** A louder 16 kHz WAV next to [src], or [src] itself when nothing needs doing or anything goes wrong. */
     fun boost(src: File, noVoice: () -> Unit = {}): File = runCatching {
         val (pcm, rate) = decode(src) ?: return src
-        if (!hasVoice(pcm, rate)) { noVoice(); return src }
+        if (checkVoice && !hasVoice(pcm, rate)) { noVoice(); return src }
         val out = amplify(pcm, rate) ?: return src
         File(src.path + ".wav").apply { writeBytes(out) }
     }.getOrDefault(src)

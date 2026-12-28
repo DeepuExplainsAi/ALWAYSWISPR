@@ -1,5 +1,14 @@
 # Wispr handoff (read first)
 
+## LATEST (2026-12-28, ~15:20 UTC): read this first
+- Owner repeated the beta.6 list (below). It is coded in 0c5c151 + 3beb683, NOT released, NOT verified on emulator or phone.
+- CI on 3beb683 failed for two reasons, fixed in the next commit: (1) `Louder.hasVoice` correctly rejects the emulator
+  mic's noise, so mic tests now set `Louder.checkVoice=false`; (2) PC build did not copy `theme.css` but panel.html linked it.
+- Verified locally: desktop `npm test` 28/28 and `build:ui`. Android fix not built yet.
+- NEXT: push (GitHub token expired, needs sign-in) -> `device.yml` + `smoke.yml` + `release.yml` on kb/beta5 -> look at the
+  emulator screenshots -> tag `v5.9.0-beta.7` (pre-release) -> then `desktop-v5.9.0-beta.7`. Tick the boxes below only when verified.
+- Still to answer to owner: glide, languages, libraries added.
+
 ## NOW: round after v5.9.0-beta.6 (session "Connect GitHub", started 2026-12-28)
 Branch `kb/beta5`. Deliver as v5.9.0-beta.7 pre-release only. Nothing ticked until verified.
 Screenshots: todo attachments 1000105245-54. Screen recording = Gboard's Third Party Notices list (seen).
