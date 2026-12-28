@@ -891,8 +891,8 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     if (!S.hasKey) return keyMsg("err", "No key saved yet.");
     keyMsg("wait", "Testing with Groq…");
     try {
-      const r = await call(id => N.verifyKey(N.revealKey(), id));
-      r === "saved-unverified" ? keyMsg("err", "Couldn't reach Groq. Check the internet and test again.") : keyMsg("ok", "Key works ✓");
+      const r = await call(id => N.testKey(id));
+      r === "unreachable" ? keyMsg("err", "Couldn't reach Groq. Check the internet and test again.") : keyMsg("ok", "Key works ✓");
     } catch (e) { keyMsg("err", e.message); }
   };
   dlg.addEventListener("close", () => { stopTeach(); $("keyEdit").value = ""; peekKey(false); });

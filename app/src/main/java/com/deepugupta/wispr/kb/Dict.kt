@@ -71,7 +71,7 @@ class Dict {
      * so only a slip of one letter (swapped, missed, extra, or the key next door) towards a common word counts.
      */
     fun correct(word: String, evenMine: Boolean = false): String? {
-        SHORT[word.lowercase()]?.let { m -> return if (word[0].isUpperCase()) m.replaceFirstChar(Char::uppercase) else m }
+        SHORT[word.lowercase()]?.let { m -> return cased(m, word) }
         val w = word.lowercase()
         if (w in mine && !evenMine) return null
         if (w == "i") return "I".takeIf { word == "i" }

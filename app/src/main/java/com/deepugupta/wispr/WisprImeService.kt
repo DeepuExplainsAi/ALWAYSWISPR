@@ -231,6 +231,7 @@ class WisprImeService : InputMethodService() {
         panelBox = FrameLayout(this).apply { visibility = View.GONE }
         panelWeb?.destroy()
         panelWeb = null
+        pendingSearch = ""
         panelOpen = false
 
         outer.addView(box, FrameLayout.LayoutParams(-1, -2))
@@ -354,6 +355,7 @@ class WisprImeService : InputMethodService() {
         panelBox?.removeAllViews()
         panelWeb?.destroy()
         panelWeb = null
+        pendingSearch = ""
     }
 
     private class Palette(val bg: Int, val key: Int, val ink: Int, val hint: Int, val strong: Int, val onStrong: Int)
@@ -501,7 +503,7 @@ class WisprImeService : InputMethodService() {
     private fun openMiniPanel(tab: String) {
         panelOpen = true
         // the same height as the keys it replaces, so the app behind never jumps
-        keyboardBox?.height?.takeIf { board != null && it > 0 }?.let { h -> panelBox?.let { it.layoutParams = it.layoutParams.apply { height = if (tab == "emoji") h + dp(48) else h } } }
+        board?.keysHeight?.takeIf { it > 0 }?.let { h -> panelBox?.let { it.layoutParams = it.layoutParams.apply { height = if (tab == "emoji") h + dp(48) else h } } }
         val loaded = panelWeb != null
         ensurePanelWeb(tab)
         keyboardBox?.visibility = View.GONE
@@ -886,6 +888,7 @@ class WisprImeService : InputMethodService() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        pendingSearch = "" // never carried into another text box
         // A keyboard that drops away for a moment (screen off, popup) must not stop the listening.
         if (recording) { h.removeCallbacks(leftRun); h.postDelayed(leftRun, KEEP_LISTENING_MS) }
         else { recorder.cancel(); awake(false) } // the mini window's mic
@@ -900,6 +903,7 @@ class WisprImeService : InputMethodService() {
         getSystemService(ClipboardManager::class.java)?.removePrimaryClipChangedListener(clipWatch)
         panelWeb?.destroy()
         panelWeb = null
+        pendingSearch = ""
         if (recording) stopAndDictate(left = true) // switched to another keyboard: keep the words
         super.onDestroy()
     }

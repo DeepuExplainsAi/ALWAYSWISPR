@@ -246,7 +246,7 @@ button:active{transform:scale(.95)}
     <section id="t-clip" class="hidden">
       <div class="lbl">Clipboard · tap to insert</div>
       <div id="clipList"></div>
-      <button class="big soft" id="clipClear" style="margin-top:10px">Clear all</button>
+      <button class="big soft" id="clipClear" style="margin-top:10px">Clear all (pinned stay)</button>
     </section>
 
     <!-- MODELS -->
@@ -562,7 +562,11 @@ button:active{transform:scale(.95)}
       if (no !== mediaNo) return;
       media = list.map(x => ({ title: x.title, show: x.file.sm.webp.url, gif: x.file.md.gif.url, webp: x.file.md.webp.url }));
       $("emojis").innerHTML = media.map((m, i) => `<button data-m="${i}" aria-label="${esc(m.title || "Image")}"><img src="${esc(m.show)}" alt="" loading="lazy"></button>`).join("") + "<h4>Powered by KLIPY</h4>";
-    } catch { if (no === mediaNo) $("emojis").innerHTML = "<h4>Could not load. Check the internet and tap again.</h4>"; }
+    } catch {
+      if (no !== mediaNo) return;
+      $("emojis").innerHTML = `<h4><button class="word">Could not load. Check the internet. ↻ Retry</button></h4>`;
+      $("emojis").querySelector("button").onclick = e => { e.stopPropagation(); renderMedia(at); };
+    }
   }
   function renderEmoji(at){
     mediaNo++;
@@ -625,7 +629,7 @@ button:active{transform:scale(.95)}
   let delT = 0;
   const delStop = () => clearTimeout(delT);
   const delStart = ms => { N.backspace && N.backspace(); delT = setTimeout(delStart, ms, 55); };
-  $("emojiDel").onpointerdown = () => { delStop(); delStart(380); };
+  $("emojiDel").onpointerdown = e => { if (e.button) return; delStop(); delStart(380); };
   $("emojiDel").onpointerup = $("emojiDel").onpointercancel = $("emojiDel").onpointerleave = delStop;
   $("emojiDel").onclick = e => { if (!e.detail) N.backspace && N.backspace(); }; // screen readers
   $("emojiDel").oncontextmenu = e => e.preventDefault();

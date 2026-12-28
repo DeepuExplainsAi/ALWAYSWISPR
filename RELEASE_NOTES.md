@@ -1,6 +1,7 @@
 ## Wispr v5.9.0-beta.7: Advanced Whisper Keyboard
 
 ### New in beta.7
+- GPT-OSS 120B now cleans up and translates dictation by default.
 - Pin copied text in the clipboard so it stays.
 - Just-copied text is offered above the keys, ready to paste.
 - Connect a new key and test it, in Settings.
@@ -9,7 +10,7 @@
 - App screens use the earlier look again.
 - Grey, never orange or blue, for the recording pill, its wave and the Translate button.
 - The Translate button steps through Polish, Translate and Write.
-- Silence and steady noise are no longer turned into random words.
+- Fewer random words from silence and steady noise.
 - Emoji and GIF panel: a little taller, no flash of another screen when opening or closing.
 - A blinking cursor in GIF and sticker search.
 - Delete in the emoji panel repeats while held.
@@ -51,4 +52,4 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 - Listen to the recording of a dictation that did not work, under Recent.
 
 
-**Privacy:** your API key and history are encrypted on your device. Audio and text are sent only to Groq, over encrypted HTTPS, for processing. No Wispr server, no account, no tracking.
+**Privacy:** your API key and history are encrypted on your device. Audio and dictated text are sent only to Groq, over encrypted HTTPS. GIF and sticker searches go to KLIPY with a random ID. No Wispr server, no account, no tracking.

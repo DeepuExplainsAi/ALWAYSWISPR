@@ -257,6 +257,9 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         mic.requestLayout()
     }
 
+    /** Height of the strip and keys, without the search box above them. */
+    val keysHeight get() = strip.height + keys.height + view.paddingTop + view.paddingBottom
+
     fun openMenu() = show(Page.MENU)
 
     fun startSearch(kind: String) {
@@ -486,6 +489,10 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private fun enter() {
         query?.let { return find(it.toString().trim()) }
+        if (translit) wordBefore().takeIf { it.isNotEmpty() && it.isLatin() }?.let { word ->
+            ic?.deleteSurroundingText(word.length, 0)
+            ic?.commitText(Translit.hindi(word), 1)
+        }
         val options = ime.currentInputEditorInfo?.imeOptions ?: 0
         val action = options and EditorInfo.IME_MASK_ACTION
         if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED && options and EditorInfo.IME_FLAG_NO_ENTER_ACTION == 0)

@@ -34,6 +34,9 @@ class KeyboardSwitchTest {
     @org.junit.Before
     fun acceptEmulatorNoise() { Louder.checkVoice = false }
 
+    @org.junit.After
+    fun checkVoiceAgain() { Louder.checkVoice = true }
+
     @org.junit.Before
     fun allow() {
         listOf("RECORD_AUDIO", "POST_NOTIFICATIONS").forEach { sh("pm grant $pkg android.permission.$it") }

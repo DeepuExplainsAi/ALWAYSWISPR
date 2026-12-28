@@ -26,18 +26,17 @@ object ClipHistory {
 
     fun togglePin(ctx: Context, text: String) {
         val old = read(ctx, PINS) ?: return
-        save(ctx, if (text in old) old - text else listOf(text) + old, PINS)
-        if (text in old) add(ctx, text) // unpinned, not lost
+        if (text !in old) save(ctx, listOf(text) + old, PINS)
+        else if (add(ctx, text)) save(ctx, old - text, PINS) // unpinned only once history holds it
     }
 
-    private fun save(ctx: Context, items: List<String>, name: String = "clips.enc") {
-        runCatching { file(ctx, name).writeBytes(Crypto.encrypt(JSONArray(items).toString().toByteArray())) }
-    }
+    private fun save(ctx: Context, items: List<String>, name: String = "clips.enc"): Boolean =
+        runCatching { file(ctx, name).writeBytes(Crypto.encrypt(JSONArray(items).toString().toByteArray())) }.isSuccess
 
-    fun add(ctx: Context, text: String) {
+    fun add(ctx: Context, text: String): Boolean {
         val t = text.take(MAX_CHARS)
-        val old = read(ctx) ?: return // never replace a list we could not read
-        if (t.isNotBlank()) save(ctx, (listOf(t) + old.filter { it != t }).take(MAX))
+        val old = read(ctx) ?: return false // never replace a list we could not read
+        return t.isNotBlank() && save(ctx, (listOf(t) + old.filter { it != t }).take(MAX))
     }
 
     /** Takes what is on the clipboard now. Android allows this to the keyboard in use. */
@@ -46,6 +45,7 @@ object ClipHistory {
             val cm = ctx.getSystemService(ClipboardManager::class.java) ?: return
             if (cm.primaryClipDescription?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return
             cm.primaryClip?.getItemAt(0)?.text?.let { add(ctx, it.toString()) }
+            Unit
         }
     }
 

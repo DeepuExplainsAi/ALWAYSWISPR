@@ -1,19 +1,12 @@
 # Wispr handoff (read first)
 
-## Model default (2026-12-28, owner asked)
-- Dictation cleanup/translate default is now `openai/gpt-oss-120b`, backup `qwen/qwen3.8-27b`; chat stays on Qwen. Schema 6 migrates old default.
-- NOT compared yet: no `GROQ_TEST_KEY` secret. When the owner adds a separate test key: `git push origin kb/beta5:exp/llm-compare`,
-  read the "Compare text models" run, show him the outputs, keep or revert the default.
-- Owner: test everything (and CodeRabbit) BEFORE any release.
-
-## LATEST (2026-12-28, ~15:20 UTC): read this first
-- Owner repeated the beta.6 list (below). It is coded in 0c5c151 + 3beb683, NOT released, NOT verified on emulator or phone.
-- CI on 3beb683 failed for two reasons, fixed in the next commit: (1) `Louder.hasVoice` correctly rejects the emulator
-  mic's noise, so mic tests now set `Louder.checkVoice=false`; (2) PC build did not copy `theme.css` but panel.html linked it.
-- Verified locally: desktop `npm test` 28/28 and `build:ui`. Android fix not built yet.
-- NEXT: push (GitHub token expired, needs sign-in) -> `device.yml` + `smoke.yml` + `release.yml` on kb/beta5 -> look at the
-  emulator screenshots -> tag `v5.9.0-beta.7` (pre-release) -> then `desktop-v5.9.0-beta.7`. Tick the boxes below only when verified.
-- Still to answer to owner: glide, languages, libraries added.
+## LATEST: read this first
+- beta.6 list coded (0c5c151, 3beb683, fe7398d); CodeRabbit findings on PR #35 fixed after f55eb20.
+  Skipped: removing a clip is two file writes (a failed one just leaves the clip visible).
+- LLM default `openai/gpt-oss-120b`, backup Qwen. Compared once on one synthetic recording (polish): GPT-OSS kept the
+  owner's English words, Qwen rewrote them. Do not push `exp/llm-compare` without need (spends Groq quota).
+- Owner: test everything + CodeRabbit + show emulator screenshots BEFORE tagging `v5.9.0-beta.7` (then `desktop-v5.9.0-beta.7`).
+- Open: Hindi->English mistakes (waiting for his recordings), "related words" suggestions, nothing tried on a real phone.
 
 ## NOW: round after v5.9.0-beta.6 (session "Connect GitHub", started 2026-12-28)
 Branch `kb/beta5`. Deliver as v5.9.0-beta.7 pre-release only. Nothing ticked until verified.

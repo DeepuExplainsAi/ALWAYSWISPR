@@ -34,7 +34,9 @@ class LouderTest {
 
     @Test
     fun risingAndFallingSoundIsVoice() {
-        val talk = ShortArray(32000) { (if (it / 8000 % 2 == 0) tone(900)[it] else tone(60)[it]) }
+        val high = tone(900)
+        val low = tone(60)
+        val talk = ShortArray(32000) { if (it / 8000 % 2 == 0) high[it] else low[it] }
         assertTrue(Louder.hasVoice(talk, 32000))
         assertTrue(Louder.hasVoice(tone(20000), 32000))
     }

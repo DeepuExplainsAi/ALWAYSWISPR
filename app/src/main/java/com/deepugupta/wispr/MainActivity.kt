@@ -366,6 +366,20 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun removeKey() { store.apiKey = "" }
 
+        /** Checks the saved key without writing it, so a late answer cannot undo Remove or a new key. */
+        @JavascriptInterface
+        fun testKey(id: String) {
+            val key = store.apiKey
+            Engine.io {
+                try {
+                    Groq.verify(key, store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE })
+                    cb(id, true, "ok")
+                } catch (e: GroqError) {
+                    if (e.retryable) cb(id, true, "unreachable") else cb(id, false, e.message ?: "Couldn't verify the key")
+                }
+            }
+        }
+
         /** Only when the user taps Show. */
         @JavascriptInterface
         fun revealKey(): String = store.apiKey
