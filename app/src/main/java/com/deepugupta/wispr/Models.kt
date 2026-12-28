@@ -30,16 +30,16 @@ object Models {
         M("whisper-large-v3", "Whisper Large v3", "Most accurate, best for fast speech", Kind.STT),
         M("whisper-large-v3-turbo", "Whisper v3 Turbo", "Fastest", Kind.STT),
 
-        M("qwen/qwen3.8-27b", "Qwen 3.8 27B", "Best for Hinglish, translate and chat (default)", Kind.TEXT, preview = true),
-        M("openai/gpt-oss-120b", "GPT-OSS 120B", "Backup when the default hits its limit", Kind.TEXT),
+        M("qwen/qwen3.8-27b", "Qwen 3.8 27B", "Best for chat (default), backup for dictation", Kind.TEXT, preview = true),
+        M("openai/gpt-oss-120b", "GPT-OSS 120B", "Cleans up and translates dictation (default)", Kind.TEXT),
         M("openai/gpt-oss-20b", "GPT-OSS 20B", "Fastest replies", Kind.TEXT),
         M("qwen/qwen3.6-27b", "Qwen 3.6 27B", "Strong multilingual", Kind.TEXT, preview = true)
     )
 
     const val DEFAULT_STT = "whisper-large-v3"
     const val FAST_STT = "whisper-large-v3-turbo"
-    const val DEFAULT_LLM = "qwen/qwen3.8-27b"
-    const val BACKUP_LLM = "openai/gpt-oss-120b"
+    const val DEFAULT_LLM = "openai/gpt-oss-120b"
+    const val BACKUP_LLM = "qwen/qwen3.8-27b"
 
     /** Models that browse the web with Groq's browser_search tool, cheapest first. */
     val SEARCH = listOf("openai/gpt-oss-20b", "openai/gpt-oss-120b")

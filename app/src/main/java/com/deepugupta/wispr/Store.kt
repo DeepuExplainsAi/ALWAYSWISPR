@@ -60,6 +60,12 @@ class Store private constructor(private val app: Context) {
                 settings.put("schema", 5)
                 changed = true
             }
+            if (settings.optInt("schema", 0) < 6) {
+                // GPT-OSS 120B now cleans up dictation: move those still on the old default.
+                if (settings.optString("llm") == Models.BACKUP_LLM) settings.put("llm", Models.DEFAULT_LLM)
+                settings.put("schema", 6)
+                changed = true
+            }
             // v5.2.7: always Auto detect; the Hindi switch alone picks Devanagari or Hinglish.
             val old = settings.optString("lang")
             if (old == "hi" || old == "hinglish") {
@@ -258,7 +264,7 @@ class Store private constructor(private val app: Context) {
         val DEF: Map<String, Any> = linkedMapOf<String, Any>(
             "key" to "", "kbDark" to true, "mode" to "polish", "lang" to "auto", "deva" to false, "target" to "en",
             "stt" to Models.DEFAULT_STT, "llm" to Models.DEFAULT_LLM,
-            "chatModel" to Models.DEFAULT_LLM, 
+            "chatModel" to Models.BACKUP_LLM,
             "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to true,
             "autoCopy" to true, "keepHist" to true, "sounds" to false, "spell" to "",
             "dark" to false, "bubble" to true, "payPause" to true,

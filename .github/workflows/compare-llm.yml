@@ -1,0 +1,12 @@
+name: Compare text models
+on:
+  push:
+    branches: [exp/llm-compare]
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: node desktop/scripts/compare-llm.js
+        env:
+          GROQ_TEST_KEY: ${{ secrets.GROQ_TEST_KEY }}

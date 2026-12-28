@@ -1,5 +1,11 @@
 # Wispr handoff (read first)
 
+## Model default (2026-12-28, owner asked)
+- Dictation cleanup/translate default is now `openai/gpt-oss-120b`, backup `qwen/qwen3.8-27b`; chat stays on Qwen. Schema 6 migrates old default.
+- NOT compared yet: no `GROQ_TEST_KEY` secret. When the owner adds a separate test key: `git push origin kb/beta5:exp/llm-compare`,
+  read the "Compare text models" run, show him the outputs, keep or revert the default.
+- Owner: test everything (and CodeRabbit) BEFORE any release.
+
 ## LATEST (2026-12-28, ~15:20 UTC): read this first
 - Owner repeated the beta.6 list (below). It is coded in 0c5c151 + 3beb683, NOT released, NOT verified on emulator or phone.
 - CI on 3beb683 failed for two reasons, fixed in the next commit: (1) `Louder.hasVoice` correctly rejects the emulator

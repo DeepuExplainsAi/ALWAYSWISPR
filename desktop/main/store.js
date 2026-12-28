@@ -10,7 +10,7 @@ const IS_MAC = process.platform === "darwin";
 
 const DEF = {
   key: "", mode: "polish", lang: "auto", deva: false, target: "en",
-  stt: Models.DEFAULT_STT, llm: Models.DEFAULT_LLM, chatModel: Models.DEFAULT_LLM, baseUrl: "",
+  stt: Models.DEFAULT_STT, llm: Models.DEFAULT_LLM, chatModel: Models.BACKUP_LLM, baseUrl: "",
   hold: "panel", explainIn: "hinglish", fixWrite: true,
   autoCopy: true, keepHist: true, sounds: false, spell: "",
   dark: false, bubble: true, updates: "auto",
@@ -52,6 +52,12 @@ class Store {
     if ((this.settings.schema ?? 0) < 5) {
       for (const k of ["llm", "chatModel"]) if (String(this.settings[k]).startsWith("openai/gpt-oss")) this.settings[k] = Models.DEFAULT_LLM;
       this.settings.schema = 5;
+      changed = true;
+    }
+    if (this.settings.schema < 6) {
+      // GPT-OSS 120B now cleans up dictation: move those still on the old default.
+      if (this.settings.llm === Models.BACKUP_LLM) this.settings.llm = Models.DEFAULT_LLM;
+      this.settings.schema = 6;
       changed = true;
     }
     // v5.2.7: always Auto detect; the Hindi switch alone picks Devanagari or Hinglish.
