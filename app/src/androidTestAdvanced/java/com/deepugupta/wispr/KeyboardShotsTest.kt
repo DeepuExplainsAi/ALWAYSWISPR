@@ -55,12 +55,6 @@ class KeyboardShotsTest {
                 key("?123"); shot("off-2-symbols"); key("ABC")
                 key("🌐"); for (c in "naam") tap(By.text(java.util.regex.Pattern.compile("(?i)$c"))); shot("off-3-hindi"); key("abc → हिन्दी"); key("🌐")
             }
-            section("on") {
-                tap(By.desc("Start Wispr dictation"))
-                shot("on-1-letters")
-                key("?123"); shot("on-2-symbols"); key("ABC")
-                key("🌐"); shot("on-3-hindi"); key("🌐")
-            }
             section("menu") { tap(By.desc("Keyboard menu")); shot("menu") }
             section("cursor") { menu("Cursor pad"); shot("cursor-pad") }
             section("languages") { menu("Languages"); shot("languages") }
@@ -79,6 +73,13 @@ class KeyboardShotsTest {
             section("clipboard") { menu("Clipboard"); shot("clipboard", 3000) }
             section("aiedit") { menu("AI edit"); shot("ai-edit", 3000) }
             section("aimenu") { menu("AI menu"); shot("ai-menu", 3000) }
+            // last: the mic stays on and would hide the toolbar from later sections
+            section("on") {
+                tap(By.desc("Start Wispr dictation"))
+                shot("on-1-letters")
+                key("?123"); shot("on-2-symbols"); key("ABC")
+                key("🌐"); shot("on-3-hindi"); key("🌐")
+            }
         } finally {
             Store.get(inst.targetContext).apiKey = ""
             Store.get(inst.targetContext).put("kbLang", "en")
