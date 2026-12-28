@@ -74,8 +74,15 @@ class Store private constructor(private val app: Context) {
             }
             // The keyboard's Hindi switch became a list of languages.
             if (settings.has("kbHindi")) {
-                if (settings.optBoolean("kbHindi")) settings.put("kbLang", "hi")
+                if (settings.optBoolean("kbHindi")) settings.put("kbLang", "hi_abc")
                 settings.remove("kbHindi")
+                changed = true
+            }
+            if (settings.optInt("schema", 0) < 7) {
+                // Owner's pick: Hindi is typed as "abc → हिन्दी"; the full Hindi keys stay in Languages.
+                if (settings.has("kbLangs")) settings.put("kbLangs", settings.optString("kbLangs").split(',').map { if (it == "hi") "hi_abc" else it }.distinct().joinToString(","))
+                if (settings.optString("kbLang") == "hi") settings.put("kbLang", "hi_abc")
+                settings.put("schema", 7)
                 changed = true
             }
             // The "Custom API URL" box is gone: a stray keystroke in it broke every dictation.
@@ -271,7 +278,7 @@ class Store private constructor(private val app: Context) {
             "updates" to "auto",
             // Advanced keyboard
             "kbNumRow" to true, "kbGlide" to true, "kbCorrect" to true, "kbSound" to false, "kbVibrate" to true,
-            "kbLangs" to "en,hi", "kbLang" to "en", "kbHeight" to "M", "kbPill" to "S", "kbHand" to "Off"
+            "kbLangs" to "en,hi_abc", "kbLang" to "en", "kbHeight" to "M", "kbPill" to "S", "kbHand" to "Off"
         )
 
         @Volatile private var inst: Store? = null
