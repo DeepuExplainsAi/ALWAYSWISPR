@@ -1,0 +1,88 @@
+package com.deepugupta.wispr
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Pictures of every keyboard section for the owner; run by screens.yml, needs no Groq calls. */
+@RunWith(AndroidJUnit4::class)
+class KeyboardShotsTest {
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(inst)
+    private val pkg = inst.targetContext.packageName
+
+    private fun sh(cmd: String) = device.executeShellCommand(cmd)
+    private fun shot(name: String, wait: Long = 1200) {
+        Thread.sleep(wait)
+        sh("screencap -p /sdcard/Download/$name.png")
+    }
+    private fun tap(what: BySelector) {
+        checkNotNull(device.wait(Until.findObject(what), 10_000)) { "$what not on screen" }.click()
+        Thread.sleep(500)
+    }
+    private fun key(label: String) = tap(By.text(label))
+    private fun open() {
+        sh("am start -W -f 0x10008000 -n $pkg/com.deepugupta.wispr.TypeActivity")
+        tap(By.clazz("android.widget.EditText"))
+        device.wait(Until.hasObject(By.desc("Keyboard menu")), 10_000)
+        Thread.sleep(1500)
+    }
+    /** One section; a failure leaves a picture and does not stop the others. */
+    private fun section(name: String, steps: () -> Unit) {
+        runCatching { open(); steps() }.onFailure { shot("failed-$name", 0) }
+    }
+    private fun menu(item: String) { tap(By.desc("Keyboard menu")); key(item) }
+
+    @Test
+    fun everySection() {
+        val ime = "$pkg/.WisprImeService"
+        sh("pm grant $pkg android.permission.RECORD_AUDIO")
+        sh("settings put secure show_ime_with_hard_keyboard 1")
+        Store.get(inst.targetContext).apiKey = "gsk_pictures_only"
+        for (i in 1..10) {
+            sh("ime enable $ime"); sh("ime set $ime")
+            if (sh("settings get secure default_input_method").trim().startsWith("$pkg/")) break
+            Thread.sleep(1000)
+        }
+        try {
+            section("off") {
+                shot("off-1-letters", 2500)
+                key("?123"); shot("off-2-symbols"); key("ABC")
+                key("🌐"); shot("off-3-hindi"); key("🌐")
+            }
+            section("on") {
+                tap(By.desc("Start Wispr dictation"))
+                shot("on-1-letters")
+                key("?123"); shot("on-2-symbols"); key("ABC")
+                key("🌐"); shot("on-3-hindi"); key("🌐")
+            }
+            section("menu") { tap(By.desc("Keyboard menu")); shot("menu") }
+            section("cursor") { menu("Cursor pad"); shot("cursor-pad") }
+            section("languages") { menu("Languages"); shot("languages") }
+            section("emoji") {
+                menu("Emoji"); shot("emoji", 3000)
+                tap(By.desc("Text faces")); shot("text-faces")
+                tap(By.desc("GIF")); shot("gif", 7000)
+                tap(By.desc("Stickers")); shot("stickers", 7000)
+                tap(By.desc("GIF"))
+                tap(By.textContains("Search")); shot("gif-search")
+                for (c in "cat") tap(By.text(java.util.regex.Pattern.compile("(?i)$c")))
+                shot("gif-search-typed")
+                tap(By.text("⏎"))
+                shot("gif-search-results", 7000)
+            }
+            section("clipboard") { menu("Clipboard"); shot("clipboard", 3000) }
+            section("aiedit") { menu("AI edit"); shot("ai-edit", 3000) }
+            section("aimenu") { menu("AI menu"); shot("ai-menu", 3000) }
+        } finally {
+            Store.get(inst.targetContext).apiKey = ""
+            Store.get(inst.targetContext).put("kbLang", "en")
+            sh("ime reset")
+        }
+    }
+}
