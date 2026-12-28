@@ -10,18 +10,28 @@ object ClipHistory {
     private const val MAX = 25
     private const val MAX_CHARS = 5000
 
-    private fun file(ctx: Context) = File(ctx.filesDir, "clips.enc")
+    private fun file(ctx: Context, name: String = "clips.enc") = File(ctx.filesDir, name)
+    private const val PINS = "pins.enc"
 
     /** Null when a saved list exists but cannot be read right now. */
-    private fun read(ctx: Context): List<String>? = if (!file(ctx).exists()) emptyList() else runCatching {
-        val a = JSONArray(String(Crypto.decrypt(file(ctx).readBytes())))
+    private fun read(ctx: Context, name: String = "clips.enc"): List<String>? = if (!file(ctx, name).exists()) emptyList() else runCatching {
+        val a = JSONArray(String(Crypto.decrypt(file(ctx, name).readBytes())))
         List(a.length()) { a.getString(it) }
     }.getOrNull()
 
-    fun list(ctx: Context): List<String> = read(ctx).orEmpty()
+    /** Pinned ones first; they stay until unpinned or removed. */
+    fun list(ctx: Context): List<String> = (pins(ctx) + read(ctx).orEmpty()).distinct()
 
-    private fun save(ctx: Context, items: List<String>) {
-        runCatching { file(ctx).writeBytes(Crypto.encrypt(JSONArray(items).toString().toByteArray())) }
+    fun pins(ctx: Context): List<String> = read(ctx, PINS).orEmpty()
+
+    fun togglePin(ctx: Context, text: String) {
+        val old = read(ctx, PINS) ?: return
+        save(ctx, if (text in old) old - text else listOf(text) + old, PINS)
+        if (text in old) add(ctx, text) // unpinned, not lost
+    }
+
+    private fun save(ctx: Context, items: List<String>, name: String = "clips.enc") {
+        runCatching { file(ctx, name).writeBytes(Crypto.encrypt(JSONArray(items).toString().toByteArray())) }
     }
 
     fun add(ctx: Context, text: String) {
@@ -39,7 +49,10 @@ object ClipHistory {
         }
     }
 
-    fun remove(ctx: Context, text: String) { read(ctx)?.let { old -> save(ctx, old.filter { it != text }) } }
+    fun remove(ctx: Context, text: String) {
+        read(ctx)?.let { old -> save(ctx, old.filter { it != text }) }
+        read(ctx, PINS)?.let { old -> save(ctx, old.filter { it != text }, PINS) }
+    }
 
     fun clear(ctx: Context) { file(ctx).delete() }
 }

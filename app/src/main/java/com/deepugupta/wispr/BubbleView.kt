@@ -169,7 +169,7 @@ class BubbleView(ctx: Context) : View(ctx) {
         val r = min(width, height) * 0.38f * reveal
         ensureOrbShaders(cx, cy, r)
 
-        val rest = mode == Mode.IDLE && restFill != 0
+        val rest = (mode == Mode.IDLE || mode == Mode.WORK) && restFill != 0
         if (rest) fill.color = restFill
         c.drawCircle(cx, cy, r, if (rest) fill else body)
         val ink = if (rest) restInk else Color.WHITE
@@ -208,7 +208,7 @@ class BubbleView(ctx: Context) : View(ctx) {
         c.drawCircle(cx, cy, r - d(0.6f), rim)
 
         if (mode == Mode.WORK) {
-            arc.color = Color.parseColor("#FFF1DC")
+            arc.color = if (rest) restInk else Color.parseColor("#FFF1DC")
             arc.strokeWidth = d(2.2f)
             val deg = (phase * 57.3f * 1.4f) % 360f
             rect.set(cx - r, cy - r, cx + r, cy + r)

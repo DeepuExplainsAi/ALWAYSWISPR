@@ -293,7 +293,6 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 .recent li.pend p{color:var(--ink-3)}
 .legal{font-size:.75rem;color:var(--ink-3);line-height:1.45}
 </style>
-<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <div class="app">
@@ -442,6 +441,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
         <input id="keyEdit" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false" aria-label="Groq API key">
         <button id="keyShow">Show</button><button id="keyCopy">Copy</button>
       </div>
+      <div style="display:flex;gap:16px"><button class="link" id="keyConnect">Connect new key</button><button class="link" id="keyTest">Test</button></div>
       <p class="status" id="keyEditStatus" style="margin:-8px 0 0"></p>
       <p class="legal" style="margin-top:-8px">Free key: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></p>
       <p class="legal" style="margin-top:-8px">Saved only on this phone. Audio and text go only to Groq, with your key.</p>
@@ -881,6 +881,20 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   $("keyEdit").onpaste = () => setTimeout(saveKey, 0);
   $("keyEdit").onchange = saveKey;
   $("keyEdit").onkeydown = e => { if (e.key === "Enter") saveKey(); };
+  const keyMsg = (cls, m) => { $("keyEditStatus").className = "status " + cls; $("keyEditStatus").textContent = m; };
+  $("keyConnect").onclick = () => {
+    const v = $("keyEdit").value.trim();
+    if (v && !(S.hasKey && v === N.revealKey())) return saveKey();
+    $("keyEdit").value = ""; $("keyEdit").focus(); keyMsg("", "Paste the new key here. The old one stays until the new one is accepted.");
+  };
+  $("keyTest").onclick = async () => {
+    if (!S.hasKey) return keyMsg("err", "No key saved yet.");
+    keyMsg("wait", "Testing with Groq…");
+    try {
+      const r = await call(id => N.verifyKey(N.revealKey(), id));
+      r === "saved-unverified" ? keyMsg("err", "Couldn't reach Groq. Check the internet and test again.") : keyMsg("ok", "Key works ✓");
+    } catch (e) { keyMsg("err", e.message); }
+  };
   dlg.addEventListener("close", () => { stopTeach(); $("keyEdit").value = ""; peekKey(false); });
   // close as softly as it opens (X, tap outside, back button)
   const closeSheet = () => { dlg.classList.add("closing"); setTimeout(() => { dlg.classList.remove("closing"); dlg.close(); }, 240); };

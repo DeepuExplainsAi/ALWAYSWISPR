@@ -5,11 +5,15 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.content.ClipboardManager
 import android.inputmethodservice.InputMethodService
 import android.media.AudioManager
 import android.os.SystemClock
 import android.text.Editable
 import android.text.InputType
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
 import android.text.TextUtils
 import android.text.TextWatcher
 import android.view.Gravity
@@ -80,7 +84,6 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private lateinit var chipRow: LinearLayout
     private lateinit var tools: LinearLayout
     private lateinit var translate: ImageView
-    private var beforeTranslate = "polish"
     private lateinit var colors: KeysView.Colors
 
     lateinit var strip: FrameLayout private set
@@ -104,8 +107,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     /** Builds the views; [dark] picks the palette. */
     fun build(dark: Boolean): View {
         fun c(hex: String) = Color.parseColor(hex)
-        colors = if (dark) KeysView.Colors(c("#393939"), c("#474747"), c("#E3E3E3"), c("#A8A8A8"), c("#A8C7FA"), c("#062E6F"), c("#5A5A5A"))
-        else KeysView.Colors(c("#FFFFFF"), c("#D7DBE0"), c("#1F1F1F"), c("#5F6368"), c("#0B57D0"), Color.WHITE, c("#FFFFFF"))
+        colors = if (dark) KeysView.Colors(c("#393939"), c("#474747"), c("#E3E3E3"), c("#A8A8A8"), c("#BDBDBD"), c("#1F1F1F"), c("#5A5A5A"))
+        else KeysView.Colors(c("#FFFFFF"), c("#D7DBE0"), c("#1F1F1F"), c("#5F6368"), c("#5F6368"), Color.WHITE, c("#FFFFFF"))
 
         fun text(size: Float) = TextView(ime).apply {
             gravity = Gravity.CENTER
@@ -124,11 +127,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             setOnClickListener { tap() }
         }
         val menu = icon(R.drawable.kb_menu, "Keyboard menu") { show(if (page == Page.MENU) Page.LETTERS else Page.MENU) }
-        translate = icon(R.drawable.kb_translate, "Translate") {
-            val now = store.str("mode")
-            if (now != "translate") beforeTranslate = now
-            setMode(if (now == "translate") beforeTranslate else "translate")
-        }
+        translate = icon(R.drawable.kb_translate, "Translate") { nextMode() }
         tools = LinearLayout(ime).apply {
             listOf(
                 icon(R.drawable.kb_sticker, "Emoji, GIFs and stickers") { host.panel("emoji") },
@@ -280,9 +279,23 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private fun showQuery() {
         val q = query ?: return
-        searchText.text = if (q.isEmpty()) "Search " + queryKind else "$q|"
+        cursorOn = true
+        blink.run()
         searchRows.visibility = if (q.isEmpty()) View.VISIBLE else View.GONE
         vowelsAfter(q.lastOrNull())
+    }
+
+    private var cursorOn = true
+    private val blink = object : Runnable {
+        override fun run() {
+            searchText.removeCallbacks(this)
+            val q = query ?: return
+            // the hidden cursor keeps its width, so the words never shift
+            val cursor = SpannableString("|").apply { if (!cursorOn) setSpan(ForegroundColorSpan(Color.TRANSPARENT), 0, 1, 0) }
+            searchText.text = if (q.isEmpty()) TextUtils.concat(cursor, "Search $queryKind") else TextUtils.concat(q.toString(), cursor)
+            cursorOn = !cursorOn
+            searchText.postDelayed(this, 500)
+        }
     }
 
     private fun vowelsAfter(c: Char?) {
@@ -300,8 +313,16 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         if (store.bool("kbVibrate")) keys.post { keys.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
     }
 
-    /** The Translate tool is lit while dictation translates. */
-    fun showMode() = translate.setColorFilter(if (store.str("mode") == "translate") colors.accent else colors.ink)
+    /** A grey circle behind the Translate tool while dictation translates. */
+    fun showMode() {
+        translate.background = if (store.str("mode") != "translate") null else
+            InsetDrawable(GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(colors.special) }, dp(10), dp(4), dp(10), dp(4))
+    }
+
+    private fun nextMode() {
+        val all = listOf("write", "polish", "translate")
+        setMode(all[(all.indexOf(store.str("mode")) + 1) % all.size])
+    }
 
     private fun setMode(m: String) {
         store.put("mode", m)
@@ -425,7 +446,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             ":abc" -> { selecting = false; show(Page.LETTERS) }
             ":lang" -> { val u = used; store.put("kbLang", u[(u.indexOf(lang) + 1) % u.size].code); shift = 0; show(Page.LETTERS); update() }
             ":langs" -> show(Page.LANGS)
-            ":mode" -> { val all = listOf("write", "polish", "translate"); setMode(all[(all.indexOf(store.str("mode")) + 1) % all.size]); show(page) }
+            ":mode" -> { nextMode(); show(page) }
             ":cursor" -> show(Page.CURSOR)
             ":emoji" -> { show(Page.LETTERS); host.panel("emoji") }
             ":clip" -> { show(Page.LETTERS); host.panel("clip") }
@@ -563,6 +584,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private var offered: List<String> = emptyList()
 
     private fun suggest(list: List<String>, keepTyped: String = "") {
+        clipOffer = null
         offered = if (keepTyped.isEmpty()) list.take(3) else listOf(keepTyped) + list.take(2)
         // best word in the middle, where the thumb is
         chips.forEachIndexed { i, chip ->
@@ -575,7 +597,30 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         chipRow.visibility = if (offered.isEmpty()) View.GONE else View.VISIBLE
     }
 
+    private var clipOffer: String? = null
+
+    private fun clipTime() = ime.getSystemService(ClipboardManager::class.java)?.primaryClipDescription?.timestamp ?: 0
+
+    /** What was copied in the last two minutes, offered once for pasting, like Gboard. */
+    private fun offerClip() {
+        if (secret) return
+        val cm = ime.getSystemService(ClipboardManager::class.java) ?: return
+        val about = cm.primaryClipDescription ?: return
+        if (about.timestamp == clipUsed || System.currentTimeMillis() - about.timestamp > 120_000) return
+        if (about.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return
+        val text = cm.primaryClip?.getItemAt(0)?.text?.toString()?.takeIf { it.isNotBlank() } ?: return
+        suggest(listOf(text))
+        clipOffer = text
+        chips[1].text = "📋 " + text.trim().replace('\n', ' ')
+    }
+
     private fun pick(i: Int) {
+        clipOffer?.let { text ->
+            if (ORDER[i] != 0) return
+            clipUsed = clipTime()
+            ic?.commitText(text, 1)
+            return suggest(emptyList())
+        }
         val word = offered.getOrNull(ORDER[i]) ?: return
         val c = ic ?: return
         val glide = glided
@@ -614,8 +659,10 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         }
         val words = dict ?: return suggest(emptyList()) // still loading: never block a keypress
         val word = if (plain || !english) "" else wordBefore()
-        if (word.isEmpty()) return suggest(emptyList())
-        val fix = words.correct(word)
+        if (word.isEmpty()) { suggest(emptyList()); return offerClip() }
+        if (clipOffer != null) clipUsed = clipTime() // typing drops the offer, as in Gboard
+        // a word the person kept is never auto-changed again, but the likely right one stays on offer
+        val fix = words.correct(word, evenMine = true)
         val list = (listOfNotNull(fix) + words.complete(word, 4)).filter { it != word }.distinct()
         suggest(list, if (words.knows(word) && fix == null) "" else word)
     }
@@ -650,5 +697,6 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         val PASSWORDS = setOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
         val LOCK = Any()
         @Volatile var dict: Dict? = null
+        var clipUsed = 0L // outlives the view, which is rebuilt on every opening
     }
 }

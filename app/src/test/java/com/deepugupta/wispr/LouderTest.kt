@@ -1,7 +1,9 @@
 package com.deepugupta.wispr
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -22,5 +24,18 @@ class LouderTest {
     fun loudAndSilentAreLeftAlone() {
         assertNull(Louder.amplify(tone(20000), 32000))
         assertNull(Louder.amplify(ShortArray(100), 32000))
+    }
+
+    @Test
+    fun silenceAndSteadyNoiseAreNotVoice() {
+        assertFalse(Louder.hasVoice(ShortArray(32000), 32000))
+        assertFalse(Louder.hasVoice(tone(600), 32000))
+    }
+
+    @Test
+    fun risingAndFallingSoundIsVoice() {
+        val talk = ShortArray(32000) { (if (it / 8000 % 2 == 0) tone(900)[it] else tone(60)[it]) }
+        assertTrue(Louder.hasVoice(talk, 32000))
+        assertTrue(Louder.hasVoice(tone(20000), 32000))
     }
 }

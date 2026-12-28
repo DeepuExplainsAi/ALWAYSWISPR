@@ -107,7 +107,7 @@ button{background:none;border:0;cursor:pointer}
 .words span{padding:3px 2px;border-radius:6px;cursor:pointer}
 .words span.x{background:var(--accent);color:#fff;text-decoration:line-through}
 .egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:2px}
-.egrid button{height:44px;font-size:1.7rem;content-visibility:auto}
+.egrid button{height:44px;font-size:1.7rem;overflow:hidden}
 .egrid h4{grid-column:1/-1;margin:8px 2px 2px;font-size:.75rem;color:var(--ink-3)}
 body.emo .top,body.emo .tabs{display:none}
 #t-emoji{display:flex;flex-direction:column;height:100%}
@@ -269,6 +269,7 @@ button:active{transform:scale(.95)}
   "use strict";
   const N = window.WisprPanel;
   if (!N) return;
+  if (location.hash === "#tab=emoji") { document.body.classList.add("emo"); document.getElementById("t-home").classList.add("hidden"); document.getElementById("t-emoji").classList.remove("hidden"); }
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   let S = JSON.parse(N.getSettings());
@@ -620,18 +621,26 @@ button:active{transform:scale(.95)}
     document.querySelectorAll("[data-kind]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
     renderEmoji();
   });
-  $("emojiAbc").onclick = () => { go("home"); N.close(); };
-  $("emojiDel").onclick = () => N.backspace && N.backspace();
+  $("emojiAbc").onclick = () => N.close();
+  let delT = 0;
+  const delStop = () => clearTimeout(delT);
+  const delStart = ms => { N.backspace && N.backspace(); delT = setTimeout(delStart, ms, 55); };
+  $("emojiDel").onpointerdown = () => { delStop(); delStart(380); };
+  $("emojiDel").onpointerup = $("emojiDel").onpointercancel = $("emojiDel").onpointerleave = delStop;
+  $("emojiDel").onclick = e => { if (!e.detail) N.backspace && N.backspace(); }; // screen readers
+  $("emojiDel").oncontextmenu = e => e.preventDefault();
 
   /* ---------- clipboard (keyboard and PC) ---------- */
   function renderClip(){
     const list = JSON.parse(N.clips());
-    $("clipList").innerHTML = list.map((t,i) => `<div class="clip"><button class="ct" data-i="${i}"><span>${esc(t)}</span></button><button class="ibtn" data-del="${i}" aria-label="Remove">✕</button></div>`).join("")
+    const pins = N.pins ? JSON.parse(N.pins()) : [];
+    $("clipList").innerHTML = list.map((t,i) => `<div class="clip"><button class="ct" data-i="${i}"><span>${esc(t)}</span></button>${N.pins ? `<button class="ibtn" data-pin="${i}" aria-label="Pin" aria-pressed="${pins.includes(t)}" style="opacity:${pins.includes(t) ? 1 : .35}">📌</button>` : ""}<button class="ibtn" data-del="${i}" aria-label="Remove">✕</button></div>`).join("")
       || `<p class="note">Nothing yet. Text you copy shows up here.</p>`;
     $("clipClear").classList.toggle("hidden", !list.length);
     $("clipList").onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.del != null) { N.removeClip(list[+b.dataset.del]); renderClip(); }
+      if (b.dataset.pin != null) { N.pinClip(list[+b.dataset.pin]); renderClip(); }
+      else if (b.dataset.del != null) { N.removeClip(list[+b.dataset.del]); renderClip(); }
       else N.insert(list[+b.dataset.i]);
     };
   }

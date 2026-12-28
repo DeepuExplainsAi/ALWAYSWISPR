@@ -41,8 +41,9 @@ object Engine {
         pool.execute {
             val st = Store.get(app)
             val id = UUID.randomUUID().toString()
+            var noVoice = false
             val saved = try {
-                val voice = Louder.boost(raw)
+                val voice = Louder.boost(raw) { noVoice = true }
                 File(st.audioDir, "$id.enc").writeBytes(Crypto.encrypt(voice.readBytes()))
                 if (voice != raw) voice.delete()
                 true
@@ -55,7 +56,12 @@ object Engine {
                 post { onDone(false, "Couldn't save the recording. Try again.", "") }
             } else {
                 st.addItem(JSONObject().put("id", id).put("t", System.currentTimeMillis()).put("status", "pending").put("mode", st.str("mode")))
-                work(app, id, onStatus, onDone, typed)
+                if (noVoice) {
+                    // kept, not thrown away: if this was a very faint voice, Retry still sends it
+                    val msg = "Heard no voice. Audio saved, tap Retry."
+                    st.patchItem(id) { it.put("status", "failed"); it.put("err", msg) }
+                    post { onDone(false, msg, id) }
+                } else work(app, id, onStatus, onDone, typed)
             }
         }
     }

@@ -117,10 +117,17 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         // the widest row sets the key size; shorter rows are centred
         val units = rows.maxOf { r -> r.sumOf { it.w.toDouble() } }.toFloat()
         val unit = width / units
-        val h = height.toFloat() / rows.size
+        // measured on Gboard: the number row is a little shorter, the space bar row a little taller
+        val tall = rows.mapIndexed { y, r ->
+            if (y == 0 && r.all { it.id.length == 1 && it.id[0].isDigit() }) 0.94f else if (y == rows.lastIndex) 1.06f else 1f
+        }
+        val h = height / tall.sum()
+        var top = 0f
         cells = rows.flatMapIndexed { y, row ->
             var x = (width - row.sumOf { it.w.toDouble() }.toFloat() * unit) / 2
-            row.map { k -> Cell(k, RectF(x, y * h, x + k.w * unit, (y + 1) * h)).also { x += k.w * unit } }
+            val from = top
+            top += tall[y] * h
+            row.map { k -> Cell(k, RectF(x, from, x + k.w * unit, top)).also { x += k.w * unit } }
         }
         relabelled()
     }

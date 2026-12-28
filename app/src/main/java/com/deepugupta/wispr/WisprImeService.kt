@@ -92,7 +92,10 @@ class WisprImeService : InputMethodService() {
         getSystemService(ClipboardManager::class.java)?.addPrimaryClipChangedListener(clipWatch)
     }
 
-    private val clipWatch = ClipboardManager.OnPrimaryClipChangedListener { if (board?.secret != true) ClipHistory.capture(applicationContext) }
+    private val clipWatch = ClipboardManager.OnPrimaryClipChangedListener {
+        if (board?.secret != true) ClipHistory.capture(applicationContext)
+        board?.update()
+    }
     private var deleteKey: DeleteKey? = null
 
     override fun onCreateInputView(): View {
@@ -498,19 +501,20 @@ class WisprImeService : InputMethodService() {
     private fun openMiniPanel(tab: String) {
         panelOpen = true
         // the same height as the keys it replaces, so the app behind never jumps
-        keyboardBox?.height?.takeIf { board != null && it > 0 }?.let { h -> panelBox?.let { it.layoutParams = it.layoutParams.apply { height = h } } }
+        keyboardBox?.height?.takeIf { board != null && it > 0 }?.let { h -> panelBox?.let { it.layoutParams = it.layoutParams.apply { height = if (tab == "emoji") h + dp(48) else h } } }
         val loaded = panelWeb != null
         ensurePanelWeb(tab)
         keyboardBox?.visibility = View.GONE
         panelBox?.visibility = View.VISIBLE
-        panelBox?.popIn()
-        if (loaded) panelJs("window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})")
+        // show only after the page has switched, so the last screen never flashes
+        if (!loaded) panelBox?.popIn()
+        else panelWeb?.evaluateJavascript("window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})") { panelBox?.popIn() }
     }
 
     private fun closeMiniPanel() {
         panelOpen = false
-        panelJs("window.WisprPanelTab&&WisprPanelTab('home')") // stops its mic
         panelBox?.popOut {
+            panelJs("window.WisprPanelTab&&WisprPanelTab('home')") // stops its mic; only once out of sight
             panelBox?.visibility = View.GONE
             keyboardBox?.visibility = View.VISIBLE
             keyboardBox?.popIn()
@@ -634,6 +638,8 @@ class WisprImeService : InputMethodService() {
         @JavascriptInterface fun copy(text: String): Boolean = Clip.copy(applicationContext, text)
 
         @JavascriptInterface fun clips(): String = JSONArray(ClipHistory.list(applicationContext)).toString()
+        @JavascriptInterface fun pins(): String = JSONArray(ClipHistory.pins(applicationContext)).toString()
+        @JavascriptInterface fun pinClip(text: String) = ClipHistory.togglePin(applicationContext, text)
         @JavascriptInterface fun removeClip(text: String) = ClipHistory.remove(applicationContext, text)
         @JavascriptInterface fun clearClips() = ClipHistory.clear(applicationContext)
 

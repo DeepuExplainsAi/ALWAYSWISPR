@@ -10,20 +10,42 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** Quiet speech: turns a soft recording up before it is transcribed. Loud and very long ones are left alone. */
 object Louder {
     private const val QUIET = 0.25f
     private const val TARGET = 0.7f
     private const val MAX_GAIN = 10f
+    private const val SILENCE = 0.003
+    private const val CLEAR = 0.05
     private const val MAX_US = 5 * 60 * 1_000_000L
 
     /** A louder 16 kHz WAV next to [src], or [src] itself when nothing needs doing or anything goes wrong. */
-    fun boost(src: File): File = runCatching {
+    fun boost(src: File, noVoice: () -> Unit = {}): File = runCatching {
         val (pcm, rate) = decode(src) ?: return src
+        if (!hasVoice(pcm, rate)) { noVoice(); return src }
         val out = amplify(pcm, rate) ?: return src
         File(src.path + ".wav").apply { writeBytes(out) }
     }.getOrDefault(src)
+
+    /**
+     * False for silence and steady noise (fan, hiss, traffic hum): speech models invent words for those.
+     * Speech rises and falls, so its loud moments stand well above its quiet ones.
+     */
+    internal fun hasVoice(pcm: ShortArray, rate: Int): Boolean {
+        val frame = rate / 33 // 30 ms
+        if (pcm.size < frame * 10) return true
+        val levels = DoubleArray(pcm.size / frame) { i ->
+            var sum = 0.0
+            for (k in i * frame until (i + 1) * frame) sum += pcm[k].toDouble() * pcm[k]
+            sqrt(sum / frame) / 32767
+        }.apply { sort() }
+        // about 0.2 s of sound is enough, however long the recording
+        val loud = levels[levels.size - 1 - minOf(levels.size / 20, 6)]
+        val quiet = levels[levels.size / 10]
+        return loud > SILENCE && (loud > CLEAR || loud > quiet * 2.5)
+    }
 
     /** Mono 16-bit samples to a louder WAV, or null if the voice is already loud enough. */
     internal fun amplify(pcm: ShortArray, rate: Int): ByteArray? {

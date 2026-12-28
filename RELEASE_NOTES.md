@@ -1,13 +1,33 @@
-## Wispr v5.9.0-beta.6: Advanced Whisper Keyboard
+## Wispr v5.9.0-beta.7: Advanced Whisper Keyboard
+
+### New in beta.7
+- Pin copied text in the clipboard so it stays.
+- Just-copied text is offered above the keys, ready to paste.
+- Connect a new key and test it, in Settings.
+
+### Improved in beta.7
+- App screens use the earlier look again.
+- Grey, never orange or blue, for the recording pill, its wave and the Translate button.
+- The Translate button steps through Polish, Translate and Write.
+- Silence and steady noise are no longer turned into random words.
+- Emoji and GIF panel: a little taller, no flash of another screen when opening or closing.
+- A blinking cursor in GIF and sticker search.
+- Delete in the emoji panel repeats while held.
+- A shorter number row and a taller space bar row, like Gboard.
+- A word you kept after autocorrect still gets the likely spelling as a suggestion.
+
+---
+
+## Since v5.8.3
 
 A full typing keyboard with voice typing built in. Typing works offline; voice and AI use your own free Groq key. No Wispr server.
 
 ### Download for Android: any ONE of the APKs
 | APK | What you get |
 | --- | --- |
-| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0.apk` | Full keyboard with voice, AI, emoji and clipboard. |
-| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0.apk` | Voice only, WITHOUT Accessibility. |
-| **Orb**<br>`Wispr-Orb-v5.9.0.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0-beta.7.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0-beta.7.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.9.0-beta.7.apk` | WITH Accessibility: an orange orb over your own keyboard. |
 
 Installing one replaces the other; your key and settings stay. **PC:** Windows `.exe`, macOS `.dmg`, Linux `.AppImage` / `.deb` are below.
 

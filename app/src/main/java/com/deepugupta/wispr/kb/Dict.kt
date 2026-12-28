@@ -70,21 +70,21 @@ class Dict {
      * The one word a mistyped word most likely was, or null. Deliberately careful: the owner types Hinglish,
      * so only a slip of one letter (swapped, missed, extra, or the key next door) towards a common word counts.
      */
-    fun correct(word: String): String? {
+    fun correct(word: String, evenMine: Boolean = false): String? {
         SHORT[word.lowercase()]?.let { m -> return if (word[0].isUpperCase()) m.replaceFirstChar(Char::uppercase) else m }
         val w = word.lowercase()
-        if (w in mine) return null
+        if (w in mine && !evenMine) return null
         if (w == "i") return "I".takeIf { word == "i" }
         if (w.length < 2 || w.length > 24 || !w.all { it in 'a'..'z' || it == '\'' }) return null
         // "dont" is listed only as a rare word; the apostrophe form is what was meant
         CONTRACTIONS[w]?.let { return cased(it.lowercase(), word).let { c -> if (it.startsWith("I'")) it else c } }
-        if (w in freq) return shown[w]?.takeIf { word == w && it.drop(1) == w.drop(1) && it == "I" }
+        if (w in freq && w !in mine) return shown[w]?.takeIf { word == w && it.drop(1) == w.drop(1) && it == "I" }
         if (w.length < 3) return null
         var best: String? = null
         var score = 0f
         fun offer(c: String, weight: Float) {
             val f = freq[c] ?: return
-            if (f >= COMMON && f * weight > score) { score = f * weight; best = c }
+            if (c != w && f >= COMMON && f * weight > score) { score = f * weight; best = c }
         }
         for (i in w.indices) {
             val head = w.substring(0, i)
