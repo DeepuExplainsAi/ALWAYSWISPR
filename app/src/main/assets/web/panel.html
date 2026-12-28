@@ -530,7 +530,9 @@ button:active{transform:scale(.95)}
   const pen = document.createElement("canvas").getContext("2d");
   pen.font = "20px sans-serif";
   const one = pen.measureText("😀").width;
-  const drawable = e => pen.measureText(e).width < one * 1.5;
+  // a glyph the font lacks is as wide as an unassigned code point; an unjoined sequence is wider than one emoji
+  const none = pen.measureText("\u{10FFFF}").width;
+  const drawable = e => { const w = pen.measureText(e).width; return w !== none && w < one * 1.5; };
   let kind = "emoji", groups = null;
   function emojiList(){
     groups = groups || (window.EMOJI || []).map(([icon, name, list]) => [icon, name, list.map(x => x.split(" ")).filter(v => drawable(v[0]))]);

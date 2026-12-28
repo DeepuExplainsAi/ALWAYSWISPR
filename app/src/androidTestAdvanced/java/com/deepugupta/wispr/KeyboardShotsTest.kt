@@ -61,7 +61,7 @@ class KeyboardShotsTest {
             section("emoji") {
                 menu("Emoji"); shot("emoji", 8000)
                 // the panel is a WebView: tap its bottom bar by position
-                fun bar(x: Float) { device.click((device.displayWidth * x).toInt(), (device.displayHeight * 0.856f).toInt()) }
+                fun bar(x: Float) { device.click((device.displayWidth * x).toInt(), (device.displayHeight * 0.906f).toInt()) }
                 bar(.73f); shot("text-faces")
                 bar(.42f); shot("gif", 7000)
                 bar(.575f); shot("stickers", 7000)
