@@ -1,5 +1,23 @@
 # Wispr handoff (read first)
 
+## NOW: round after v5.9.0-beta.6 (session "Connect GitHub", started 2026-12-28)
+Branch `kb/beta5`. Deliver as v5.9.0-beta.7 pre-release only. Nothing ticked until verified.
+Screenshots: todo attachments 1000105245-54. Screen recording = Gboard's Third Party Notices list (seen).
+- [ ] App screens: old (pre-5.9) look; keyboard stays Gboard-like.
+- [ ] Settings: paste a new Groq key with Connect + Test (today only Show/Copy/Remove once a key is saved).
+- [ ] Translate icon: tap cycles Polish -> Translate -> Write. Tint grey, never blue.
+- [ ] Mic pill + waveform grey in every state (orange today while "Writing it down"). Never blue.
+- [ ] Silence with pill on types junk. Voice sometimes wrong ("main ghar jata hu" -> "I did it").
+- [ ] Emoji tap glitch/overlap. GIF search glitch; no blinking cursor. Panel may be a bit taller than keys, like Gboard.
+- [ ] Delete key: hold must repeat (today one at a time).
+- [ ] Clipboard: pin.
+- [ ] Latest copied text offered in the suggestion strip to paste, like Gboard.
+- [ ] Autocorrect like Gboard: after undoing a correction do not repeat it; offer typed word + right word + related words.
+- [ ] Space bar / row heights match Gboard (compare 1000105249 with 1000105247).
+- [ ] Answer: what glide does; where keyboard languages are; which open-source libraries were added.
+- [ ] Best open-source libraries per area (Apache/MIT only; no GPL).
+- Agent skills installed from addyosmani/agent-skills.
+
 ## START HERE (written 2026-12-27, before the next round of work)
 
 ### State
