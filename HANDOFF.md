@@ -6,6 +6,9 @@
 - LLM default `openai/gpt-oss-120b`, backup Qwen. Compared once on one synthetic recording (polish): GPT-OSS kept the
   owner's English words, Qwen rewrote them. Do not push `exp/llm-compare` without need (spends Groq quota).
 - Owner: test everything + CodeRabbit + show emulator screenshots BEFORE tagging `v5.9.0-beta.7` (then `desktop-v5.9.0-beta.7`).
+- Prompt: added "called-off person/item" rule and "keep own words" (idea from hpal007/utter, Apache-2.0). NOT yet
+  checked: counter-case "Rahul ko station chhodo" must stay; Hindi/English mix must stay (Groq free limit ran out;
+  `~/scratch/t/rule.js`).
 - Open: Hindi->English mistakes (waiting for his recordings), "related words" suggestions, nothing tried on a real phone.
 
 ## NOW: round after v5.9.0-beta.6 (session "Connect GitHub", started 2026-12-28)
