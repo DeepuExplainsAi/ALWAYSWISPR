@@ -293,7 +293,7 @@ object TranscriptCore {
             .split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
             .map { it.take(1) + it.drop(1).replace(Regex("[aeiouy]"), "").replace(Regex("(.)\\1+"), "$1") }
 
-    private val CORRECTION = Regex("\\b(?:sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\\b|सॉरी|मतलब|नहीं नहीं|काट|हटा", RegexOption.IGNORE_CASE)
+    private val CORRECTION = Regex("\\b(?:sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata|chhodo|chodo|rehne do|leave him)\\b|सॉरी|मतलब|नहीं नहीं|काट|हटा|छोड़ो|रहने दो", RegexOption.IGNORE_CASE)
 
     private val REPLY = Regex("^\\W*(thank|thanks|you're welcome|you are welcome|welcome|sure|no problem|my pleasure|happy to|glad)\\b", RegexOption.IGNORE_CASE)
     private val SPOKEN_REPLY = Regex("थैंक|धन्यवाद|शुक्रिया|श्योर|वेलकम|شکریہ")

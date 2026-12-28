@@ -40,7 +40,11 @@ class Store {
       return fallback;
     }
   }
-  #write(name, v) { fs.writeFileSync(path.join(this.dir, name), crypto.encStr(JSON.stringify(v))); }
+  #write(name, v) {
+    const f = path.join(this.dir, name);
+    fs.writeFileSync(f + ".tmp", crypto.encStr(JSON.stringify(v))); // a cut-off write must not lose the old file
+    fs.renameSync(f + ".tmp", f);
+  }
   #fire() { for (const l of this.listeners) l(); }
 
   /** Settings saved by older versions that point at models Groq has shut down. */

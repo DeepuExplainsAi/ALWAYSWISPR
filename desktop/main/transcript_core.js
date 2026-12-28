@@ -248,7 +248,7 @@ function appearsToHaveExecutedInstruction(rawTranscript, cleanedTranscript, isTr
 const sounds = (text) => Translit.toRoman(String(text || "")).toLowerCase().replace(/ph/g, "f").replace(/w/g, "v")
   .split(/[^\p{L}]+/u).filter(Boolean).map((w) => w[0] + w.slice(1).replace(/[aeiouy]/g, "").replace(/(.)\1+/g, "$1"));
 
-const CORRECTION = /\b(?:sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\b|सॉरी|मतलब|नहीं नहीं|काट|हटा/i;
+const CORRECTION = /\b(?:sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata|chhodo|chodo|rehne do|leave him)\b|सॉरी|मतलब|नहीं नहीं|काट|हटा|छोड़ो|रहने दो/i;
 
 const HINDI_WORDS = new Set("hai hain nahi nahin mein hun vahan mujhe mera meri aur bhi kya lekin wahan yahan aap tum raha rahi tha thi hoga liye ka ki ke ko se karna jana jaana lana chalna".split(" "));
 const hindiWords = (t) => Translit.toRoman(t).toLowerCase().split(/[^a-z]+/).filter((w) => HINDI_WORDS.has(w)).length;

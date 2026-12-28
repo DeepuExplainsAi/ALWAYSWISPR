@@ -370,7 +370,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private fun show(p: Page) {
         page = p
-        keys.glide = store.bool("kbGlide") && !secret && english && query == null
+        keys.glide = store.bool("kbGlide") && !plain && english && query == null
         keys.slots = if (store.bool("kbNumRow") || secret) 5 else 4
         keys.rows = when (p) {
             Page.LETTERS -> if (lang.code == "hi") Layouts.varnamala(signsFor, more, store.bool("kbNumRow"), used.size > 1)

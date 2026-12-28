@@ -64,10 +64,12 @@ class DictationTest {
         setUp()
         heard = "Kal meeting hai"
         Louder.checkVoice = false
-        val rec = Recorder(app)
-        check(rec.start())
-        repeat(30) { Thread.sleep(100); rec.level() }
-        try { assertEquals("ok", dictate(rec.stop()!!, "")) } finally { Louder.checkVoice = true }
+        try {
+            val rec = Recorder(app)
+            check(rec.start())
+            repeat(30) { Thread.sleep(100); rec.level() }
+            assertEquals("ok", dictate(rec.stop()!!, ""))
+        } finally { Louder.checkVoice = true }
     }
 
     @Test

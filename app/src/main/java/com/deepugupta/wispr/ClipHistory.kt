@@ -2,6 +2,7 @@ package com.deepugupta.wispr
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.util.AtomicFile
 import org.json.JSONArray
 import java.io.File
 
@@ -24,16 +25,21 @@ object ClipHistory {
 
     fun pins(ctx: Context): List<String> = read(ctx, PINS).orEmpty()
 
-    fun togglePin(ctx: Context, text: String) {
+    @Synchronized fun togglePin(ctx: Context, text: String) {
         val old = read(ctx, PINS) ?: return
         if (text !in old) save(ctx, listOf(text) + old, PINS)
         else if (add(ctx, text)) save(ctx, old - text, PINS) // unpinned only once history holds it
     }
 
     private fun save(ctx: Context, items: List<String>, name: String = "clips.enc"): Boolean =
-        runCatching { file(ctx, name).writeBytes(Crypto.encrypt(JSONArray(items).toString().toByteArray())) }.isSuccess
+        runCatching {
+            val bytes = Crypto.encrypt(JSONArray(items).toString().toByteArray())
+            val f = AtomicFile(file(ctx, name)) // a failed write leaves the old list
+            val out = f.startWrite()
+            try { out.write(bytes); f.finishWrite(out) } catch (e: Exception) { f.failWrite(out); throw e }
+        }.isSuccess
 
-    fun add(ctx: Context, text: String): Boolean {
+    @Synchronized fun add(ctx: Context, text: String): Boolean {
         val t = text.take(MAX_CHARS)
         val old = read(ctx) ?: return false // never replace a list we could not read
         return t.isNotBlank() && save(ctx, (listOf(t) + old.filter { it != t }).take(MAX))
@@ -49,10 +55,10 @@ object ClipHistory {
         }
     }
 
-    fun remove(ctx: Context, text: String) {
+    @Synchronized fun remove(ctx: Context, text: String) {
         read(ctx)?.let { old -> save(ctx, old.filter { it != text }) }
         read(ctx, PINS)?.let { old -> save(ctx, old.filter { it != text }, PINS) }
     }
 
-    fun clear(ctx: Context) { file(ctx).delete() }
+    @Synchronized fun clear(ctx: Context) { file(ctx).delete() }
 }
