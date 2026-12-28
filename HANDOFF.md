@@ -1,15 +1,14 @@
 # Wispr handoff (read first)
 
 ## LATEST: read this first
-- beta.6 list coded (0c5c151, 3beb683, fe7398d); CodeRabbit findings on PR #35 fixed after f55eb20.
-  Skipped: removing a clip is two file writes (a failed one just leaves the clip visible).
-- LLM default `openai/gpt-oss-120b`, backup Qwen. Compared once on one synthetic recording (polish): GPT-OSS kept the
-  owner's English words, Qwen rewrote them. Do not push `exp/llm-compare` without need (spends Groq quota).
-- Owner: test everything + CodeRabbit + show emulator screenshots BEFORE tagging `v5.9.0-beta.7` (then `desktop-v5.9.0-beta.7`).
-- Prompt: added "called-off person/item" rule and "keep own words" (idea from hpal007/utter, Apache-2.0). NOT yet
-  checked: counter-case "Rahul ko station chhodo" must stay; Hindi/English mix must stay (Groq free limit ran out;
-  `~/scratch/t/rule.js`).
-- Open: Hindi->English mistakes (waiting for his recordings), "related words" suggestions, nothing tried on a real phone.
+- Owner (2026-12-28): "check everything, show screenshots, update handoff, THEN publish the pre-release" (v5.9.0-beta.7).
+  Release only if the device test passes on the code head. Screenshots of keyboard, panels, PC and app shown.
+- Code head d14cd07: APK build + PC smoke pass. Device test rerun 52346614308: first run failed only on the Groq test
+  key's daily limit.
+- After the device test passes: tag `v5.9.0-beta.7` (pre-release), then `desktop-v5.9.0-beta.7`. No merge to main.
+- Open: basic voice keyboard orb still orange; called-off rule counter-case unchecked (`~/scratch/t/rule.js`);
+  Hindi->English mistakes (need owner recordings); "related words" suggestions; nothing tried on a real phone;
+  no emulator screenshot of the phone app screens; LLM default GPT-OSS 120B compared on one synthetic clip only.
 
 ## NOW: round after v5.9.0-beta.6 (session "Connect GitHub", started 2026-12-28)
 Branch `kb/beta5`. Deliver as v5.9.0-beta.7 pre-release only. Nothing ticked until verified.
