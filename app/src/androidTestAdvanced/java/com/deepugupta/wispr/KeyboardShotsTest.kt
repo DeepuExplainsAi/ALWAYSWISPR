@@ -59,11 +59,13 @@ class KeyboardShotsTest {
             section("cursor") { menu("Cursor pad"); shot("cursor-pad") }
             section("languages") { menu("Languages"); shot("languages") }
             section("emoji") {
-                menu("Emoji"); shot("emoji", 3000)
-                tap(By.desc("Text faces")); shot("text-faces")
-                tap(By.desc("GIF")); shot("gif", 7000)
-                tap(By.desc("Stickers")); shot("stickers", 7000)
-                tap(By.desc("GIF"))
+                menu("Emoji"); shot("emoji", 8000)
+                // the panel is a WebView: tap its bottom bar by position
+                fun bar(x: Float) { device.click((device.displayWidth * x).toInt(), (device.displayHeight * 0.856f).toInt()) }
+                bar(.73f); shot("text-faces")
+                bar(.42f); shot("gif", 7000)
+                bar(.575f); shot("stickers", 7000)
+                bar(.42f); Thread.sleep(3000)
                 tap(By.textContains("Search")); shot("gif-search")
                 for (c in "cat") tap(By.text(java.util.regex.Pattern.compile("(?i)$c")))
                 shot("gif-search-typed")
