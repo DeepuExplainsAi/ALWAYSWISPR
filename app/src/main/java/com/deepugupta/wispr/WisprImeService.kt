@@ -252,10 +252,11 @@ class WisprImeService : InputMethodService() {
                 tintNavBar()
             }
             override fun markForDelete(n: Int?) = this@WisprImeService.markForDelete(n)
-            override fun search(kind: String, query: String) {
-                if (recording || busy) return
+            override fun search(kind: String, query: String): Boolean {
+                if (recording || busy) return false
                 pendingSearch = JSONObject().put("kind", kind).put("q", query).toString()
                 openMiniPanel("emoji")
+                return true
             }
         })
         board = b

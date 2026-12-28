@@ -45,7 +45,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         fun openApp()
         fun rebuild()
         fun markForDelete(n: Int?)
-        fun search(kind: String, query: String)
+        fun search(kind: String, query: String): Boolean
     }
 
     private val store = Store.get(ime.applicationContext)
@@ -307,8 +307,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     }
 
     private fun find(words: String) {
-        endSearch()
-        host.search(queryKind, words)
+        if (host.search(queryKind, words)) endSearch() // busy with dictation: keep the words
     }
 
     /** A tick when the keyboard or the pill opens, if Vibrate is on. */
