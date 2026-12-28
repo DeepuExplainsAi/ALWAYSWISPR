@@ -8,6 +8,7 @@
 - Connect a new key and test it, in Settings.
 
 ### Improved in beta.7
+- Emoji your phone cannot draw no longer show as empty boxes.
 - App screens use the earlier look again.
 - Grey, never orange or blue, for the recording pill, its wave and the Translate button.
 - The Translate button steps through Polish, Translate and Write.

@@ -10,6 +10,16 @@
   Hindi->English mistakes (need owner recordings); "related words" suggestions; nothing tried on a real phone;
   no emulator screenshot of the phone app screens; LLM default GPT-OSS 120B compared on one synthetic clip only.
 
+## 2026-12-28 19:00-20:00 UTC (todo "Connect github", second session)
+- Screenshots of every keyboard section taken on the emulator (`screens.yml`, push to `exp/screens`): letters, symbols,
+  Hindi, mic on, menu, cursor, languages, emoji, GIF, stickers, text faces, GIF search, clipboard, AI pages.
+- Fixed: emoji the phone cannot draw showed as an empty box; "Search" chip wrapped onto two lines.
+- Row heights checked by calculation against his Gboard screenshot (1000105247.png): within 2%.
+- Groq test key is over its daily limit, so the real-Groq test is skipped on branch `exp/nokey` (test code only).
+  Rerun `device.yml` on the release code once the limit resets.
+- Gboard notes: our panel's search suggestions have no arrow icon; the sticker tab icon differs.
+- Basic (non-Advanced) voice keyboard keeps the orange orb: ask before changing the brand colour.
+
 ## NOW: round after v5.9.0-beta.6 (session "Connect GitHub", started 2026-12-28)
 Branch `kb/beta5`. Deliver as v5.9.0-beta.7 pre-release only. Nothing ticked until verified.
 Screenshots: todo attachments 1000105245-54. Screen recording = Gboard's Third Party Notices list (seen).
