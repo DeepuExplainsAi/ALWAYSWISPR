@@ -6,6 +6,7 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -23,6 +24,7 @@ import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -86,6 +88,9 @@ class ThemeActivity : Activity() {
 
     /* ---------- the list ---------- */
 
+    private val names = mapOf("dynamic" to "Dynamic Color", "auto" to "System Auto", "light" to "Default", "dark" to "Default Dark")
+    private val systemDark get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
     private fun list() {
         val body = column()
         body.addView(text("←  Theme", 22f).apply { setPadding(0, 0, 0, dp(16)); setOnClickListener { finish() } })
@@ -94,7 +99,13 @@ class ThemeActivity : Activity() {
             body.addView(text(name, 14f, blue).apply { setPadding(0, dp(16), 0, dp(8)) })
             tiles.chunked(3).forEach { line ->
                 body.addView(LinearLayout(this).apply {
-                    line.forEach { addView(it, LinearLayout.LayoutParams(width, width * 2 / 3).apply { rightMargin = dp(12); bottomMargin = dp(12) }) }
+                    line.forEach { tile ->
+                        addView(column().apply {
+                            setPadding(0, 0, 0, dp(12))
+                            addView(tile, width, width * 2 / 3)
+                            names[tile.contentDescription]?.let { addView(text(it, 11f).apply { gravity = Gravity.CENTER }, width, -2) }
+                        }, LinearLayout.LayoutParams(width, -2).apply { rightMargin = dp(12) })
+                    }
                 })
             }
         }
@@ -107,8 +118,13 @@ class ThemeActivity : Activity() {
                 override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, dp(10).toFloat())
             }
             contentDescription = id
+            val theme = Themes.all(context).find { it.id == id }
+            // the space bar and Enter of a tiny keyboard
+            addView(View(context).apply { background = round(0x80808080.toInt(), 4) }, FrameLayout.LayoutParams(width / 2, dp(7), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(8) })
+            addView(View(context).apply { background = round(theme?.accent ?: blue, 6) }, FrameLayout.LayoutParams(dp(11), dp(11), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(6)) })
+            if (id == "auto") background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Color.parseColor("#ECEFF1"), Color.parseColor("#ECEFF1"), page, page))
             if (id == chosen) addView(text("✓", 22f, Color.WHITE).apply { gravity = Gravity.CENTER; setShadowLayer(8f, 0f, 0f, Color.BLACK) }, -1, -1)
-            setOnClickListener { sheet(id, Themes.photo(context)) }
+            setOnClickListener { sheet(if (id == "auto") "auto" else id, Themes.photo(context)) }
         }
         val add = text("+", 30f).apply {
             gravity = Gravity.CENTER
@@ -117,7 +133,9 @@ class ThemeActivity : Activity() {
             setOnClickListener { pick() }
         }
         group("My themes", listOfNotNull(add, tile(Themes.PHOTO).takeIf { Themes.photo(this).exists() }))
-        Themes.all(this).groupBy { it.group }.forEach { (name, themes) -> group(name, themes.map { tile(it.id) }) }
+        Themes.all(this).groupBy { it.group }.forEach { (name, themes) ->
+            group(name, themes.map { tile(it.id) } + if (name == "Default") listOf(tile("auto")) else emptyList())
+        }
         show(ScrollView(this).apply { addView(body) }, null)
     }
 
@@ -132,7 +150,7 @@ class ThemeActivity : Activity() {
 
     private fun preview(id: String, picture: File, bright: Int, borders: Boolean): FrameLayout {
         val theme = Themes.all(this).find { it.id == id }
-        val dark = theme?.dark ?: (id == Themes.PHOTO || store.bool("kbDark"))
+        val dark = theme?.dark ?: if (id == "auto") systemDark else (id == Themes.PHOTO || store.bool("kbDark"))
         val keys = KeysView(this, object : KeysView.Listener {
             override fun down(key: Key) {}
             override fun tap(key: Key) {}
@@ -149,8 +167,22 @@ class ThemeActivity : Activity() {
         }
         return FrameLayout(this).apply {
             background = Themes.background(context, id, Color.parseColor(if (dark) "#1F1F1F" else "#ECEFF1"), bright, picture)
-            addView(keys, -1, -2)
+            val ink = Themes.colors(context, id, dark).ink
+            fun icon(res: Int) = ImageView(context).apply { setImageResource(res); setColorFilter(ink) }
+            addView(column().apply {
+                setPadding(0, 0, 0, 0)
+                addView(row(icon(R.drawable.kb_window), icon(R.drawable.ic_stat_mic)).apply { setPadding(dp(12), dp(10), dp(12), dp(10)) }, -1, -2)
+                addView(keys, -1, -2)
+            }, -1, -2)
         }
+    }
+
+    private fun action(res: Int, label: String, click: () -> Unit) = ImageView(this).apply {
+        setImageResource(res)
+        setColorFilter(ink)
+        contentDescription = label
+        setPadding(dp(12), dp(8), dp(12), dp(12))
+        setOnClickListener { click() }
     }
 
     /* ---------- preview sheet: borders, Cancel, Apply ---------- */
@@ -162,12 +194,13 @@ class ThemeActivity : Activity() {
         val holder = FrameLayout(this)
         fun draw() { holder.removeAllViews(); holder.addView(preview(id, picture, bright, borders), -1, -2) }
         if (id == Themes.PHOTO && picture == Themes.photo(this)) body.addView(row(
-            button("Edit", false) { dialog.dismiss(); picture.copyTo(draft, true); brightness() },
-            button("Delete", false) {
+            View(this),
+            row(action(R.drawable.kb_edit, "Edit") { dialog.dismiss(); picture.copyTo(draft, true); brightness() },
+            action(R.drawable.ic_bin, "Delete") {
                 Themes.photo(this).delete()
                 if (store.str("kbTheme") == Themes.PHOTO) store.put("kbTheme", "")
                 dialog.dismiss(); list()
-            }
+            })
         ))
         body.addView(holder, -1, -2)
         body.addView(Switch(this).apply {
@@ -192,6 +225,7 @@ class ThemeActivity : Activity() {
     private fun apply(id: String, picture: File, bright: Int, borders: Boolean) {
         if (id == Themes.PHOTO && picture != Themes.photo(this)) picture.copyTo(Themes.photo(this), true)
         store.put("kbTheme", id)
+        if (id == "auto") store.put("kbDark", systemDark)
         Themes.all(this).find { it.id == id }?.let { store.put("kbDark", it.dark) }
         if (id == Themes.PHOTO) { store.put("kbDark", true); store.put("kbBright", bright.toString()) }
         store.put("kbBorders", borders)
@@ -241,14 +275,14 @@ class ThemeActivity : Activity() {
         var bright = store.str("kbBright").toIntOrNull() ?: 60
         val body = column().apply { gravity = Gravity.CENTER_HORIZONTAL }
         val holder = FrameLayout(this)
-        val label = text("", 16f).apply { gravity = Gravity.CENTER }
+        val label = text("", 14f)
         fun draw() {
-            label.text = "Adjust brightness  $bright%"
+            label.text = "$bright%"
             holder.removeAllViews()
             holder.addView(preview(Themes.PHOTO, draft, bright, store.bool("kbBorders")), -1, -2)
         }
-        body.addView(label, -1, -2)
-        body.addView(SeekBar(this).apply {
+        body.addView(text("Adjust Brightness", 16f).apply { gravity = Gravity.CENTER; setPadding(0, dp(48), 0, 0) }, -1, -2)
+        val slider = SeekBar(this).apply {
             max = 100
             progress = bright
             contentDescription = "Brightness"
@@ -258,6 +292,11 @@ class ThemeActivity : Activity() {
                 override fun onStartTrackingTouch(s: SeekBar) {}
                 override fun onStopTrackingTouch(s: SeekBar) {}
             })
+        }
+        body.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(slider, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(label, dp(48), -2)
         }, -1, -2)
         body.addView(holder, -1, -2)
         body.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))

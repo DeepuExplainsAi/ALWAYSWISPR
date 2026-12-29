@@ -131,7 +131,7 @@ class KeyboardShotsTest {
                 com.deepugupta.wispr.kb.Themes.photo(inst.targetContext).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
                 menu("Theme"); shot("theme-list", 3000)
                 tap(By.desc("photo")); shot("theme-sheet")
-                tap(By.text("Edit")); shot("theme-brightness")
+                tap(By.desc("Edit")); shot("theme-brightness")
                 tap(By.text("Done")); tap(By.text("Apply"))
                 open(); shot("theme-applied", 2000)
                 tap(By.desc("Keyboard menu")); shot("theme-menu")
