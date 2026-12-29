@@ -6,7 +6,7 @@
  */
 package com.deepugupta.wispr
 
-import androidx.core.view.children
+import android.content.ClipboardManager
 import android.widget.ScrollView
 import android.widget.LinearLayout
 import android.widget.EditText
@@ -191,32 +191,53 @@ class MainActivity : Activity() {
     private fun aiAccounts() {
         val pad = (20 * resources.displayMetrics.density).toInt()
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, 0, pad, 0) }
-        fun field(name: String, key: String, secret: Boolean = false) = EditText(this).apply {
-            hint = if (secret && store.str(key).isNotEmpty()) "$name (saved)" else name
-            inputType = InputType.TYPE_CLASS_TEXT or if (secret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI
-            if (!secret) setText(store.str(key))
-            tag = key
-            box.addView(this)
+        val fields = mutableListOf<EditText>()
+        fun button(label: String, to: LinearLayout = box, tap: () -> Unit) = Button(this).apply {
+            text = label
+            isAllCaps = false
+            setOnClickListener { tap() }
+            to.addView(this)
+        }
+        fun link(label: String, url: String) = button("$label ↗") { safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        /** A saved secret is never shown again. Paste puts the copied text in with one tap. */
+        fun field(name: String, key: String, secret: Boolean = false) {
+            val saved = if (key == "groq") store.apiKey else store.str(key)
+            val input = EditText(this).apply {
+                hint = if (secret && saved.isNotEmpty()) "$name (saved ✓)" else name
+                inputType = InputType.TYPE_CLASS_TEXT or if (secret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI
+                if (!secret) setText(saved)
+                tag = key
+            }
+            fields += input
+            val row = LinearLayout(this)
+            row.addView(input, LinearLayout.LayoutParams(0, -2, 1f))
+            button("Paste", row) {
+                val clip = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text
+                if (clip.isNullOrBlank()) toast("Copy it first") else input.setText(clip.trim())
+            }
+            box.addView(row)
         }
         val signedIn = Ai.signedIn(store)
-        box.addView(Button(this).apply {
-            text = if (signedIn) "Sign out of ChatGPT" else "Continue with ChatGPT"
-            setOnClickListener {
-                if (signedIn) { Ai.signOut(store); toast("Signed out") } else signInChatGpt()
-            }
-        })
-        field("ChatGPT model (${Ai.GPT_MODEL})", "gptModel")
+        button(if (signedIn) "Sign out of ChatGPT" else "Continue with ChatGPT") {
+            if (signedIn) { Ai.signOut(store); toast("Signed out") } else connect("ChatGPT") { open -> Ai.signIn(store, open) }
+        }
+        button("Connect OpenRouter (1 tap)") { connect("OpenRouter") { open -> Ai.connectRouter(store, open) } }
+        link("Or copy an OpenRouter key", "https://openrouter.ai/keys")
         field("OpenRouter API key", "orKey", true)
+        link("Get a free Groq key (voice)", "https://console.groq.com/keys")
+        field("Groq API key", "groq", true)
+        field("ChatGPT model (${Ai.GPT_MODEL})", "gptModel")
         field("OpenRouter model (${Ai.ROUTER_MODEL})", "orModel")
         field("Other OpenAI-compatible URL (https://…/v1)", "cxUrl")
         field("Its API key", "cxKey", true)
         field("Its model", "cxModel")
         AlertDialog.Builder(this).setTitle("AI accounts").setView(ScrollView(this).apply { addView(box) })
             .setPositiveButton("Save") { _, _ ->
-                box.children.filterIsInstance<EditText>().forEach {
+                fields.forEach {
                     val value = it.text.toString().trim()
                     val secret = it.inputType and InputType.TYPE_MASK_VARIATION == InputType.TYPE_TEXT_VARIATION_PASSWORD
-                    if (value.isNotEmpty() || !secret) store.put(it.tag as String, value)
+                    if (it.tag == "groq") { if (value.isNotEmpty()) store.apiKey = value }
+                    else if (value.isNotEmpty() || !secret) store.put(it.tag as String, value)
                 }
             }
             .setNeutralButton("Remove keys") { _, _ -> store.put("orKey", ""); store.put("cxKey", "") }
@@ -225,11 +246,12 @@ class MainActivity : Activity() {
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
-    private fun signInChatGpt() = Thread {
+    /** Opens the provider's page; the browser comes back to this phone and the account is set up by itself. */
+    private fun connect(name: String, flow: ((String) -> Unit) -> Unit) = Thread {
         val result = runCatching {
-            Ai.signIn(store) { url -> runOnUiThread { safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+            flow { url -> runOnUiThread { safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
         }
-        runOnUiThread { toast(result.fold({ "ChatGPT connected" }, { it.message ?: "Sign-in failed" })) }
+        runOnUiThread { toast(result.fold({ "$name connected ✓" }, { it.message ?: "Sign-in failed" })) }
     }.start()
 
     /** Update now: needs "Install unknown apps" allowed for Wispr once (Android 8+ rule). */

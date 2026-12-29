@@ -60,24 +60,42 @@ object Ai {
     private fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
+    private fun challenge(verifier: String) = b64(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
+
+    private fun listen() = ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).apply { soTimeout = 300_000 }
+
+    /** OpenRouter's one-tap connect (OAuth PKCE): it hands this phone its own API key, nothing to copy. */
+    fun connectRouter(st: Store, open: (String) -> Unit) {
+        val state = random(); val verifier = random()
+        listen().use { server ->
+            val back = "http://localhost:${server.localPort}/auth/callback/$state"
+            open("https://openrouter.ai/auth?callback_url=${enc(back)}&code_challenge=${challenge(verifier)}&code_challenge_method=S256")
+            val code = callback(server) { path, _ -> path.startsWith("/auth/callback/$state") }["code"]
+                ?: throw GroqError("OpenRouter was not connected.", false)
+            val body = JSONObject().put("code", code).put("code_verifier", verifier).put("code_challenge_method", "S256")
+            val reply = send(Request.Builder().url(OPENROUTER + "auth/keys")
+                .post(body.toString().toRequestBody("application/json".toMediaType())).build())
+            st.put("orKey", JSONObject(reply).getString("key"))
+        }
+    }
+
     /** Blocks until the browser comes back to this phone (5 minutes at most). [open] shows the sign-in page. */
     fun signIn(st: Store, open: (String) -> Unit) {
         val host = st.str("gptHost").ifEmpty { "urn:uuid:${UUID.randomUUID()}".also { st.put("gptHost", it) } }
         val known = st.str("gptClient")
         val state = random(); val nonce = random(); val verifier = random()
-        ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).use { server ->
-            server.soTimeout = 300_000
+        listen().use { server ->
             val redirect = "http://127.0.0.1:${server.localPort}/auth/callback"
             val query = linkedMapOf(
                 "client_id" to known.ifEmpty { "dynamic_agent_client" }, "ext_agent_host_id" to host,
                 "response_type" to "code", "redirect_uri" to redirect,
                 "scope" to "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct",
                 "resource" to API, "state" to state, "nonce" to nonce, "code_challenge_method" to "S256",
-                "code_challenge" to b64(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
+                "code_challenge" to challenge(verifier)
             )
             if (known.isEmpty()) query["agent_name_hint"] = "Wispr"
             open(AUTH + "authorize?" + query.entries.joinToString("&") { "${it.key}=${enc(it.value)}" })
-            val got = callback(server, state)
+            val got = callback(server) { path, got -> path.startsWith("/auth/callback") && got["state"] == state }
             val client = known.ifEmpty { got["client_id"].orEmpty() }
             val code = got["code"]
             if (code == null || client.isEmpty()) throw GroqError("ChatGPT sign-in was not allowed.", false)
@@ -94,28 +112,28 @@ object Ai {
         }
     }
 
-    private fun callback(server: ServerSocket, state: String): Map<String, String> {
+    private fun callback(server: ServerSocket, ours: (String, Map<String, String>) -> Boolean): Map<String, String> {
         while (true) server.accept().use { socket ->
             socket.soTimeout = 10_000
             // browsers open spare connections that send nothing
             val path = runCatching { socket.getInputStream().bufferedReader().readLine() }.getOrNull()?.split(' ')?.getOrNull(1).orEmpty()
             val got = path.substringAfter('?', "").split('&').filter { '=' in it }
                 .associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('='), "UTF-8") }
-            val ours = path.startsWith("/auth/callback") && got["state"] == state
-            val page = if (ours) "Done. Go back to Wispr." else "Not found."
-            socket.getOutputStream().write("HTTP/1.1 ${if (ours) "200 OK" else "404 Not Found"}\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n$page".toByteArray())
-            if (ours) return got
+            val ok = ours(path, got)
+            val page = if (ok) "Done. Go back to Wispr." else "Not found."
+            socket.getOutputStream().write("HTTP/1.1 ${if (ok) "200 OK" else "404 Not Found"}\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n$page".toByteArray())
+            if (ok) return got
         }
     }
 
     private fun send(req: Request): String = try {
         http.newCall(req).execute().use { r ->
             val body = r.body.string()
-            if (!r.isSuccessful) throw GroqError("ChatGPT error ${r.code}: ${body.take(200)}", false, code = r.code)
+            if (!r.isSuccessful) throw GroqError("Sign-in or AI error ${r.code}: ${body.take(200)}", false, code = r.code)
             body
         }
     } catch (e: IOException) {
-        throw GroqError("Couldn't reach ChatGPT. Check your internet.", true)
+        throw GroqError("Couldn't reach the AI server. Check your internet.", true)
     }
 
     private fun token(form: Map<String, String>): JSONObject {

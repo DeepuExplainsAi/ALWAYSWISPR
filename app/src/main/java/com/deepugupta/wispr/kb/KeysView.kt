@@ -332,6 +332,8 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             glide && c.key.id.length == 1 && c.key.id[0] in 'a'..'z' -> {
                 for (h in 0 until e.historySize) trace.add(e.getHistoricalX(i, h) to e.getHistoricalY(i, h))
                 trace.add(x to y)
+                // a slide that starts slowly is still a slide: no long-press popup under it
+                if (hypot(x - downX, y - downY) > c.r.width() * 0.3f) removeCallbacks(hold)
                 if (!gliding && hypot(x - downX, y - downY) > c.r.width() * 0.9f) { gliding = true; removeCallbacks(hold) }
             }
         }
