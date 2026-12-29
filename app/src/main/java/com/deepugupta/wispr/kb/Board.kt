@@ -199,7 +199,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
                 addView(status, FrameLayout.LayoutParams(-1, -1))
             }, LinearLayout.LayoutParams(0, -1, 1f))
             addView(retry, LinearLayout.LayoutParams(-2, dp(30)))
-            addView(modeKey, LinearLayout.LayoutParams(dp(62), -1))
+            addView(modeKey, LinearLayout.LayoutParams(-2, -1))
         }
         row = LinearLayout(ime).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -341,9 +341,9 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     fun showMode() {
         val mode = store.str("mode")
         val (icon, word) = when (mode) {
-            "polish" -> R.drawable.kb_mode_polish to "Poli"
-            "translate" -> R.drawable.kb_translate to "Trans"
-            else -> R.drawable.kb_mode_write to "Writ"
+            "polish" -> R.drawable.kb_mode_polish to "Polish"
+            "translate" -> R.drawable.kb_translate to "Translate"
+            else -> R.drawable.kb_mode_write to "Write"
         }
         val drawn = ime.getDrawable(icon)!!.mutate().apply { setTint(colors.ink); setBounds(0, 0, dp(18), dp(18)) }
         modeKey.setCompoundDrawables(drawn, null, null, null)
