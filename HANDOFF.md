@@ -8,27 +8,16 @@ task, after each step, and before ending your turn (asked, changed, verified, no
 Owner's words this round: read this file well and keep updating it; run ALL tests and look at screenshots BEFORE calling
 anything done; end the chat reply with a list of what was done. Pre-release only. Reply in Hinglish.
 
-Asked and coded on `kb/beta5` (code head f5ea72c):
-- [ ] Mode word Poli / Writ / Trans with icon, always in the strip (also while typing), no oval (`kb/Board.kt` modeKey).
-- [ ] Switching mode again needs no wait. Cause: the "Mode: x" status hid the toolbar for 4 s; message removed.
-- [ ] GIF/sticker panel: smaller Search/topic chips (`panel.html` `#ecats .word`).
-- [ ] Keyboard menu: Auto capitals (`kbCaps`), Suggestions (`kbSuggest`); they replace the menu's Mode entry.
-- [ ] Copied-text offer is a round grey pill with clipboard icon, like his Gboard shot (`Board.kt` clipPill).
-- [ ] Screenshot offer (thumbnail + "Screenshot" pill, like attachment 1000105600): `Screenshots.kt`, menu "Screenshots",
-  READ_MEDIA_IMAGES in the Advanced manifest only. Risk: new sensitive permission may make Play Protect stricter.
-- [ ] Clipboard page shows text and pictures together, including offered screenshots.
-- [ ] From beta.10: pictures in clipboard, navy theme, "Gboard" height, 43 languages, ads off, far-voice filter.
+Checked on 269c9ba: release build + unit tests, device test (Android 34, 36), PC tests 28/28, emulator screenshots viewed.
+- [x] Mode word Poli / Writ / Trans in the strip, also while typing; switches at once.
+- [x] Smaller GIF chips; GIF search; emoji/GIF bottom bar hides on scroll down, returns on scroll up.
+- [x] Keyboard menu: Auto caps, Suggestions, Screenshots as icons, no overlap.
+- [x] Copied-text pill and screenshot offer show; Clipboard page shows the picture; 62 layouts listed.
+- [ ] Not exercised by tests: sending a screenshot, switches' effect, navy theme, "Gboard" height, far-voice filter.
+- [ ] Nothing tried on a real phone.
 
-Checks on f5ea72c (tick the boxes above only after reading results and screenshots):
-- PC: `npm test` 28/28 pass, `build:ui` ok; CI PC smoke 52496992144 pass.
-- Running: release build + unit tests 52496983572, screenshots 52496984254, device test 52496988410.
-- Screenshot test now also shoots each mode and the strip while typing (`mode-*.png`).
-
-Waiting (code head 1f59b28, pushed): GitHub token turned invalid (401), owner asked to log in again; CI results unread.
-Next: read CI results, look at every screenshot (mode, GIF chips, menu), fix, then tag `v5.9.0-beta.10`, wait for
-release.yml, check pre-release, then `desktop-v5.9.0-beta.10`, check again (pre-release, latest stays v5.8.3).
-Not done: other Gboard settings from his screenshots (grammar/spell underline, smart compose, smart replies, emoji
-size, offensive filter, key toggles). Nothing tried on a real phone.
+Release: tag `v5.9.0-beta.10`, then `desktop-v5.9.0-beta.10`; both must be pre-releases, latest stays v5.8.3.
+Not done: other Gboard settings from his screenshots; Chinese/Japanese/Korean.
 
 ## 2026-12-29: beta.10 in progress
 
