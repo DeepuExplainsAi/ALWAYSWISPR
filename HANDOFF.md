@@ -1,5 +1,10 @@
 # Wispr handoff (read first)
 
+## 2026-12-29: beta.8 Advanced installed with "Install anyway"
+
+- Play Protect dialog > More details > Install anyway works (Advanced beta.8, on top of 5.8.3 build 178). The Accessibility (Orb) APK is fully blocked, no override.
+- Appeal still open; check later whether a fresh install of beta.8 warns.
+
 ## 2026-12-29: v5.8.3 code, rebuilt today, is also blocked
 
 - Owner: published v5.8.3 Keyboard-Wispr installs; the same code rebuilt (build 178, branch exp/583-control) is blocked.
