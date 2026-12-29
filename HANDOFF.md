@@ -1,5 +1,11 @@
 # Wispr handoff (read first)
 
+## 2026-12-29: v5.8.3 code, rebuilt today, is also blocked
+
+- Owner: published v5.8.3 Keyboard-Wispr installs; the same code rebuilt (build 178, branch exp/583-control) is blocked.
+- So the block does not come from recent code or ads. New builds of this app get blocked (why: unknown, Google gives no reason).
+- Do not keep changing code to get past it. Wait for the appeal; long-term option is a Play developer account. Owner can use v5.8.3 meanwhile.
+
 ## 2026-12-29: Play Protect appeal submitted
 
 - Submitted by the owner for beta.8 (SHA-256 002b0783...47f5e1, VirusTotal 0/67). Google says no reply will be sent.
