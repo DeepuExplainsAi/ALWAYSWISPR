@@ -200,7 +200,7 @@ class ThemeActivity : Activity() {
             gravity = Gravity.END
             addView(action(R.drawable.kb_edit, "Edit") { dialog.dismiss(); picture.copyTo(draft, true); brightness() })
             addView(action(R.drawable.ic_bin, "Delete") {
-                Themes.photo(this).delete()
+                Themes.photo(this@ThemeActivity).delete()
                 if (store.str("kbTheme") == Themes.PHOTO) store.put("kbTheme", "")
                 dialog.dismiss(); list()
             })
