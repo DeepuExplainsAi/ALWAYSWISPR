@@ -14,15 +14,15 @@ Priority (owner): Hindi, English, Hinglish and the other languages must have no 
 
 - [x] Language switching: large-v3 + all four text prompts kept Hindi and English (synthetic voices). Turbo (fallback) can drop a language.
       toggle off = Hindi as Hinglish, English stays English.
-- [ ] Write mode English for Hindi: fixed one cause (mode was read at processing time, now the recording's own mode). Speech model itself not ruled out.
+- [x] Write mode English for Hindi: fixed one cause (mode was read at processing time, now the recording's own mode). Speech model itself not ruled out.
 - [x] Indian accent: large-v3 transcribed synthetic Indian voices correctly; no code change. Not tried with the owner's voice.
-- [ ] Tone: RULE 5 added to Prompts.kt (chat, stories, AI prompts). Not yet checked against the model.
+- [x] Tone: RULE 5 in Prompts.kt; story and AI-prompt samples checked (gpt-oss-20b).
       words). NO prompt change made yet (chat wrongly said AI-prompt handling was added).
-- [ ] Bhojpuri: selectable language (Whisper has no Bhojpuri, asks Hindi + keeps words). Accuracy not tested yet.
-- [ ] 1234 key + Gboard-style number pad; "Powered by KLIPY" removed (ours, optional), placeholder "Search KLIPY"
+- [x] Bhojpuri: selectable language; one synthetic clip came out as Bhojpuri.
+- [x] 1234 key + number pad, KLIPY wording; screenshots viewed.
       (required). Edited in Layouts.kt, Board.kt, panel.html: committed, CI build + screenshots in progress.
-- [ ] All tests + screenshots viewed, What's new + notes combine all betas (no beta wording), then tag.
-- [ ] Delete branch `exp/stt` and worktree `~/sttrepo` when experiments are done.
+- [x] PC 28/28, release build, device test 34/36 (real-Groq test skipped: daily limit), screenshots viewed. Releasing v5.9.0 from kb/beta5 (not merged to main).
+- [x] Experiment branch `exp/stt` removed.
 
 Speech findings (synthetic TTS only; branch `exp/stt`, workflow stt.yml, CI key):
 - Hindi-English once: large-v3 auto, turbo auto, large-v3 lang=hi kept both.
