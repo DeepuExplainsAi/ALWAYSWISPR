@@ -16,7 +16,7 @@ Checked on 269c9ba: release build + unit tests, device test (Android 34, 36), PC
 - [ ] Not exercised by tests: sending a screenshot, switches' effect, navy theme, "Gboard" height, far-voice filter.
 - [ ] Nothing tried on a real phone.
 
-Release: tag `v5.9.0-beta.10`, then `desktop-v5.9.0-beta.10`; both must be pre-releases, latest stays v5.8.3.
+Releases: beta.10 done; beta.11 = full mode words + complete What's new card. Open: owner says Polish/Write does not keep the spoken language (asked which case). For each release tag `v*-beta.N` then `desktop-v*-beta.N`; both must be pre-releases, latest stays v5.8.3.
 Not done: other Gboard settings from his screenshots; Chinese/Japanese/Korean.
 
 ## 2026-12-29: beta.10 in progress

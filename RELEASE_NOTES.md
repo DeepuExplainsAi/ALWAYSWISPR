@@ -1,6 +1,6 @@
-## Wispr v5.9.0-beta.10: Advanced Whisper Keyboard
+## Wispr v5.9.0-beta.11: Advanced Whisper Keyboard
 
-### New in beta.10
+### New in beta.11
 - Emoji, GIF and sticker lists get the full height while you scroll down.
 - No ads.
 - Copied text shows above the keys as a round pill; tap to paste.
@@ -19,7 +19,7 @@
 - Pin copied text in the clipboard so it stays.
 - Connect a new key and test it, in Settings.
 
-### Improved in beta.10
+### Improved in beta.11
 - Emoji your phone cannot draw no longer show as empty boxes.
 - App screens use the earlier look again.
 - Grey, never orange or blue, for the recording pill, its wave and the Translate button.
@@ -39,9 +39,9 @@ A full typing keyboard with voice typing built in. Typing works offline; voice a
 ### Download for Android: any ONE of the APKs
 | APK | What you get |
 | --- | --- |
-| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0-beta.10.apk` | Full keyboard with voice, AI, emoji and clipboard. |
-| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0-beta.10.apk` | Voice only, WITHOUT Accessibility. |
-| **Orb**<br>`Wispr-Orb-v5.9.0-beta.10.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0-beta.11.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0-beta.11.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.9.0-beta.11.apk` | WITH Accessibility: an orange orb over your own keyboard. |
 
 Installing one replaces the other; your key and settings stay. **PC:** Windows `.exe`, macOS `.dmg`, Linux `.AppImage` / `.deb` are below.
 
