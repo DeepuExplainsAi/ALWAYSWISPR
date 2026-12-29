@@ -59,6 +59,8 @@ object Ai {
                 if (first == null) first = e as? GroqError ?: GroqError("AI provider failed (${e.javaClass.simpleName}).", false)
             }
         }
+        val name = mapOf("gpt" to "ChatGPT", "or" to "OpenRouter", "cx" to "Your provider")[chosen]
+        if (first == null && name != null && ask(st, chosen, msgs, false) == null) first = GroqError("$name is not connected. Tap ⚙ to connect it.", false)
         return try { groq() } catch (e: GroqError) { throw if (e.retryable) e else first ?: e }
     }
 

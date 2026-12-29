@@ -56,6 +56,7 @@ class ThemeActivity : Activity() {
         window.navigationBarColor = page
         if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(0) { goBack() }
         list()
+        intent.data?.let { crop(load(it)) }
     }
 
     @Deprecated("Deprecated in Java")
@@ -114,6 +115,7 @@ class ThemeActivity : Activity() {
             val bg = Themes.background(context, id, page, store.str("kbBright").toIntOrNull() ?: 60)
             background = bg
             clipToOutline = true
+            foreground = round(Color.TRANSPARENT, 10).apply { setStroke(dp(1), 0x40FFFFFF) }
             outlineProvider = object : android.view.ViewOutlineProvider() {
                 override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, dp(10).toFloat())
             }
@@ -134,7 +136,8 @@ class ThemeActivity : Activity() {
         }
         group("My themes", listOfNotNull(add, tile(Themes.PHOTO).takeIf { Themes.photo(this).exists() }))
         Themes.all(this).groupBy { it.group }.forEach { (name, themes) ->
-            group(name, themes.map { tile(it.id) } + if (name == "Default") listOf(tile("auto")) else emptyList())
+            val ids = if (name == "Default") listOf("dynamic", "auto", "light", "dark").filter { id -> id == "auto" || themes.any { it.id == id } } else themes.map { it.id }
+            group(name, ids.map { tile(it) })
         }
         show(ScrollView(this).apply { addView(body) }, null)
     }
@@ -193,15 +196,15 @@ class ThemeActivity : Activity() {
         val body = column().apply { background = round(page, 24) }
         val holder = FrameLayout(this)
         fun draw() { holder.removeAllViews(); holder.addView(preview(id, picture, bright, borders), -1, -2) }
-        if (id == Themes.PHOTO && picture == Themes.photo(this)) body.addView(row(
-            View(this),
-            row(action(R.drawable.kb_edit, "Edit") { dialog.dismiss(); picture.copyTo(draft, true); brightness() },
-            action(R.drawable.ic_bin, "Delete") {
+        if (id == Themes.PHOTO && picture == Themes.photo(this)) body.addView(LinearLayout(this).apply {
+            gravity = Gravity.END
+            addView(action(R.drawable.kb_edit, "Edit") { dialog.dismiss(); picture.copyTo(draft, true); brightness() })
+            addView(action(R.drawable.ic_bin, "Delete") {
                 Themes.photo(this).delete()
                 if (store.str("kbTheme") == Themes.PHOTO) store.put("kbTheme", "")
                 dialog.dismiss(); list()
             })
-        ))
+        }, -1, -2)
         body.addView(holder, -1, -2)
         body.addView(Switch(this).apply {
             text = "Key borders"

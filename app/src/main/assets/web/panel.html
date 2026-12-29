@@ -118,6 +118,10 @@ button{background:none;border:0;cursor:pointer}
 #aiAccounts{flex:none;width:34px}
 .egrid h4{grid-column:1/-1;margin:8px 2px 2px;font-size:.75rem;color:var(--ink-3)}
 body.emo .top,body.emo .tabs{display:none}
+body.keys.chat .top,body.keys.chat .tabs,body.keys.clip .tabs{display:none}
+body.keys.chat .body{padding:8px 8px 8px}
+#aiClose{display:none;flex:none;width:34px}
+body.keys.chat #aiClose{display:block}
 #t-emoji{display:flex;flex-direction:column;height:100%}
 #t-emoji.hidden{display:none}
 .ebar{display:flex;gap:4px;flex:none}
@@ -211,7 +215,7 @@ button:active{transform:scale(.95)}
 
     <!-- CHAT -->
     <section id="t-chat" class="hidden">
-      <div class="airow hidden" id="airow"><button data-ai="gpt">ChatGPT</button><button data-ai="or">OpenRouter</button><button data-ai="cx">Custom</button><button data-ai="groq">Groq</button><button id="aiAccounts" aria-label="Set up and test">⚙</button></div>
+      <div class="airow hidden" id="airow"><button id="aiClose" aria-label="Back to keyboard">←</button><button data-ai="gpt">ChatGPT</button><button data-ai="or">OpenRouter</button><button data-ai="cx">Custom</button><button data-ai="groq">Groq</button><button id="aiAccounts" aria-label="Set up and test">⚙</button></div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <div class="vlive hidden" id="vlive" role="status"><i></i><span id="vliveT">Listening… 0:00</span></div>
       <div class="composer">
@@ -334,6 +338,9 @@ button:active{transform:scale(.95)}
     if (t === "clip") renderClip();
     if (t === "theme" && N.openThemes) N.openThemes();
     document.body.classList.toggle("emo", t === "emoji");
+    document.body.classList.toggle("keys", !!(N.canSearch && N.canSearch()));
+    document.body.classList.toggle("chat", t === "chat");
+    document.body.classList.toggle("clip", t === "clip");
     if (t === "emoji") renderEmoji();
     if (t !== "chat") { $("q").blur(); }
   }
@@ -407,7 +414,7 @@ button:active{transform:scale(.95)}
   if (N.openAi) {
     $("airow").classList.remove("hidden");
     $("aiAccounts").onclick = () => N.openAi();
-    $("airow").onclick = e => { const id = e.target.dataset.ai; if (id) { set("aiProvider", id); markAi(); } };
+    $("airow").onclick = e => { if (e.target.id === "aiClose") return $("close").onclick(); const id = e.target.dataset.ai; if (id) { set("aiProvider", id); markAi(); } };
   }
   async function send(){
     const text = q.value.trim(); if (!text || chatBusy) return;
