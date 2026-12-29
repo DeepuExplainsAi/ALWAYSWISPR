@@ -969,7 +969,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   const seeNews = () => { localStorage.setItem("seenNews", ver); $("newsCard").classList.add("hidden"); };
   $("newsOk").onclick = () => { seeNews(); $("newsDlg").close(); };
   $("newsCardOk").onclick = seeNews;
-  $("aiOpen").onclick = () => WisprNative.aiAccounts();
+  if (N.aiAccounts) $("aiOpen").onclick = () => N.aiAccounts(); else $("aiOpen").closest(".row").remove(); // phone only
   $("newsOpen").onclick = () => $("newsDlg").showModal();
   if (!S.hasKey) seeNews(); else if (localStorage.getItem("seenNews") !== ver) {
     $("newsBody").append(...[...$("newsDlg").querySelectorAll("h3, ul.news")].map(e => e.cloneNode(true)));
