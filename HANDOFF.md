@@ -1,6 +1,28 @@
 # Wispr handoff (read first)
 
-## 2026-12-29: beta.10 in progress (read this first)
+## NOW: beta.10 testing (read this first; overrides older notes)
+
+Owner's words this round: read this file well and keep updating it; run ALL tests and look at screenshots BEFORE calling
+anything done; end the chat reply with a list of what was done. Pre-release only. Reply in Hinglish.
+
+Asked and coded on `kb/beta5` (code head f5ea72c):
+- [ ] Mode word Poli / Writ / Trans with icon, always in the strip (also while typing), no oval (`kb/Board.kt` modeKey).
+- [ ] Switching mode again needs no wait. Cause: the "Mode: x" status hid the toolbar for 4 s; message removed.
+- [ ] GIF/sticker panel: smaller Search/topic chips (`panel.html` `#ecats .word`).
+- [ ] Keyboard menu: Auto capitals (`kbCaps`), Suggestions (`kbSuggest`); they replace the menu's Mode entry.
+- [ ] From beta.10: pictures in clipboard, navy theme, "Gboard" height, 43 languages, ads off, far-voice filter.
+
+Checks on f5ea72c (tick the boxes above only after reading results and screenshots):
+- PC: `npm test` 28/28 pass, `build:ui` ok; CI PC smoke 52496992144 pass.
+- Running: release build + unit tests 52496983572, screenshots 52496984254, device test 52496988410.
+- Screenshot test now also shoots each mode and the strip while typing (`mode-*.png`).
+
+Next: read CI results, look at every screenshot (mode, GIF chips, menu), fix, then tag `v5.9.0-beta.10`, wait for
+release.yml, check pre-release, then `desktop-v5.9.0-beta.10`, check again (pre-release, latest stays v5.8.3).
+Not done: other Gboard settings from his screenshots (grammar/spell underline, smart compose, smart replies, emoji
+size, offensive filter, key toggles). Nothing tried on a real phone.
+
+## 2026-12-29: beta.10 in progress
 
 Owner asked (after beta.9): images in clipboard; his Gboard colour (navy theme) and key size ("Gboard" height); NO test ads now (WisprImeService.ADS=false); all world languages from a GitHub repo (FlorisBoard, Apache-2.0, scripts/port-layouts.py; no Chinese/Japanese/Korean: they need conversion engines); include the far-voice filter; release a pre-release. He also sent Gboard settings screenshots (spell check, emoji size etc.) without asking for them: ask.
 
