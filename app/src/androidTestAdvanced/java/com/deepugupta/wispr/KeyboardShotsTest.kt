@@ -50,6 +50,10 @@ class KeyboardShotsTest {
             Thread.sleep(1000)
         }
         try {
+            section("news") {
+                sh("am start -W -f 0x10008000 -n $pkg/com.deepugupta.wispr.MainActivity"); shot("news-0", 5000)
+                repeat(4) { i -> device.swipe(160, 540, 160, 220, 40); shot("news-${i + 1}") }
+            }
             section("off") {
                 shot("off-1-letters", 2500)
                 key("?123"); shot("off-2-symbols"); key("ABC")
