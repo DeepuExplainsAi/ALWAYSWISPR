@@ -1,6 +1,7 @@
 ## Wispr v5.9.0-beta.9: Advanced Whisper Keyboard
 
 ### New in beta.9
+- One small KLIPY ad on the GIF screen only (Advanced keyboard). Ads cannot read what you type. See PRIVACY.md.
 - Keyboard themes: light, dark, system, colours, gradients, or your own photo (palette button).
 - A GIF button on the toolbar. Emoji stay on the key next to the comma.
 - The mode button shows the current mode: pencil (Write), sparkle (Polish), 文A (Translate). Tap for the next one.

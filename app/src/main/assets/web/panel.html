@@ -582,7 +582,7 @@ button:active{transform:scale(.95)}
     $("emojis").innerHTML = "<h4>Loading…</h4>";
     const q = words ? `search?q=${encodeURIComponent(words)}&` : "trending?";
     try {
-      const h = N.adHeight ? N.adHeight() : 0;
+      const h = sort === "gifs" && N.adHeight ? N.adHeight() : 0; // one place only: the GIF tab
       const ad = h ? `&ad-min-width=50&ad-max-width=${innerWidth}&ad-min-height=${h}&ad-max-height=${h}&ad-os=android` : "";
       const r = await fetch(`https://api.klipy.com/api/v1/${encodeURIComponent(klipy)}/${sort}/${q}per_page=24&customer_id=${who()}${ad}`);
       if (!r.ok) throw new Error(r.status);

@@ -10,7 +10,7 @@ Owner asked (in order):
 5. Themes like Gboard (his screenshots: default, colours, gradients, "+" own theme).
 6. The big emoji-style button on top of the keyboard should be GIF.
 
-Latest from owner: no ad at the bottom either; few, small, only where he picks. beta.9 ships with ads OFF (adHeight() = 0); he gets an image of possible places.
+Latest from owner: no ad at the bottom either; few, small, only where he picks. Then he said: do not turn ads off. beta.9 = one small banner on the GIF tab only; he also gets an image of possible places.
 
 Done in code (CI and phone checks NOT done yet unless a later entry says so):
 - Ad: own WebView with no JS bridge (WisprImeService.showAd), a 50dp strip at the BOTTOM of the GIF/sticker panel only. KLIPY's test ad showed on the emulator (it carries KLIPY's own "AD" badge). Never render ad HTML inside panel.html: the bridge reaches iframes.
