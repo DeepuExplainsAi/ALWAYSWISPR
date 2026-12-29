@@ -103,7 +103,7 @@ class WisprImeService : InputMethodService() {
         if (store.str("kbTheme") == "auto") store.put("kbDark", resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
         val c = colors()
         val outer = FrameLayout(this).apply {
-            if (BuildConfig.ADVANCED) background = Themes.background(context, store.str("kbTheme"), c.bg) else setBackgroundColor(c.bg)
+            if (BuildConfig.ADVANCED) background = Themes.background(context, store.str("kbTheme"), c.bg, store.str("kbBright").toIntOrNull() ?: 60) else setBackgroundColor(c.bg)
             // Android 15+ draws the keyboard behind the navigation bar: keep the bottom row above it.
             reserveNavBar(this, 0)
             setOnApplyWindowInsetsListener { v, insets ->
@@ -252,6 +252,12 @@ class WisprImeService : InputMethodService() {
             override fun switchKeyboard() = this@WisprImeService.switchKeyboard()
             override fun openApp() = openWispr(null)
             override fun askPhotos() = openWispr("shots")
+            override fun ask(text: String): Boolean {
+                if (recording || busy) return false
+                pendingAsk = text
+                openMiniPanel("chat")
+                return true
+            }
             override fun rebuild() {
                 if (recording || busy) return
                 setInputView(onCreateInputView())
@@ -510,6 +516,7 @@ class WisprImeService : InputMethodService() {
     }
 
     @Volatile private var pendingSearch = ""
+    private var pendingAsk = ""
 
     private var adWeb: WebView? = null
 
@@ -668,7 +675,7 @@ class WisprImeService : InputMethodService() {
         }
 
         /** Emoji keys type and delete without closing the window. */
-        @JavascriptInterface fun type(text: String) { h.post { currentInputConnection?.commitText(text, 1) } }
+        @JavascriptInterface fun type(text: String) { h.post { currentInputConnection?.commitText(text, 1); board?.used(text) } }
         @JavascriptInterface fun backspace() { h.post { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) } }
 
         @JavascriptInterface fun klipyKey(): String = BuildConfig.KLIPY_KEY
@@ -676,12 +683,25 @@ class WisprImeService : InputMethodService() {
         @JavascriptInterface fun setTheme(id: String) {
             h.post {
                 val theme = Themes.all(this@WisprImeService).find { it.id == id }
-                if (recording || busy || (theme == null && id != "auto")) return@post
+                val photo = id == Themes.PHOTO && Themes.photo(this@WisprImeService).exists()
+                if (recording || busy || (theme == null && id != "auto" && !photo)) return@post
                 store.put("kbTheme", id)
                 theme?.let { store.put("kbDark", it.dark) }
+                if (photo) store.put("kbDark", true)
                 setInputView(onCreateInputView())
                 board?.start(currentInputEditorInfo)
                 tintNavBar()
+            }
+        }
+        /** Brightness and key borders of the photo theme: redraw, then stay on the theme page. */
+        @JavascriptInterface fun photoLook(brightness: Int, borders: Boolean) {
+            h.post {
+                if (recording || busy) return@post
+                store.put("kbBright", brightness.coerceIn(0, 100).toString())
+                store.put("kbBorders", borders)
+                setInputView(onCreateInputView())
+                board?.start(currentInputEditorInfo)
+                h.postDelayed({ openMiniPanel("theme") }, 100) // once the new keys have a height
             }
         }
         @JavascriptInterface fun pickPhoto() { h.post { closeMiniPanel(); openWispr("photo") } }
@@ -723,12 +743,15 @@ class WisprImeService : InputMethodService() {
         @JavascriptInterface fun copy(text: String): Boolean = Clip.copy(applicationContext, text)
 
         @JavascriptInterface fun clips(): String = JSONArray(ClipHistory.list(applicationContext)).toString()
+        @JavascriptInterface fun clipTimes(): String = JSONArray(ClipHistory.listTimes(applicationContext)).toString()
+        @JavascriptInterface fun takeAsk(): String = pendingAsk.also { pendingAsk = "" }
+        @JavascriptInterface fun openAi() { h.post { closeMiniPanel(); openWispr("ai") } }
         @JavascriptInterface fun pins(): String = JSONArray(ClipHistory.pins(applicationContext)).toString()
         @JavascriptInterface fun pinClip(text: String) = ClipHistory.togglePin(applicationContext, text)
         @JavascriptInterface fun removeClip(text: String) = ClipHistory.remove(applicationContext, text)
         @JavascriptInterface fun clearClips() = ClipHistory.clear(applicationContext)
         @JavascriptInterface fun images(): String = JSONArray(ClipHistory.images(applicationContext).map {
-            JSONObject().put("name", it.name).put("src", ClipHistory.thumb(it))
+            JSONObject().put("name", it.name).put("src", ClipHistory.thumb(it)).put("at", it.lastModified())
         }).toString()
         @JavascriptInterface fun removeImage(name: String) { ClipHistory.image(applicationContext, name)?.delete() }
         @JavascriptInterface fun sendImage(name: String) {

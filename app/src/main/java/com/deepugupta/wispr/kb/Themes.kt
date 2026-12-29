@@ -60,6 +60,8 @@ object Themes {
     /** Key colours. All opaque: the keys set their own alpha when pressed. */
     fun colors(ctx: Context, id: String, dark: Boolean): KeysView.Colors {
         fun c(hex: String) = Color.parseColor(hex)
+        // Gboard on a photo: see-through keys, white letters, a blue Enter
+        if (id == PHOTO) return KeysView.Colors(0x40FFFFFF, 0x40FFFFFF, Color.WHITE, c("#E8EAED"), c("#6E98F0"), Color.WHITE, c("#5A5A5A"))
         val theme = all(ctx).find { it.id == id && id != "light" && id != "dark" }
             ?: return if (dark) KeysView.Colors(c("#393939"), c("#474747"), c("#E3E3E3"), c("#A8A8A8"), c("#BDBDBD"), c("#1F1F1F"), c("#5A5A5A"))
             else KeysView.Colors(c("#FFFFFF"), c("#D7DBE0"), c("#1F1F1F"), c("#5F6368"), c("#5F6368"), Color.WHITE, c("#FFFFFF"))
@@ -68,7 +70,7 @@ object Themes {
         else KeysView.Colors(mix(base, Color.WHITE, .8f), mix(base, Color.BLACK, .08f), c("#1F1F1F"), c("#4A4D52"), theme.accent, Color.WHITE, Color.WHITE)
     }
 
-    fun background(ctx: Context, id: String, plain: Int): Drawable {
+    fun background(ctx: Context, id: String, plain: Int, bright: Int = 60): Drawable {
         if (id == PHOTO) BitmapFactory.decodeFile(photo(ctx).path)?.let { bmp ->
             return object : Drawable() {
                 override fun draw(canvas: Canvas) {
@@ -80,7 +82,7 @@ object Themes {
                     val x = (bmp.width - w) / 2
                     val y = (bmp.height - h) / 2
                     canvas.drawBitmap(bmp, Rect(x, y, x + w, y + h), b, null)
-                    canvas.drawColor(0x66000000)
+                    canvas.drawColor(Color.argb((100 - bright.coerceIn(0, 100)) * 255 / 100, 0, 0, 0))
                 }
                 override fun setAlpha(alpha: Int) {}
                 override fun setColorFilter(colorFilter: ColorFilter?) {}

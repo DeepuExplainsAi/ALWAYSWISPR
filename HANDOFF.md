@@ -3,6 +3,14 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
+## NOW: 5.9.3-beta.1 (pre-release only; reply in Hinglish)
+
+Asked: install addyosmani/agent-skills; clipboard latest first; emoji row on/off; Gboard-like theme (his video); AI on the
+keyboard (ChatGPT plan, OpenRouter, OpenAI-compatible fallback); What's new lists everything since the Advanced keyboard.
+Changed: Ai.kt (official Sign in with ChatGPT OSS flow), Ask AI key search, emoji row, photo brightness/borders.
+Verified: nothing compiled yet (no Java here; CI). Not done: photo crop step, Gboard theme sheet with preview.
+Next: push, CI build + screenshots, then tags v5.9.3-beta.1 and desktop-v5.9.3-beta.1 as pre-releases.
+
 ## NOW: 5.9.2-beta.2 released (pre-release); latest stable is 5.9.1
 
 Link: https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/tag/v5.9.2-beta.2 (3 APKs + SHA256SUMS; no PC installers).

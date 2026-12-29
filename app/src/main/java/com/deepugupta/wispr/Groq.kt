@@ -192,6 +192,10 @@ object Groq {
         if (e.badParam) completeOnce(key, model, messages, temperature, maxTokens, extras = false, baseUrl = baseUrl) else throw e
     }
 
+    /** Chat on any OpenAI-compatible server: only the fields they all accept. */
+    fun plain(key: String, model: String, messages: JSONArray, baseUrl: String): String =
+        reply(postJson(key, "chat/completions", JSONObject().put("model", model).put("messages", messages), baseUrl))
+
     /** A chat answer that looks things up on the web first. */
     fun search(key: String, model: String, messages: JSONArray, baseUrl: String = DEFAULT_BASE): String {
         fun ask(choice: String): String {

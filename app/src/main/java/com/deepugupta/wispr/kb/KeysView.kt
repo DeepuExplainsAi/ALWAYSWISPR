@@ -4,6 +4,7 @@ package com.deepugupta.wispr.kb
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
@@ -44,7 +45,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         ":cursor" to R.drawable.kb_m_cursor, ":langs" to R.drawable.kb_m_langs, ":numrow" to R.drawable.kb_m_numrow, ":glide" to R.drawable.kb_m_glide,
         ":correct" to R.drawable.kb_m_correct, ":sound" to R.drawable.kb_m_sound, ":vibrate" to R.drawable.kb_m_vibrate, ":theme" to R.drawable.kb_m_theme,
         ":height" to R.drawable.kb_m_height, ":pill" to R.drawable.kb_m_pill, ":hand" to R.drawable.kb_m_hand, ":app" to R.drawable.kb_m_app,
-        ":caps" to R.drawable.kb_m_caps, ":suggest" to R.drawable.kb_m_suggest, ":shots" to R.drawable.kb_m_shots,
+        ":caps" to R.drawable.kb_m_caps, ":emojirow" to R.drawable.kb_m_emoji, ":suggest" to R.drawable.kb_m_suggest, ":shots" to R.drawable.kb_m_shots,
     ).mapValues { context.getDrawable(it.value)!!.mutate() }
     private val shiftIcon = context.getDrawable(R.drawable.kb_shift)!!.mutate()
     private val delIcon = context.getDrawable(R.drawable.kb_backspace)!!.mutate()
@@ -58,6 +59,8 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
     var shifted = false
         set(v) { field = v; invalidate(); relabelled() }
     var caps = false
+    /** Off: letters sit straight on the picture; only the space bar, ?123 and Enter keep a shape. */
+    var borders = true
     var searching = false
         set(v) { field = v; invalidate() }
     private val searchIcon = context.getDrawable(R.drawable.kb_search)!!.mutate()
@@ -171,12 +174,14 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
                 c.drawText(k.label, x, y + r + name, paint)
                 continue
             }
-            paint.color = when { accent -> colors.accent; special -> colors.special; else -> colors.key }
-            paint.alpha = if (pressed) 150 else 255
+            val solid = accent || (k.id == Layouts.ENTER && Color.alpha(colors.key) < 255)
+            paint.color = when { solid -> colors.accent; special -> colors.special; else -> colors.key }
+            val bare = !borders && !solid && !pressed && k.id != Layouts.SPACE && k.id != ":sym" && k.id != ":abc"
+            paint.alpha = if (bare) 0 else Color.alpha(paint.color) * (if (pressed) 150 else 255) / 255
             val pill = k.id == Layouts.ENTER || k.id == ":sym" || k.id == ":abc"
             val corner = if (pill) s.r.height() / 2 else round
             c.drawRoundRect(s.r.left + gapX, s.r.top + gapY, s.r.right - gapX, s.r.bottom - gapY, corner, corner, paint)
-            paint.color = if (accent) colors.onAccent else colors.ink
+            paint.color = if (solid) colors.onAccent else colors.ink
             val label = shownLabel(k)
             paint.textSize = if (k.action && label.length > 1) 15f * dp else rowHeight * 0.5f * dp
             paint.typeface = if (special && k.action) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
@@ -186,7 +191,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             val drawn = when (k.id) { Layouts.SHIFT -> shiftIcon; Layouts.DEL -> delIcon; Layouts.ENTER -> if (searching) searchIcon else enterIcon; else -> null }
             if (drawn != null) {
                 // a filled arrow says Shift is on, an outline says it is off
-                drawn.setTint(if (accent) colors.onAccent else colors.ink)
+                drawn.setTint(if (solid) colors.onAccent else colors.ink)
                 val half = (if (k.id == Layouts.SHIFT && shifted) 14f else 12f) * dp
                 drawn.setBounds((s.r.centerX() - half).toInt(), (s.r.centerY() - half).toInt(), (s.r.centerX() + half).toInt(), (s.r.centerY() + half).toInt())
                 drawn.draw(c)

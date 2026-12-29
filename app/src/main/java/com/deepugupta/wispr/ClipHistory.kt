@@ -46,10 +46,23 @@ object ClipHistory {
             try { out.write(bytes); f.finishWrite(out) } catch (e: Exception) { f.failWrite(out); throw e }
         }.isSuccess
 
-    @Synchronized fun add(ctx: Context, text: String): Boolean {
+    private const val TIMES = "cliptimes.enc"
+
+    /** When each text was copied, kept as "time text" lines, encrypted like the clips. */
+    private fun times(ctx: Context): Map<String, Long> =
+        read(ctx, TIMES).orEmpty().associate { it.substringAfter(' ') to it.substringBefore(' ').toLong() }
+
+    fun listTimes(ctx: Context): List<Long> = times(ctx).let { t -> list(ctx).map { t[it] ?: 0L } }
+
+    @Synchronized fun add(ctx: Context, text: String, at: Long = System.currentTimeMillis()): Boolean {
         val t = text.take(MAX_CHARS)
         val old = read(ctx) ?: return false // never replace a list we could not read
-        return t.isNotBlank() && save(ctx, (listOf(t) + old.filter { it != t }).take(MAX))
+        if (t.isBlank()) return false
+        val times = times(ctx).toMutableMap()
+        times[t] = maxOf(at, times[t] ?: 0)
+        val new = (listOf(t) + old.filter { it != t }).sortedByDescending { times[it] ?: 0 }.take(MAX)
+        save(ctx, (new + pins(ctx)).distinct().map { "${times[it] ?: 0} $it" }, TIMES)
+        return save(ctx, new)
     }
 
     private const val MAX_IMAGES = 8
@@ -72,7 +85,7 @@ object ClipHistory {
     }.getOrDefault("")
 
     /** The picture is copied now: the other app's permission to read it does not last. Named by content, so a repeat is one entry. */
-    fun addImage(ctx: Context, uri: Uri) {
+    fun addImage(ctx: Context, uri: Uri, at: Long = System.currentTimeMillis()) {
         val type = ctx.contentResolver.getType(uri)?.takeIf { it.startsWith("image/") } ?: return
         val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: return
         val bytes = ctx.contentResolver.openInputStream(uri)?.use { input ->
@@ -84,7 +97,10 @@ object ClipHistory {
         if (bytes.isEmpty() || bytes.size > MAX_IMAGE_BYTES) return
         val name = MessageDigest.getInstance("SHA-256").digest(bytes).take(8).joinToString("") { "%02x".format(it) }
         val dir = imageDir(ctx).apply { mkdirs() }
-        File(dir, "$name.$ext").writeBytes(bytes)
+        val file = File(dir, "$name.$ext")
+        val last = maxOf(at, file.lastModified())
+        file.writeBytes(bytes)
+        file.setLastModified(last)
         images(ctx).drop(MAX_IMAGES).forEach { it.delete() }
     }
 
@@ -94,9 +110,11 @@ object ClipHistory {
             val cm = ctx.getSystemService(ClipboardManager::class.java) ?: return
             if (cm.primaryClipDescription?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return
             val item = cm.primaryClip?.getItemAt(0) ?: return
+            // when it was copied, not when it was read: reading it again must not move it up
+            val at = cm.primaryClipDescription?.timestamp?.takeIf { it > 0 } ?: System.currentTimeMillis()
             val text = item.text
-            if (text != null) add(ctx, text.toString())
-            else item.uri?.let { uri -> Thread { runCatching { addImage(ctx, uri) } }.start() }
+            if (text != null) add(ctx, text.toString(), at)
+            else item.uri?.let { uri -> Thread { runCatching { addImage(ctx, uri, at) } }.start() }
             Unit
         }
     }
@@ -109,5 +127,6 @@ object ClipHistory {
     @Synchronized fun clear(ctx: Context) {
         file(ctx).delete()
         images(ctx).forEach { it.delete() }
+        file(ctx, TIMES).delete()
     }
 }

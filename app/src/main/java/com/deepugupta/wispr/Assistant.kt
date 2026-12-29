@@ -38,12 +38,12 @@ object Assistant {
         when (st.str("lang")) { "hi" -> "hi"; "hinglish" -> "hinglish"; else -> "en" }
     }
 
-    private fun run(ctx: Context, done: (Boolean, String) -> Unit, block: (Store, String) -> String) {
+    private fun run(ctx: Context, done: (Boolean, String) -> Unit, block: (Store) -> String) {
         val app = ctx.applicationContext
         Engine.io {
             val st = Store.get(app)
             val r = try {
-                true to block(st, key(st))
+                true to block(st)
             } catch (e: GroqError) {
                 false to (e.message ?: "Provider error")
             } catch (e: Exception) {
@@ -98,15 +98,17 @@ object Assistant {
         val q = userText.trim().take(6000)
         if (q.isEmpty()) { done(false, "Type or say something first."); return }
         val app = ctx.applicationContext
-        run(app, done) { st, key ->
+        run(app, done) { st ->
             val msgs = JSONArray().put(JSONObject().put("role", "system").put("content", Prompts.chatSystem(style(st)) + if (search) today() + Prompts.SEARCH_NOTE else ""))
             val ctxTurns = synchronized(lock) { trimmed() }
             for ((r, t) in ctxTurns) msgs.put(JSONObject().put("role", r).put("content", t))
             msgs.put(JSONObject().put("role", "user").put("content", q))
             val chosen = st.str("chatModel")
             val answer = Engine.withRetry(app, onStatus) {
-                if (search) searchAny(st, key, msgs)
-                else completeAny(st, key, "chatModel", Models.textChain(chosen), msgs, 2048)
+                Ai.chat(st, msgs, search) {
+                    if (search) searchAny(st, key(st), msgs)
+                    else completeAny(st, key(st), "chatModel", Models.textChain(chosen), msgs, 2048)
+                }
             }
             synchronized(lock) {
                 turns += "user" to q
@@ -134,7 +136,8 @@ object Assistant {
         val app = ctx.applicationContext
         // read and delete the plain recording first: it must not stay behind when there is no key
         val audio = try { f.readBytes() } finally { f.delete() }
-        run(app, done) { st, key ->
+        run(app, done) { st ->
+            val key = key(st)
             val lang = st.str("lang")
             val base = st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
             val raw = Engine.withRetry(app, onStatus) { Engine.transcribeAny(st, key, audio, lang, Engine.whisperPrompt(st, lang), base) }

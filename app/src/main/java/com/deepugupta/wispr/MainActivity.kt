@@ -6,6 +6,12 @@
  */
 package com.deepugupta.wispr
 
+import androidx.core.view.children
+import android.widget.ScrollView
+import android.widget.LinearLayout
+import android.widget.EditText
+import android.widget.Button
+import android.text.InputType
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.deepugupta.wispr.kb.Themes
@@ -166,6 +172,10 @@ class MainActivity : Activity() {
             i.removeExtra("ask")
             runCatching { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), PICK_PHOTO) }
         }
+        if (i != null && i.getStringExtra("ask") == "ai") {
+            i.removeExtra("ask")
+            aiAccounts()
+        }
         when (i?.getStringExtra("update")) {
             "install" -> { i.removeExtra("update"); Notif.cancelUpdate(this); startUpdate() }
             "show" -> {
@@ -176,6 +186,51 @@ class MainActivity : Activity() {
             }
         }
     }
+
+    /** ChatGPT sign-in and the other AI providers. Saved keys are never shown again: blank keeps them. */
+    private fun aiAccounts() {
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, 0, pad, 0) }
+        fun field(name: String, key: String, secret: Boolean = false) = EditText(this).apply {
+            hint = if (secret && store.str(key).isNotEmpty()) "$name (saved)" else name
+            inputType = InputType.TYPE_CLASS_TEXT or if (secret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI
+            if (!secret) setText(store.str(key))
+            tag = key
+            box.addView(this)
+        }
+        val signedIn = Ai.signedIn(store)
+        box.addView(Button(this).apply {
+            text = if (signedIn) "Sign out of ChatGPT" else "Continue with ChatGPT"
+            setOnClickListener {
+                if (signedIn) { Ai.signOut(store); toast("Signed out") } else signInChatGpt()
+            }
+        })
+        field("ChatGPT model (${Ai.GPT_MODEL})", "gptModel")
+        field("OpenRouter API key", "orKey", true)
+        field("OpenRouter model (${Ai.ROUTER_MODEL})", "orModel")
+        field("Other OpenAI-compatible URL (https://…/v1)", "cxUrl")
+        field("Its API key", "cxKey", true)
+        field("Its model", "cxModel")
+        AlertDialog.Builder(this).setTitle("AI accounts").setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton("Save") { _, _ ->
+                box.children.filterIsInstance<EditText>().forEach {
+                    val value = it.text.toString().trim()
+                    val secret = it.inputType and InputType.TYPE_MASK_VARIATION == InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    if (value.isNotEmpty() || !secret) store.put(it.tag as String, value)
+                }
+            }
+            .setNeutralButton("Remove keys") { _, _ -> store.put("orKey", ""); store.put("cxKey", "") }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    private fun signInChatGpt() = Thread {
+        val result = runCatching {
+            Ai.signIn(store) { url -> runOnUiThread { safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+        }
+        runOnUiThread { toast(result.fold({ "ChatGPT connected" }, { it.message ?: "Sign-in failed" })) }
+    }.start()
 
     /** Update now: needs "Install unknown apps" allowed for Wispr once (Android 8+ rule). */
     private fun startUpdate() {
@@ -395,6 +450,8 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun removeKey() { store.apiKey = "" }
+
+        @JavascriptInterface fun aiAccounts() { runOnUiThread { this@MainActivity.aiAccounts() } }
 
         /** Checks the saved key without writing it, so a late answer cannot undo Remove or a new key. */
         @JavascriptInterface

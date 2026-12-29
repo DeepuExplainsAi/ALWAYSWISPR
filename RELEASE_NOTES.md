@@ -1,3 +1,8 @@
+## Wispr v5.9.3-beta.1
+
+- Ask AI on the keyboard; ChatGPT sign-in, OpenRouter and other OpenAI-compatible providers with Groq fallback.
+- Emoji row switch; photo theme brightness and key borders; clipboard shows the latest copy first.
+
 ## Wispr v5.9.2-beta.2
 
 A full typing keyboard with voice typing built in. Typing works offline; voice and AI use your own free Groq key. No Wispr server.

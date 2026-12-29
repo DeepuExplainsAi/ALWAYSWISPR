@@ -207,6 +207,7 @@ button:active{transform:scale(.95)}
 
     <!-- CHAT -->
     <section id="t-chat" class="hidden">
+      <button class="chip hidden" id="aiAccounts">⚙ AI accounts</button>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <div class="vlive hidden" id="vlive" role="status"><i></i><span id="vliveT">Listening… 0:00</span></div>
       <div class="composer">
@@ -313,17 +314,21 @@ button:active{transform:scale(.95)}
   /* ---------- keyboard themes ---------- */
   function renderTheme(){
     if (!N.themes) return;
+    S = JSON.parse(N.getSettings());
     const { chosen, list } = JSON.parse(N.themes()), groups = {};
     list.forEach(x => (groups[x.group] ||= []).push(x));
     const tile = (id, style, inner, label) => `<button class="tile" data-theme-id="${id}" aria-label="${label || id}" aria-pressed="${id === chosen}" style="${style}">${inner}</button>`;
-    $("t-theme").innerHTML = `<div class="lbl">My photo</div><div class="tiles">${tile("photo", "background:var(--sunk)", "+", "Choose a photo")}</div>` +
+    $("t-theme").innerHTML = `<div class="lbl">My photo</div><div class="tiles">${tile("photo", "background:var(--sunk)", "+", "Choose a photo")}${tile("usephoto", "background:var(--sunk)", "✓", "Use my photo")}</div>` +
+      (chosen === "photo" ? `<div class="row"><b>Brightness</b><input type="range" id="bright" min="0" max="100" value="${+S.kbBright}" aria-label="Brightness"></div>
+        <div class="row"><b>Key borders</b><input type="checkbox" class="switch" id="borders" aria-label="Key borders" ${S.kbBorders ? "checked" : ""}></div>` : "") +
       Object.entries(groups).map(([name, items]) => `<div class="lbl">${name}</div><div class="tiles">` +
         items.map(x => tile(x.id, `background:linear-gradient(${x.top},${x.bottom})`, `<i style="background:${x.accent}"></i>`)).join("") +
         (name === "Default" ? tile("auto", "background:linear-gradient(90deg,#eceff1 50%,#1f1f1f 50%)", "", "System auto") : "") + "</div>").join("");
   }
+  $("t-theme").onchange = () => N.photoLook(+$("bright").value, $("borders").checked);
   $("t-theme").onclick = e => {
     const id = e.target.closest("[data-theme-id]")?.dataset.themeId;
-    if (id === "photo") N.pickPhoto(); else if (id) N.setTheme(id);
+    if (id === "photo") N.pickPhoto(); else if (id === "usephoto") N.setTheme("photo"); else if (id) N.setTheme(id);
   };
 
   /* ---------- tabs ---------- */
@@ -338,7 +343,7 @@ button:active{transform:scale(.95)}
     ["home","edit","chat","models","clip","emoji","theme"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
     if (t === "home") renderHome();
     if (t === "edit") renderEdit();
-    if (t === "chat") renderChat();
+    if (t === "chat") { renderChat(); const ask = N.takeAsk ? N.takeAsk() : ""; if (ask) { q.value = ask; send(); } }
     if (t === "models") renderModels();
     if (t === "clip") renderClip();
     if (t === "theme") renderTheme();
@@ -386,7 +391,7 @@ button:active{transform:scale(.95)}
   function renderChat(extra){
     const box = $("msgs");
     if (!chat.length && !extra){
-      box.innerHTML = `<div class="empty"><b>Wispr AI</b>Chat on any screen with your Groq key. Type, or tap the mic and speak Hinglish, Hindi or any language.<div class="sugs">${SUGS.map(s => `<button class="chip" data-sug="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>`;
+      box.innerHTML = `<div class="empty"><b>Wispr AI</b>Chat on any screen with ChatGPT, OpenRouter or Groq. Type, or tap the mic and speak Hinglish, Hindi or any language.<div class="sugs">${SUGS.map(s => `<button class="chip" data-sug="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>`;
       return;
     }
     box.innerHTML = chat.map((m,i) => m.role === "user"
@@ -413,6 +418,7 @@ button:active{transform:scale(.95)}
   q.addEventListener("blur", () => { if (typeof N.sourceText !== "function") N.keyboard(false); });
   q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
   $("send").onclick = send;
+  if (N.openAi) { $("aiAccounts").classList.remove("hidden"); $("aiAccounts").onclick = () => N.openAi(); }
   async function send(){
     const text = q.value.trim(); if (!text || chatBusy) return;
     chatBusy = true; q.value = ""; syncSend();
@@ -698,8 +704,11 @@ button:active{transform:scale(.95)}
     const pins = N.pins ? JSON.parse(N.pins()) : [];
     $("clipList").innerHTML = list.map((t,i) => `<div class="clip"><button class="ct" data-i="${i}"><span>${esc(t)}</span></button>${N.pins ? `<button class="ibtn" data-pin="${i}" aria-label="Pin" aria-pressed="${pins.includes(t)}" style="opacity:${pins.includes(t) ? 1 : .35}">📌</button>` : ""}<button class="ibtn" data-del="${i}" aria-label="Remove">✕</button></div>`).join("")
       || "";
+    const at = N.clipTimes ? JSON.parse(N.clipTimes()) : [];
+    [...$("clipList").children].forEach((el, i) => { el.dataset.at = at[i] || 0; el.dataset.pinned = +pins.includes(list[i]); });
     const pics = N.images ? JSON.parse(N.images()) : [];
-    $("clipList").insertAdjacentHTML("afterbegin", pics.map(p => `<div class="clip"><button class="ct" data-img="${esc(p.name)}"><img src="${esc(p.src)}" alt="Copied picture" style="max-height:90px;max-width:100%;border-radius:8px"></button><button class="ibtn" data-unimg="${esc(p.name)}" aria-label="Remove">✕</button></div>`).join(""));
+    $("clipList").insertAdjacentHTML("afterbegin", pics.map(p => `<div class="clip" data-at="${p.at || 0}"><button class="ct" data-img="${esc(p.name)}"><img src="${esc(p.src)}" alt="Copied picture" style="max-height:90px;max-width:100%;border-radius:8px"></button><button class="ibtn" data-unimg="${esc(p.name)}" aria-label="Remove">✕</button></div>`).join(""));
+    $("clipList").append(...[...$("clipList").children].sort((a, b) => (b.dataset.pinned || 0) - (a.dataset.pinned || 0) || b.dataset.at - a.dataset.at));
     if (!list.length && !pics.length) $("clipList").innerHTML = `<p class="note">Nothing yet. Text and pictures you copy show up here.</p>`;
     $("clipClear").classList.toggle("hidden", !list.length && !pics.length);
     $("clipList").onclick = e => {
@@ -716,6 +725,7 @@ button:active{transform:scale(.95)}
   if (IME) {
     $("editSrc").readOnly = true; $("editOwn").classList.add("hidden");
     $("sizeBtn").classList.add("hidden"); $("q").readOnly = true;
+    if (N.startSearch && N.canSearch()) $("q").onclick = () => N.startSearch("ai"); // typed on the keys
   }
 
   /* ---------- models ---------- */

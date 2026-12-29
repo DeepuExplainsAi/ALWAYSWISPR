@@ -56,6 +56,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         fun markForDelete(n: Int?)
         fun search(kind: String, query: String): Boolean
         fun askPhotos()
+        fun ask(text: String): Boolean
     }
 
     private val store = Store.get(ime.applicationContext)
@@ -76,6 +77,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private lateinit var searchBox: LinearLayout
     private lateinit var searchText: TextView
     private lateinit var searchRows: LinearLayout
+    private lateinit var emojiRow: LinearLayout
     private var selecting = false
     private var field = ""
     /** A password box: nothing is suggested, remembered or copied from it. */
@@ -142,6 +144,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         }
         tools = LinearLayout(ime).apply {
             listOf(
+                icon(R.drawable.kb_m_ai, "Ask AI") { startSearch("ai") },
                 icon(R.drawable.kb_gif, "GIFs") { host.panel("gif") },
                 icon(R.drawable.kb_settings, "Settings") { host.openApp() },
                 icon(R.drawable.kb_palette, "Theme") { host.panel("theme") },
@@ -227,6 +230,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         }
         keys = KeysView(ime, this).apply {
             colors = this@Board.colors
+            borders = store.str("kbTheme") != Themes.PHOTO || store.bool("kbBorders")
             // Gboard's proportions: a row follows the screen's width, so keys keep their shape on every phone
             val m = ime.resources.displayMetrics
             val wide = minOf(m.widthPixels, m.heightPixels) / m.density
@@ -258,6 +262,9 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
                 }, LinearLayout.LayoutParams(-1, dp(40)))
             }
             addView(searchBox, LinearLayout.LayoutParams(-1, -2))
+            emojiRow = LinearLayout(ime)
+            addView(emojiRow, LinearLayout.LayoutParams(-1, dp(40)))
+            fillEmojiRow()
             addView(strip, LinearLayout.LayoutParams(-1, dp(48)))
             val hand = store.str("kbHand")
             val side = if (hand == "Off") 0 else ime.resources.displayMetrics.widthPixels / 6
@@ -280,12 +287,35 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     }
 
     /** Height of the strip and keys, without the search box above them. */
-    val keysHeight get() = strip.height + keys.height + view.paddingTop + view.paddingBottom
+    val keysHeight get() = (if (emojiRow.visibility == View.VISIBLE) emojiRow.height else 0) + strip.height + keys.height + view.paddingTop + view.paddingBottom
 
     fun openMenu() = show(Page.MENU)
 
+    private val recentEmoji get() = store.str("kbEmojiRecent").split(' ').filter { it.isNotEmpty() }
+
+    /** An emoji typed from the emoji page moves to the front of the row. */
+    fun used(text: String) {
+        if (text.isEmpty() || text.length > 12 || text.codePointAt(0) < 0x2600) return
+        store.put("kbEmojiRecent", (listOf(text) + recentEmoji).distinct().take(10).joinToString(" "))
+        fillEmojiRow()
+    }
+
+    private fun fillEmojiRow() {
+        emojiRow.visibility = if (store.bool("kbEmojiRow") && !secret) View.VISIBLE else View.GONE
+        emojiRow.removeAllViews()
+        (recentEmoji + "😂 😘 😀 ❤️ 😭 ❣️ 😄 💀 🫡 😉".split(' ')).distinct().take(10).forEach { e ->
+            emojiRow.addView(TextView(ime).apply {
+                text = e
+                textSize = 22f
+                gravity = Gravity.CENTER
+                setOnClickListener { type(e) }
+            }, LinearLayout.LayoutParams(0, -1, 1f))
+        }
+    }
+
     fun startSearch(kind: String) {
         queryKind = kind
+        searchText.ellipsize = if (kind == "ai") TextUtils.TruncateAt.START else TextUtils.TruncateAt.END
         query = StringBuilder()
         searchBox.visibility = View.VISIBLE
         keys.searching = true
@@ -306,7 +336,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         val q = query ?: return
         cursorOn = true
         blink.run()
-        searchRows.visibility = if (q.isEmpty()) View.VISIBLE else View.GONE
+        searchRows.visibility = if (q.isEmpty() && queryKind != "ai") View.VISIBLE else View.GONE
         vowelsAfter(q.lastOrNull())
     }
 
@@ -317,7 +347,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             val q = query ?: return
             // the hidden cursor keeps its width, so the words never shift
             val cursor = SpannableString("|").apply { if (!cursorOn) setSpan(ForegroundColorSpan(Color.TRANSPARENT), 0, 1, 0) }
-            searchText.text = if (q.isEmpty()) TextUtils.concat(cursor, "Search KLIPY") else TextUtils.concat(q.toString(), cursor)
+            searchText.text = if (q.isEmpty()) TextUtils.concat(cursor, if (queryKind == "ai") "Ask AI anything" else "Search KLIPY") else TextUtils.concat(q.toString(), cursor)
             cursorOn = !cursorOn
             searchText.postDelayed(this, 500)
         }
@@ -329,7 +359,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     }
 
     private fun find(words: String) {
-        if (host.search(queryKind, words)) endSearch() // busy with dictation: keep the words
+        if (queryKind == "ai") { if (words.isNotEmpty() && host.ask(words) || words.isEmpty() && host.ask("")) endSearch() }
+        else if (host.search(queryKind, words)) endSearch() // busy with dictation: keep the words
     }
 
     /** A tick when the keyboard or the pill opens, if Vibrate is on. */
@@ -374,6 +405,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         if (!same && query != null) { query = null; searchBox.visibility = View.GONE; keys.searching = false }
         inputType = type
         secret = password
+        fillEmojiRow()
         incognito = (info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
         field = when {
             cls != InputType.TYPE_CLASS_TEXT -> ""
@@ -413,7 +445,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             Page.CURSOR -> Layouts.editPad(selecting)
             Page.LANGS -> Layouts.languageList(used.map { it.code }, langPage)
             Page.MENU -> Layouts.menu(
-                listOf(":numrow" to "kbNumRow", ":glide" to "kbGlide", ":correct" to "kbCorrect", ":sound" to "kbSound", ":vibrate" to "kbVibrate", ":caps" to "kbCaps", ":suggest" to "kbSuggest", ":shots" to "kbShots".takeIf { Screenshots.allowed(ime) }.orEmpty())
+                listOf(":numrow" to "kbNumRow", ":glide" to "kbGlide", ":correct" to "kbCorrect", ":sound" to "kbSound", ":vibrate" to "kbVibrate", ":caps" to "kbCaps", ":suggest" to "kbSuggest", ":shots" to "kbShots".takeIf { Screenshots.allowed(ime) }.orEmpty(), ":emojirow" to "kbEmojiRow")
                     .filter { it.second.isNotEmpty() && store.bool(it.second) }.map { it.first }.toSet(),
                 store.str("kbHeight"), store.str("kbPill"), store.str("kbHand")
             )
@@ -498,6 +530,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             ":vibrate" -> flip("kbVibrate")
             ":caps" -> flip("kbCaps")
             ":suggest" -> flip("kbSuggest")
+            ":emojirow" -> { flip("kbEmojiRow"); fillEmojiRow() }
             ":shots" -> if (Screenshots.allowed(ime)) flip("kbShots") else host.askPhotos()
             ":height" -> cycle("kbHeight", listOf("XS", "S", "M", "L", "Gboard", "XL"))
             ":pill" -> cycle("kbPill", listOf("S", "M", "L"))
@@ -544,7 +577,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private fun type(s: String) {
         query?.let { q ->
-            if (q.length < 40) q.append(s)
+            if (q.length < if (queryKind == "ai") 1000 else 40) q.append(s)
             if (shift == 1) { shift = 0; show(page) }
             return showQuery()
         }
@@ -588,7 +621,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     fun backspace() {
         query?.let { q ->
-            if (q.isNotEmpty()) q.deleteCharAt(q.length - 1)
+            if (q.isNotEmpty()) q.setLength(q.offsetByCodePoints(q.length, -1))
             return showQuery()
         }
         val c = ic ?: return
@@ -684,7 +717,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         val shot = Screenshots.latest(ime)?.takeIf { it.id != shotUsed && it.time > clipTime() } ?: return false
         val thumb = Screenshots.thumbnail(ime, shot) ?: return false
         // a screenshot goes into the Clipboard page too, as in Gboard
-        if (shot.id != shotSaved && store.bool("keepHist")) Thread { runCatching { ClipHistory.addImage(ime, shot.uri) } }.start()
+        if (shot.id != shotSaved && store.bool("keepHist")) Thread { runCatching { ClipHistory.addImage(ime, shot.uri, shot.time) } }.start()
         shotSaved = shot.id
         suggest(emptyList())
         shotOffer = shot

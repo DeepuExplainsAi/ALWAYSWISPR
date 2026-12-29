@@ -4,6 +4,7 @@ Updated 29 December 2026.
 
 - **No Wispr server and no account.** We do not collect your data.
 - **Stays on your phone:** your Groq key (encrypted), dictation history, clipboard history and typing.
+- **AI chat providers:** if you add them, Ask AI questions and the chat so far go to ChatGPT (your signed-in account), OpenRouter or your own server; Groq is the fallback.
 - **Groq:** when you use voice or AI, the audio and text are sent to Groq (or your custom API URL) over HTTPS with your key. On Android, up to 400 characters already in the box are sent as context, never from password fields.
 - **KLIPY (GIFs and stickers):** your search words and a random ID are sent to KLIPY.
 - **Ads:** none are shown.
