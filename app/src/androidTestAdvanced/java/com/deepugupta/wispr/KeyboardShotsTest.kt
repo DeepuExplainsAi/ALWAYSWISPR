@@ -64,6 +64,8 @@ class KeyboardShotsTest {
                 fun bar(x: Float) { device.click((device.displayWidth * x).toInt(), (device.displayHeight * 0.935f).toInt()) }
                 bar(.575f); shot("stickers", 7000)
                 bar(.42f); shot("gif", 7000)
+                repeat(3) { i -> device.swipe(160, 540, 160, 440, 30); shot("gif-scroll$i", 3000) }
+                repeat(3) { device.swipe(160, 430, 160, 620, 8) }; Thread.sleep(1500)
                 bar(.73f); shot("text-faces")
                 bar(.42f); Thread.sleep(5000)
                 device.click((device.displayWidth * .11f).toInt(), (device.displayHeight * .60f).toInt())
