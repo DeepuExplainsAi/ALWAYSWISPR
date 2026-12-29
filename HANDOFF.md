@@ -1,5 +1,16 @@
 # Wispr handoff (read first)
 
+## 2026-12-29: Play Protect blocked beta.7; beta.8 published (pre-release)
+
+- Owner: beta.6 installs, beta.7 is blocked by Play Protect as harmful (Vivo phone).
+- beta.4-7 Advanced APKs have identical permissions, components and cert; no accessibility service.
+- **Cause NOT proven.** Leading guess: the automatic clipboard offer added after beta.6. beta.8 removes it (history and pinning stay).
+- beta.8 also keeps the settings header below the status bar (insets now on a frame around the WebView). Not checked on a phone.
+- CI passed: release build, device test API 34/36 (real-Groq test skipped, branch exp/nokey), PC build.
+- beta.8 APK: no accessibility service. `hasFragileUserData` is on, so uninstall can offer "Keep app data"; apps cannot pre-tick it.
+- NEXT: owner installs beta.8. If still blocked, check the rest of the beta.6..beta.7 diff and/or file the appeal:
+  https://support.google.com/googleplay/android-developer/contact/protectappeals
+
 ## LATEST: read this first
 - Owner (2026-12-28): "check everything, show screenshots, update handoff, THEN publish the pre-release" (v5.9.0-beta.7).
   Release only if the device test passes on the code head. Screenshots of keyboard, panels, PC and app shown.
