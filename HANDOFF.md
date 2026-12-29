@@ -1,5 +1,10 @@
 # Wispr handoff (read first)
 
+## 2026-12-29: Play Protect appeal submitted
+
+- Submitted by the owner for beta.8 (SHA-256 002b0783...47f5e1, VirusTotal 0/67). Google says no reply will be sent.
+- Check by reinstalling the same beta.8 APK after a few days.
+
 ## 2026-12-29: control build also blocked
 
 - Owner: the control build (beta.6 code, build 177) is blocked too. So beta.7 code is unlikely the cause; Play Protect seems to block new builds of this app (inference, Google gives no reason).
