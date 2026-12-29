@@ -72,6 +72,10 @@ button{background:none;border:0;cursor:pointer}
 .big:disabled{opacity:.5}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .note{font-size:.78rem;color:var(--ink-3);margin-top:8px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{position:relative;height:62px;border-radius:14px;border:2px solid var(--line);font-size:1.6rem}
+.tile[aria-pressed="true"]{border-color:var(--ink);border-width:3px}
+.tile i{position:absolute;right:8px;bottom:8px;width:14px;height:14px;border-radius:50%}
 
 /* chat */
 #t-chat{display:flex;flex-direction:column;height:100%}
@@ -227,6 +231,8 @@ button:active{transform:scale(.95)}
       </div>
     </section>
 
+    <section id="t-theme" class="hidden"></section>
+
     <!-- EMOJI (opened by the keyboard's emoji key) -->
     <section id="t-emoji" class="hidden">
       <div class="ebar" id="ecats"></div>
@@ -300,6 +306,22 @@ button:active{transform:scale(.95)}
     const on = el.querySelector('[aria-pressed="true"]'); if (on) on.scrollIntoView({inline:"center", block:"nearest"});
   }
 
+  /* ---------- keyboard themes ---------- */
+  function renderTheme(){
+    if (!N.themes) return;
+    const { chosen, list } = JSON.parse(N.themes()), groups = {};
+    list.forEach(x => (groups[x.group] ||= []).push(x));
+    const tile = (id, style, inner, label) => `<button class="tile" data-theme-id="${id}" aria-label="${label || id}" aria-pressed="${id === chosen}" style="${style}">${inner}</button>`;
+    $("t-theme").innerHTML = `<div class="lbl">My photo</div><div class="tiles">${tile("photo", "background:var(--sunk)", "+", "Choose a photo")}</div>` +
+      Object.entries(groups).map(([name, items]) => `<div class="lbl">${name}</div><div class="tiles">` +
+        items.map(x => tile(x.id, `background:linear-gradient(${x.top},${x.bottom})`, `<i style="background:${x.accent}"></i>`)).join("") +
+        (name === "Default" ? tile("auto", "background:linear-gradient(90deg,#eceff1 50%,#1f1f1f 50%)", "", "System auto") : "") + "</div>").join("");
+  }
+  $("t-theme").onclick = e => {
+    const id = e.target.closest("[data-theme-id]")?.dataset.themeId;
+    if (id === "photo") N.pickPhoto(); else if (id) N.setTheme(id);
+  };
+
   /* ---------- tabs ---------- */
   let tab = "home";
   function go(t){
@@ -309,12 +331,13 @@ button:active{transform:scale(.95)}
     if (vOn) stopVoice(true);
     if (editVoice) { editVoice = false; N.voiceCancel(); }
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
-    ["home","edit","chat","models","clip","emoji"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
+    ["home","edit","chat","models","clip","emoji","theme"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
     if (t === "home") renderHome();
     if (t === "edit") renderEdit();
     if (t === "chat") renderChat();
     if (t === "models") renderModels();
     if (t === "clip") renderClip();
+    if (t === "theme") renderTheme();
     document.body.classList.toggle("emo", t === "emoji");
     if (t === "emoji") renderEmoji();
     if (t !== "chat") { $("q").blur(); }
@@ -687,7 +710,7 @@ button:active{transform:scale(.95)}
   loadModels(); renderHome(); syncSend();
   const h = new URLSearchParams(location.hash.slice(1));
   const t0 = h.get("tab");
-  go(["home","edit","chat","models","emoji"].includes(t0) || (t0 === "clip" && typeof N.clips === "function") ? t0 : "home");
+  go(["home","edit","chat","models","emoji","theme"].includes(t0) || (t0 === "clip" && typeof N.clips === "function") ? t0 : "home");
 })();
 </script>
 </body>

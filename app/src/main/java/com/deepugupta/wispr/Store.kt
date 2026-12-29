@@ -164,7 +164,7 @@ class Store private constructor(private val app: Context) {
         if (k == "key") return false
         val def = DEF[k] ?: return false
         return when {
-            def is Boolean && v is Boolean -> { put(k, v); true }
+            def is Boolean && v is Boolean -> { if (k == "kbDark") put("kbTheme", ""); put(k, v); true }
             def is String && v is String && v.length <= 20000 -> { put(k, v); true }
             else -> false
         }
@@ -269,7 +269,7 @@ class Store private constructor(private val app: Context) {
     companion object {
         const val MAX = 40
         val DEF: Map<String, Any> = linkedMapOf<String, Any>(
-            "key" to "", "kbDark" to true, "mode" to "polish", "lang" to "auto", "deva" to false, "target" to "en",
+            "key" to "", "kbDark" to true, "kbTheme" to "", "mode" to "polish", "lang" to "auto", "deva" to false, "target" to "en",
             "stt" to Models.DEFAULT_STT, "llm" to Models.DEFAULT_LLM,
             "chatModel" to Models.BACKUP_LLM,
             "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to true,

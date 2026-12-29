@@ -43,6 +43,7 @@ import android.widget.Toast
 import android.widget.ImageView
 import android.widget.ImageButton
 import com.deepugupta.wispr.kb.Board
+import com.deepugupta.wispr.kb.Themes
 import android.view.inputmethod.ExtractedTextRequest
 import android.graphics.Typeface
 import androidx.webkit.WebViewAssetLoader
@@ -99,9 +100,10 @@ class WisprImeService : InputMethodService() {
     private var deleteKey: DeleteKey? = null
 
     override fun onCreateInputView(): View {
+        if (store.str("kbTheme") == "auto") store.put("kbDark", resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
         val c = colors()
         val outer = FrameLayout(this).apply {
-            setBackgroundColor(c.bg)
+            if (BuildConfig.ADVANCED) background = Themes.background(context, store.str("kbTheme"), c.bg) else setBackgroundColor(c.bg)
             // Android 15+ draws the keyboard behind the navigation bar: keep the bottom row above it.
             reserveNavBar(this, 0)
             setOnApplyWindowInsetsListener { v, insets ->
@@ -242,7 +244,11 @@ class WisprImeService : InputMethodService() {
 
     private fun advancedView(outer: FrameLayout): View {
         val b = Board(this, object : Board.Host {
-            override fun panel(tab: String) { if (!recording && !busy) openMiniPanel(tab) }
+            override fun panel(tab: String) {
+                if (recording || busy) return
+                if (tab == "gif" && BuildConfig.KLIPY_KEY.isNotEmpty()) pendingSearch = JSONObject().put("kind", "gifs").put("q", 0).toString()
+                openMiniPanel(if (tab == "gif") "emoji" else tab)
+            }
             override fun switchKeyboard() = this@WisprImeService.switchKeyboard()
             override fun openApp() = openWispr(null)
             override fun rebuild() {
@@ -406,6 +412,7 @@ class WisprImeService : InputMethodService() {
 
     private fun toggleTheme() {
         if (recording || busy) return
+        store.put("kbTheme", "")
         store.put("kbDark", !store.bool("kbDark"))
         setInputView(onCreateInputView())
         tintNavBar()
@@ -505,7 +512,7 @@ class WisprImeService : InputMethodService() {
 
     private var adWeb: WebView? = null
 
-    /** A KLIPY banner above GIFs and stickers. Its own WebView with no bridge: ad code must never reach typing. */
+    /** A KLIPY banner under GIFs and stickers, never over the typing keys. Its own WebView with no bridge: ad code must never reach typing. */
     private fun showAd(html: String) {
         val box = panelBox ?: return
         val panel = panelWeb ?: return
@@ -531,8 +538,8 @@ class WisprImeService : InputMethodService() {
             }
             loadDataWithBaseURL("https://api.klipy.com/", "<meta name=viewport content='width=device-width'><body style='margin:0;display:flex;justify-content:center'>$html", "text/html", "utf-8", null)
         }
-        box.addView(ad, FrameLayout.LayoutParams(-1, dp(AD_DP), Gravity.TOP))
-        panel.layoutParams = (panel.layoutParams as FrameLayout.LayoutParams).apply { topMargin = dp(AD_DP) }
+        box.addView(ad, FrameLayout.LayoutParams(-1, dp(AD_DP), Gravity.BOTTOM))
+        panel.layoutParams = (panel.layoutParams as FrameLayout.LayoutParams).apply { bottomMargin = dp(AD_DP) }
         adWeb = ad
     }
 
@@ -541,7 +548,7 @@ class WisprImeService : InputMethodService() {
         adWeb = null
         panelBox?.removeView(ad)
         ad.destroy()
-        panelWeb?.let { it.layoutParams = (it.layoutParams as FrameLayout.LayoutParams).apply { topMargin = 0 } }
+        panelWeb?.let { it.layoutParams = (it.layoutParams as FrameLayout.LayoutParams).apply { bottomMargin = 0 } }
     }
 
     private fun openMiniPanel(tab: String) {
@@ -653,6 +660,20 @@ class WisprImeService : InputMethodService() {
         @JavascriptInterface fun backspace() { h.post { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) } }
 
         @JavascriptInterface fun klipyKey(): String = BuildConfig.KLIPY_KEY
+        @JavascriptInterface fun themes(): String = Themes.json(this@WisprImeService, store.str("kbTheme"))
+        @JavascriptInterface fun setTheme(id: String) {
+            h.post {
+                val theme = Themes.all(this@WisprImeService).find { it.id == id }
+                if (recording || busy || (theme == null && id != "auto")) return@post
+                store.put("kbTheme", id)
+                theme?.let { store.put("kbDark", it.dark) }
+                setInputView(onCreateInputView())
+                board?.start(currentInputEditorInfo)
+                tintNavBar()
+            }
+        }
+        @JavascriptInterface fun pickPhoto() { h.post { closeMiniPanel(); openWispr("photo") } }
+
         @JavascriptInterface fun adHeight(): Int = if (BuildConfig.ADVANCED) AD_DP else 0
         @JavascriptInterface fun showAd(html: String) { h.post { if (panelOpen) this@WisprImeService.showAd(html) } }
         @JavascriptInterface fun hideAd() { h.post { this@WisprImeService.hideAd() } }

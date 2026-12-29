@@ -1,7 +1,9 @@
 ## Wispr v5.9.0-beta.9: Advanced Whisper Keyboard
 
 ### New in beta.9
-- A small KLIPY ad may show above GIFs and stickers (Advanced keyboard only). Ads cannot read what you type. See PRIVACY.md.
+- Keyboard themes: light, dark, system, colours, gradients, or your own photo (palette button).
+- A GIF button on the toolbar. Emoji stay on the key next to the comma.
+- A small KLIPY ad may show under GIFs and stickers (Advanced keyboard only). Ads cannot read what you type. See PRIVACY.md.
 - The mode button shows the current mode: pencil (Write), sparkle (Polish), 文A (Translate). Tap for the next one.
 - The Hindi keyboard is now "abc → हिन्दी": type in English letters, get Hindi. Full Hindi keys are still in Languages.
 - GPT-OSS 120B now cleans up and translates dictation by default.

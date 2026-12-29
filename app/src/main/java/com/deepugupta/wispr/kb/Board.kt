@@ -107,8 +107,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     /** Builds the views; [dark] picks the palette. */
     fun build(dark: Boolean): View {
         fun c(hex: String) = Color.parseColor(hex)
-        colors = if (dark) KeysView.Colors(c("#393939"), c("#474747"), c("#E3E3E3"), c("#A8A8A8"), c("#BDBDBD"), c("#1F1F1F"), c("#5A5A5A"))
-        else KeysView.Colors(c("#FFFFFF"), c("#D7DBE0"), c("#1F1F1F"), c("#5F6368"), c("#5F6368"), Color.WHITE, c("#FFFFFF"))
+        colors = Themes.colors(ime, store.str("kbTheme"), dark)
 
         fun text(size: Float) = TextView(ime).apply {
             gravity = Gravity.CENTER
@@ -130,10 +129,10 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         translate = icon(R.drawable.kb_translate, "Translate") { nextMode() }
         tools = LinearLayout(ime).apply {
             listOf(
-                icon(R.drawable.kb_sticker, "Emoji, GIFs and stickers") { host.panel("emoji") },
+                icon(R.drawable.kb_gif, "GIFs") { host.panel("gif") },
                 icon(R.drawable.kb_settings, "Settings") { host.openApp() },
                 translate,
-                icon(R.drawable.kb_palette, "Theme") { store.put("kbDark", !store.bool("kbDark")); host.rebuild() },
+                icon(R.drawable.kb_palette, "Theme") { host.panel("theme") },
             ).forEach { addView(it, LinearLayout.LayoutParams(0, -1, 1f)) }
         }
         chips = List(3) { i -> text(15f).apply { setOnClickListener { pick(i) } } }
@@ -459,7 +458,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             ":ai" -> { show(Page.LETTERS); host.panel("home") }
             ":app" -> host.openApp()
             ":switch" -> host.switchKeyboard()
-            ":theme" -> { store.put("kbDark", !store.bool("kbDark")); host.rebuild() }
+            ":theme" -> { show(Page.LETTERS); host.panel("theme") }
             ":numrow" -> flip("kbNumRow")
             ":glide" -> flip("kbGlide")
             ":correct" -> flip("kbCorrect")

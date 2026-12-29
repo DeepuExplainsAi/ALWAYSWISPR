@@ -1,5 +1,25 @@
 # Wispr handoff (read first)
 
+## 2026-12-29: beta.9 in progress (read this first)
+
+Owner asked (in order):
+1. KLIPY ads in the Advanced keyboard. Then: NOT above the keyboard, user experience must not suffer. No extra "ads" wording on the keyboard.
+2. Toolbar mode button: tap cycles Write > Polish > Translate, with a better icon.
+3. What is Glide (answer: slide over letters without lifting to type a word; English/Hinglish only; on/off in the menu). Tell him in chat.
+4. Update the privacy policy, then a new pre-release.
+5. Themes like Gboard (his screenshots: default, colours, gradients, "+" own theme).
+6. The big emoji-style button on top of the keyboard should be GIF.
+
+Done in code (CI and phone checks NOT done yet unless a later entry says so):
+- Ad: own WebView with no JS bridge (WisprImeService.showAd), a 50dp strip at the BOTTOM of the GIF/sticker panel only. KLIPY's test ad showed on the emulator (it carries KLIPY's own "AD" badge). Never render ad HTML inside panel.html: the bridge reaches iframes.
+- Mode icons: pencil, sparkle, 文A (kb_mode_write/polish, kb_translate).
+- PRIVACY.md new; README, release notes, in-app privacy lines mention ads.
+- Themes: kb/Themes.kt, panel.html #t-theme, key kbTheme; own photo via MainActivity picker. Gboard's landscape photos are not included.
+- GIF button on the toolbar (kb_gif); emoji stay on the comma key long press.
+
+Left: build + device test + screenshots, check themes and ad position in shots, tag v5.9.0-beta.9 and desktop-v5.9.0-beta.9, send direct link (Play Protect: More details > Install anyway).
+Still open from before: Play Protect appeal (reminder 2027-01-01).
+
 ## 2026-12-29: beta.8 Advanced installed with "Install anyway"
 
 - Play Protect dialog > More details > Install anyway works (Advanced beta.8, on top of 5.8.3 build 178). The Accessibility (Orb) APK is fully blocked, no override.
