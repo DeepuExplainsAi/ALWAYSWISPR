@@ -33,17 +33,6 @@ class LouderTest {
     }
 
     @Test
-    fun farVoiceBehindACloseOneIsMuted() {
-        val near = tone(8000)
-        val far = tone(500)
-        val out = Louder.gate(ShortArray(96000) { if (it < 32000) near[it] else far[it % 32000] }, 32000)!!
-        assertEquals(8000, abs(out[100].toInt()))
-        assertEquals(500, abs(out[35000].toInt())) // just after speech: kept
-        assertEquals(0, out[80000].toInt())
-        assertNull(Louder.gate(far, 32000)) // only soft sound: may be the user
-    }
-
-    @Test
     fun risingAndFallingSoundIsVoice() {
         val high = tone(900)
         val low = tone(60)

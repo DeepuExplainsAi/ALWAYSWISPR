@@ -9,7 +9,7 @@ const MAX = 40;
 const IS_MAC = process.platform === "darwin";
 
 const DEF = {
-  key: "", mode: "polish", lang: "auto", deva: false, target: "en",
+  key: "", mode: "write", lang: "auto", deva: false, target: "en",
   stt: Models.DEFAULT_STT, llm: Models.DEFAULT_LLM, chatModel: Models.BACKUP_LLM, baseUrl: "",
   hold: "panel", explainIn: "hinglish", fixWrite: true,
   autoCopy: true, keepHist: true, sounds: false, spell: "",
@@ -64,6 +64,8 @@ class Store {
       this.settings.schema = 6;
       changed = true;
     }
+    // Owner's pick: Write is the default mode.
+    if (this.settings.schema < 9) { Object.assign(this.settings, { mode: "write", schema: 9 }); changed = true; }
     // v5.2.7: always Auto detect; the Hindi switch alone picks Devanagari or Hinglish.
     const old = this.settings.lang;
     if (old === "hi" || old === "hinglish") { Object.assign(this.settings, { lang: "auto", deva: old === "hi" }); changed = true; }

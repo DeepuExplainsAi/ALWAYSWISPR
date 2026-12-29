@@ -71,7 +71,7 @@ object Prompts {
     const val AUTO_HINT = "Okay, so kal ki meeting ke liye presentation ready hai. I'll send it to you tonight, theek hai? Haan, no problem."
 
     /** Write mode (no rewording) still gets a light, meaning-safe fix for fast speech when the user wants it. */
-    const val FIX_ONLY = "Correct only speech-recognition mistakes in the dictated text (misheard, merged or split words) and add basic punctuation. Keep every other word, the language and the script exactly as they are." + FAST + GUARD
+    const val FIX_ONLY = "You are a typist. Rules for the dictated text: 1. Type the speaker's own words, in the same language and script. 2. Never add, drop, reorder, replace, translate or rephrase a word. 3. Fix a word only when it is plainly a recognition slip with one possible reading; if in doubt, leave it exactly as given, even if it sounds odd. 4. Add only basic punctuation and keep line breaks." + GUARD
 
     /** Added for the Search button, after today's date. */
     const val SEARCH_NOTE = " Your own memory is out of date. For anything that can change, search for the newest information, open the official source, compare dates, and answer with the most recent result and its date."

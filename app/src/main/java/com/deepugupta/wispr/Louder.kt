@@ -13,8 +13,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * Cleans a recording before it is transcribed: mutes far-off voices and noise behind someone speaking close,
- * and turns a soft recording up. Very long ones are left alone.
+ * Cleans a recording before it is transcribed: turns a soft one up. Very long ones are left alone.
  */
 object Louder {
     private const val QUIET = 0.25f
@@ -22,8 +21,6 @@ object Louder {
     private const val MAX_GAIN = 10f
     private const val SILENCE = 0.003
     private const val CLEAR = 0.05
-    /** Under this share of the close speaker's level (about -18 dB) it is someone far away, or noise. */
-    private const val FAR = 0.12
     private const val MAX_US = 5 * 60 * 1_000_000L
 
     /** Off only in device tests: an emulator mic hears nothing but noise. */
@@ -33,8 +30,7 @@ object Louder {
     fun boost(src: File, noVoice: () -> Unit = {}): File = runCatching {
         val (pcm, rate) = decode(src) ?: return src
         if (checkVoice && !hasVoice(pcm, rate)) { noVoice(); return src }
-        val near = gate(pcm, rate)
-        val out = amplify(near ?: pcm, rate, near != null) ?: return src
+        val out = amplify(pcm, rate) ?: return src
         File(src.path + ".wav").apply { writeBytes(out) }
     }.getOrDefault(src)
 
@@ -60,32 +56,15 @@ object Louder {
     /** About 0.2 s of sound is enough, however long the recording. */
     private fun loud(sorted: DoubleArray) = sorted[sorted.size - 1 - minOf(sorted.size / 20, 6)]
 
-    /**
-     * The samples with everything far quieter than the close speaker muted, or null if there is nothing to mute.
-     * A soft recording is kept whole: that may be the user. Voices that overlap the speaker stay.
-     */
-    internal fun gate(pcm: ShortArray, rate: Int): ShortArray? {
-        val frame = rate / 33
-        if (pcm.size < frame * 10) return null
-        val levels = levels(pcm, frame)
-        val loud = loud(levels.sortedArray())
-        if (loud <= CLEAR) return null
-        val keep = BooleanArray(levels.size)
-        // 0.3 s around speech stays, so word endings and soft consonants survive
-        for (i in levels.indices) if (levels[i] >= loud * FAR) keep.fill(true, maxOf(i - 10, 0), minOf(i + 11, keep.size))
-        if (keep.all { it }) return null
-        return ShortArray(pcm.size) { if (keep[minOf(it / frame, keep.size - 1)]) pcm[it] else 0 }
-    }
-
-    /** Mono 16-bit samples to a 16 kHz WAV, turned up if soft; null if loud enough and not [always] wanted. */
-    internal fun amplify(pcm: ShortArray, rate: Int, always: Boolean = false): ByteArray? {
+    /** Mono 16-bit samples to a 16 kHz WAV, turned up if soft; null if loud enough. */
+    internal fun amplify(pcm: ShortArray, rate: Int): ByteArray? {
         if (pcm.isEmpty()) return null
         val step = (rate / 16000).coerceAtLeast(1)
         // the 99.5th percentile, so one tap on the phone doesn't count as a loud voice
         val sorted = IntArray(pcm.size) { abs(pcm[it].toInt()) }.apply { sort() }
         val peak = sorted[((sorted.size - 1) * 0.995).toInt()] / 32767f
-        if (peak <= 0f || (peak > QUIET && !always)) return null
-        val gain = if (peak > QUIET) 1f else minOf(TARGET / peak, MAX_GAIN)
+        if (peak <= 0f || peak > QUIET) return null
+        val gain = minOf(TARGET / peak, MAX_GAIN)
         val n = pcm.size / step
         val wav = ByteBuffer.allocate(44 + n * 2).order(ByteOrder.LITTLE_ENDIAN)
         val hz = rate / step

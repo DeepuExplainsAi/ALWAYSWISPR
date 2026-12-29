@@ -3,7 +3,13 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: stable release round (2026-12-29; read this first, overrides everything below)
+## NOW: hotfix 5.9.1-beta.1 (2026-12-29)
+
+Owner: on 5.9.0 whatever he says is typed wrong; wants Write as default and a rulebook. Done: Write default (one-time
+switch, phone + PC), strict FIX_ONLY rules (no guessing in Write; Polish keeps the context repair), far-voice gate
+removed (suspect only, never tried on a phone). Cause NOT proven: needs his real-phone result. Pre-release only.
+
+## Earlier: stable release round (2026-12-29; read this first, overrides everything below)
 
 Branch `kb/beta5`. beta.11 is released (577fc21, pre-release). Owner now wants: fix all below, then a STABLE release
 (presumably v5.9.0) with all 3 Android APKs and all PC installers together, grouped Android / PC in the notes.
