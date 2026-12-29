@@ -86,7 +86,7 @@ class KeyboardShotsTest {
                 repeat(3) { device.swipe(160, 430, 160, 620, 8) }; Thread.sleep(1500)
                 bar(.73f); shot("text-faces")
                 bar(.42f); Thread.sleep(5000)
-                device.click((device.displayWidth * .11f).toInt(), (device.displayHeight * .60f).toInt())
+                device.click((device.displayWidth * .11f).toInt(), (device.displayHeight * .572f).toInt())
                 shot("gif-search")
                 for (c in "cat") tap(By.text(java.util.regex.Pattern.compile("(?i)$c")))
                 shot("gif-search-typed")

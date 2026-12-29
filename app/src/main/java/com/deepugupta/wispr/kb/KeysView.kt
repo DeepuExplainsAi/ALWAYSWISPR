@@ -44,6 +44,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         ":cursor" to R.drawable.kb_m_cursor, ":langs" to R.drawable.kb_m_langs, ":numrow" to R.drawable.kb_m_numrow, ":glide" to R.drawable.kb_m_glide,
         ":correct" to R.drawable.kb_m_correct, ":sound" to R.drawable.kb_m_sound, ":vibrate" to R.drawable.kb_m_vibrate, ":theme" to R.drawable.kb_m_theme,
         ":height" to R.drawable.kb_m_height, ":pill" to R.drawable.kb_m_pill, ":hand" to R.drawable.kb_m_hand, ":app" to R.drawable.kb_m_app,
+        ":caps" to R.drawable.kb_m_caps, ":suggest" to R.drawable.kb_m_suggest, ":shots" to R.drawable.kb_m_shots,
     ).mapValues { context.getDrawable(it.value)!!.mutate() }
     private val shiftIcon = context.getDrawable(R.drawable.kb_shift)!!.mutate()
     private val delIcon = context.getDrawable(R.drawable.kb_backspace)!!.mutate()
@@ -166,6 +167,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
                 paint.color = colors.ink
                 paint.typeface = Typeface.DEFAULT
                 paint.textSize = name
+                fit(k.label, s.r.width())
                 c.drawText(k.label, x, y + r + name, paint)
                 continue
             }
@@ -179,6 +181,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             paint.textSize = if (k.action && label.length > 1) 15f * dp else rowHeight * 0.5f * dp
             paint.typeface = if (special && k.action) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             if (k.id == Layouts.SPACE) paint.color = colors.hint
+            fit(label, s.r.width() - 4 * gapX)
             // drawn icons, not emoji, so they stay grey like Gboard's
             val drawn = when (k.id) { Layouts.SHIFT -> shiftIcon; Layouts.DEL -> delIcon; Layouts.ENTER -> if (searching) searchIcon else enterIcon; else -> null }
             if (drawn != null) {
@@ -228,6 +231,12 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             paint.color = if (alts.isNotEmpty() && i == altAt) colors.onAccent else colors.ink
             c.drawText(if (shifted) a.uppercase() else a, x + altWidth / 2, top + 32f * dp, paint)
         }
+    }
+
+    /** A long name shrinks to its own box instead of running into the next one. */
+    private fun fit(text: String, width: Float) {
+        val wide = paint.measureText(text)
+        if (wide > width) paint.textSize *= width / wide
     }
 
     private fun grey(c: Canvas, name: String, x: Float, y: Float, half: Float) {
