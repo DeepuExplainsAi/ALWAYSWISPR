@@ -27,6 +27,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
@@ -47,7 +48,9 @@ class MainActivity : Activity() {
         forgetOldUpdateInfo()
         WebView.setWebContentsDebuggingEnabled(false)
         web = WebView(this)
-        setContentView(web)
+        // A WebView ignores its own padding, so system-bar insets go on a frame around it.
+        val frame = FrameLayout(this).apply { addView(web) }
+        setContentView(frame)
         applyBars()
 
         val loader = WebViewAssetLoader.Builder()
@@ -77,7 +80,7 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Bridge(), "WisprNative")
         // Android 15+ draws apps edge-to-edge: keep the page clear of the status bar, nav bar and keyboard.
         if (Build.VERSION.SDK_INT >= 30) {
-            web.setOnApplyWindowInsetsListener { v, insets ->
+            frame.setOnApplyWindowInsetsListener { v, insets ->
                 val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
                 v.setPadding(b.left, b.top, b.right, b.bottom)
                 WindowInsets.CONSUMED
