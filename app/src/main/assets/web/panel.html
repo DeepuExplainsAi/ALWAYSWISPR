@@ -588,16 +588,28 @@ button:active{transform:scale(.95)}
       if (!r.ok) throw new Error(r.status);
       const all = (await r.json()).data.data, list = all.filter(x => x.file);
       if (no !== mediaNo) return;
-      const banner = all.find(x => x.type === "ad" && x.content);
-      if (h && banner && N.showAd) N.showAd(banner.content);
+      const ad1 = h && N.showAd ? all.findIndex(x => x.type === "ad" && x.content) : -1;
       media = list.map(x => ({ title: x.title, show: x.file.sm.webp.url, gif: x.file.md.gif.url, webp: x.file.md.webp.url }));
-      $("emojis").innerHTML = media.map((m, i) => `<button data-m="${i}" aria-label="${esc(m.title || "Image")}"><img src="${esc(m.show)}" alt="" loading="lazy"></button>`).join("") + "<h4>Powered by KLIPY</h4>";
+      const cells = media.map((m, i) => `<button data-m="${i}" aria-label="${esc(m.title || "Image")}"><img src="${esc(m.show)}" alt="" loading="lazy"></button>`);
+      // KLIPY's own place in the results, as a full row (even index: two columns, no hole).
+      if (ad1 >= 0) cells.splice(Math.min(ad1, cells.length) & ~1, 0, `<div id="adSlot" style="grid-column:1/-1;height:${h}px"></div>`);
+      $("emojis").innerHTML = cells.join("") + "<h4>Powered by KLIPY</h4>";
+      if (ad1 >= 0) { N.showAd(all[ad1].content); moveAd(); }
     } catch {
       if (no !== mediaNo) return;
       $("emojis").innerHTML = `<h4><button class="word">Could not load. Check the internet. ↻ Retry</button></h4>`;
       $("emojis").querySelector("button").onclick = e => { e.stopPropagation(); renderMedia(at); };
     }
   }
+  // The ad is a separate native view (ad code must not see the bridge) that follows its slot.
+  function moveAd(){
+    const slot = $("adSlot");
+    if (!slot || !N.moveAd) return;
+    const view = $("emojiScroll").getBoundingClientRect();
+    N.moveAd(Math.round(slot.getBoundingClientRect().top - view.top), Math.round(view.top), Math.round(view.height));
+  }
+  $("emojiScroll").addEventListener("scroll", moveAd, { passive: true });
+  new ResizeObserver(moveAd).observe($("emojis"));
   function renderEmoji(at){
     mediaNo++;
     if (N.hideAd) N.hideAd();

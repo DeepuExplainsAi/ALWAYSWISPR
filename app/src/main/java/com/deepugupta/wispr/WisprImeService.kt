@@ -512,10 +512,9 @@ class WisprImeService : InputMethodService() {
 
     private var adWeb: WebView? = null
 
-    /** A KLIPY banner under GIFs and stickers, never over the typing keys. Its own WebView with no bridge: ad code must never reach typing. */
+    /** A KLIPY ad inside the GIF results, never over the typing keys. Its own WebView with no bridge: ad code must never reach typing. */
     private fun showAd(html: String) {
         val box = panelBox ?: return
-        val panel = panelWeb ?: return
         hideAd()
         val ad = WebView(this).apply {
             settings.javaScriptEnabled = true
@@ -538,17 +537,29 @@ class WisprImeService : InputMethodService() {
             }
             loadDataWithBaseURL("https://api.klipy.com/", "<meta name=viewport content='width=device-width'><body style='margin:0;display:flex;justify-content:center'>$html", "text/html", "utf-8", null)
         }
-        box.addView(ad, FrameLayout.LayoutParams(-1, dp(AD_DP), Gravity.BOTTOM))
-        panel.layoutParams = (panel.layoutParams as FrameLayout.LayoutParams).apply { bottomMargin = dp(AD_DP) }
+        // the clip is laid over the scrolling list, so the ad slides under its edges with the GIFs
+        val clip = FrameLayout(this).apply { visibility = View.INVISIBLE }
+        clip.addView(ad, FrameLayout.LayoutParams(-1, dp(AD_DP)))
+        box.addView(clip, FrameLayout.LayoutParams(-1, 0))
         adWeb = ad
+    }
+
+    private fun moveAd(top: Int, listTop: Int, listHeight: Int) {
+        val ad = adWeb ?: return
+        val clip = ad.parent as View
+        val at = (panelWeb?.top ?: 0) + dp(listTop)
+        val p = clip.layoutParams as FrameLayout.LayoutParams
+        if (p.height != dp(listHeight) || p.topMargin != at) clip.layoutParams = p.apply { height = dp(listHeight); topMargin = at }
+        ad.translationY = dp(top).toFloat()
+        clip.visibility = View.VISIBLE
     }
 
     private fun hideAd() {
         val ad = adWeb ?: return
         adWeb = null
-        panelBox?.removeView(ad)
+        panelBox?.removeView(ad.parent as View)
+        (ad.parent as? FrameLayout)?.removeView(ad)
         ad.destroy()
-        panelWeb?.let { it.layoutParams = (it.layoutParams as FrameLayout.LayoutParams).apply { bottomMargin = 0 } }
     }
 
     private fun openMiniPanel(tab: String) {
@@ -676,6 +687,7 @@ class WisprImeService : InputMethodService() {
 
         @JavascriptInterface fun adHeight(): Int = if (BuildConfig.ADVANCED) AD_DP else 0
         @JavascriptInterface fun showAd(html: String) { h.post { if (panelOpen) this@WisprImeService.showAd(html) } }
+        @JavascriptInterface fun moveAd(top: Int, listTop: Int, listHeight: Int) { h.post { this@WisprImeService.moveAd(top, listTop, listHeight) } }
         @JavascriptInterface fun hideAd() { h.post { this@WisprImeService.hideAd() } }
         @JavascriptInterface fun startSearch(kind: String) { h.post { closeMiniPanel(); board?.startSearch(kind) } }
         /** What the keys searched for, handed over once. */
