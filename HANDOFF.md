@@ -14,6 +14,9 @@ package, versionCode rises. So the conflict is on that phone (old/other-signed o
 5.9.2-beta.1: Write's "fix words" AI call off (fixWrite=false, schema 10), Polish guard overlap back to 0.4.
 Device test passed without the real-Groq test (CI key daily limit). Real phone: not tried.
 
+Emulator (Android 34): v3.0.0, 5.0.2, 5.2.6, 5.8.3 -> 5.9.2-beta.1 Advanced all upgrade fine. Failing phone had a
+pre-Advanced version (which one unknown).
+
 ## Earlier: stable 5.9.1 released (2026-12-29); waiting for the owner's real-phone result
 
 Owner: on 5.9.0 whatever he says is typed wrong; wants Write as default and a rulebook. Done: Write default (one-time
