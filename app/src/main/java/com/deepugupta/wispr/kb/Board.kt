@@ -9,6 +9,7 @@ import android.os.Looper
 import android.provider.MediaStore
 import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
 import com.deepugupta.wispr.Media
+import com.deepugupta.wispr.ClipHistory
 import com.deepugupta.wispr.Screenshots
 import android.content.Context
 import android.graphics.Color
@@ -671,6 +672,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private var shotOffer: Screenshots.Shot? = null
     private var shotUsed = -1L
+    private var shotSaved = -1L
     private var watching = false
     private val shotWatch = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(self: Boolean) { if (query == null) update() }
@@ -680,6 +682,9 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         if (!store.bool("kbShots")) return false
         val shot = Screenshots.latest(ime)?.takeIf { it.id != shotUsed && it.time > clipTime() } ?: return false
         val thumb = Screenshots.thumbnail(ime, shot) ?: return false
+        // a screenshot goes into the Clipboard page too, as in Gboard
+        if (shot.id != shotSaved && store.bool("keepHist")) Thread { runCatching { ClipHistory.addImage(ime, shot.uri) } }.start()
+        shotSaved = shot.id
         suggest(emptyList())
         shotOffer = shot
         val round = RoundedBitmapDrawableFactory.create(ime.resources, ThumbnailUtils.extractThumbnail(thumb, dp(28), dp(28))).apply { isCircular = true }

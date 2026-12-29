@@ -16,6 +16,7 @@ Asked and coded on `kb/beta5` (code head f5ea72c):
 - [ ] Copied-text offer is a round grey pill with clipboard icon, like his Gboard shot (`Board.kt` clipPill).
 - [ ] Screenshot offer (thumbnail + "Screenshot" pill, like attachment 1000105600): `Screenshots.kt`, menu "Screenshots",
   READ_MEDIA_IMAGES in the Advanced manifest only. Risk: new sensitive permission may make Play Protect stricter.
+- [ ] Clipboard page shows text and pictures together, including offered screenshots.
 - [ ] From beta.10: pictures in clipboard, navy theme, "Gboard" height, 43 languages, ads off, far-voice filter.
 
 Checks on f5ea72c (tick the boxes above only after reading results and screenshots):

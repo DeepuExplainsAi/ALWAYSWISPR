@@ -72,7 +72,7 @@ object ClipHistory {
     }.getOrDefault("")
 
     /** The picture is copied now: the other app's permission to read it does not last. Named by content, so a repeat is one entry. */
-    private fun addImage(ctx: Context, uri: Uri) {
+    fun addImage(ctx: Context, uri: Uri) {
         val type = ctx.contentResolver.getType(uri)?.takeIf { it.startsWith("image/") } ?: return
         val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: return
         val bytes = ctx.contentResolver.openInputStream(uri)?.use { input ->
