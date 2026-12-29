@@ -638,14 +638,21 @@ button:active{transform:scale(.95)}
     if (pictures) renderMedia(at ?? 0);
     else if (kao) $("emojis").innerHTML = KAO.map(k => `<button data-k="${esc(k)}">${esc(k)}</button>`).join("");
     else {
-      const all = emojiList(), recent = seen();
-      at = at ?? (recent.length ? -1 : 0);
-      const [name, list] = at < 0 ? ["Recent", recent.map(e => [e])] : [all[at]?.[1] || "", all[at]?.[2] || []];
-      $("ecats").innerHTML = [["🕘", -1], ...all.map((g, i) => [g[0], i])].map(([icon, i]) => `<button data-at="${i}" aria-pressed="${i === at}">${icon}</button>`).join("");
-      $("emojis").innerHTML = `<h4>${esc(name)}</h4>` + keys(list);
+      // every section in one scroll, like Gboard; the icons above jump between them
+      const recent = ["🕘", "Recent", seen().map(e => [e])];
+      const parts = [recent, ...emojiList()].map((g, i) => [i - 1, ...g]).filter(g => g[3].length);
+      $("ecats").innerHTML = parts.map(([i, icon]) => `<button data-at="${i}">${icon}</button>`).join("");
+      $("emojis").innerHTML = parts.map(([i, , name, list]) => `<h4 data-at="${i}">${esc(name)}</h4>` + keys(list)).join("");
     }
     $("emojiScroll").scrollTop = 0;
     $("ebottom").classList.remove("away");
+    markSection();
+  }
+  function markSection(){
+    if (kind !== "emoji") return;
+    const top = $("emojiScroll").getBoundingClientRect().top + 8;
+    const on = [...$("emojis").querySelectorAll("h4")].filter((h, i) => !i || h.getBoundingClientRect().top <= top).pop();
+    [...$("ecats").children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.at === on?.dataset.at)));
   }
   function typeEmoji(e){
     if (!N.type) return;
@@ -664,6 +671,7 @@ button:active{transform:scale(.95)}
   let turn = 0, last = 0; // turn: where the scroll last changed direction
   $("emojiScroll").onscroll = () => {
     release();
+    markSection();
     const y = $("emojiScroll").scrollTop, bar = $("ebottom").classList;
     if ((y - last) * (last - turn) < 0) turn = last;
     last = y;
@@ -682,7 +690,11 @@ button:active{transform:scale(.95)}
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.find) N.startSearch(kind);
-    else renderEmoji(+b.dataset.at);
+    else if (kind === "emoji") {
+      const h = $("emojis").querySelector(`h4[data-at="${b.dataset.at}"]`);
+      $("emojiScroll").scrollTop += h.getBoundingClientRect().top - $("emojiScroll").getBoundingClientRect().top;
+      markSection();
+    } else renderEmoji(+b.dataset.at);
   };
   document.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => {
     kind = b.dataset.kind;
