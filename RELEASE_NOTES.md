@@ -1,13 +1,12 @@
-## Wispr v5.9.0-beta.7: Advanced Whisper Keyboard
+## Wispr v5.9.0-beta.8: Advanced Whisper Keyboard
 
-### New in beta.7
+### New in beta.8
 - The Hindi keyboard is now "abc → हिन्दी": type in English letters, get Hindi. Full Hindi keys are still in Languages.
 - GPT-OSS 120B now cleans up and translates dictation by default.
 - Pin copied text in the clipboard so it stays.
-- Just-copied text is offered above the keys, ready to paste.
 - Connect a new key and test it, in Settings.
 
-### Improved in beta.7
+### Improved in beta.8
 - Emoji your phone cannot draw no longer show as empty boxes.
 - App screens use the earlier look again.
 - Grey, never orange or blue, for the recording pill, its wave and the Translate button.
@@ -28,9 +27,9 @@ A full typing keyboard with voice typing built in. Typing works offline; voice a
 ### Download for Android: any ONE of the APKs
 | APK | What you get |
 | --- | --- |
-| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0-beta.7.apk` | Full keyboard with voice, AI, emoji and clipboard. |
-| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0-beta.7.apk` | Voice only, WITHOUT Accessibility. |
-| **Orb**<br>`Wispr-Orb-v5.9.0-beta.7.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0-beta.8.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0-beta.8.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.9.0-beta.8.apk` | WITH Accessibility: an orange orb over your own keyboard. |
 
 Installing one replaces the other; your key and settings stay. **PC:** Windows `.exe`, macOS `.dmg`, Linux `.AppImage` / `.deb` are below.
 

@@ -92,10 +92,7 @@ class WisprImeService : InputMethodService() {
         getSystemService(ClipboardManager::class.java)?.addPrimaryClipChangedListener(clipWatch)
     }
 
-    private val clipWatch = ClipboardManager.OnPrimaryClipChangedListener {
-        if (board?.secret != true) ClipHistory.capture(applicationContext)
-        board?.update()
-    }
+    private val clipWatch = ClipboardManager.OnPrimaryClipChangedListener { if (board?.secret != true) ClipHistory.capture(applicationContext) }
     private var deleteKey: DeleteKey? = null
 
     override fun onCreateInputView(): View {

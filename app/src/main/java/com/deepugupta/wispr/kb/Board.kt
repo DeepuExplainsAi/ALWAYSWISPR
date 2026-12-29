@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
-import android.content.ClipboardManager
 import android.inputmethodservice.InputMethodService
 import android.media.AudioManager
 import android.os.SystemClock
@@ -590,7 +589,6 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private var offered: List<String> = emptyList()
 
     private fun suggest(list: List<String>, keepTyped: String = "") {
-        clipOffer = null
         offered = if (keepTyped.isEmpty()) list.take(3) else listOf(keepTyped) + list.take(2)
         // best word in the middle, where the thumb is
         chips.forEachIndexed { i, chip ->
@@ -603,30 +601,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         chipRow.visibility = if (offered.isEmpty()) View.GONE else View.VISIBLE
     }
 
-    private var clipOffer: String? = null
-
-    private fun clipTime() = ime.getSystemService(ClipboardManager::class.java)?.primaryClipDescription?.timestamp ?: 0
-
-    /** What was copied in the last two minutes, offered once for pasting, like Gboard. */
-    private fun offerClip() {
-        if (secret) return
-        val cm = ime.getSystemService(ClipboardManager::class.java) ?: return
-        val about = cm.primaryClipDescription ?: return
-        if (about.timestamp == clipUsed || System.currentTimeMillis() - about.timestamp > 120_000) return
-        if (about.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return
-        val text = cm.primaryClip?.getItemAt(0)?.text?.toString()?.takeIf { it.isNotBlank() } ?: return
-        suggest(listOf(text))
-        clipOffer = text
-        chips[1].text = "📋 " + text.trim().replace('\n', ' ')
-    }
-
     private fun pick(i: Int) {
-        clipOffer?.let { text ->
-            if (ORDER[i] != 0) return
-            clipUsed = clipTime()
-            ic?.commitText(text, 1)
-            return suggest(emptyList())
-        }
         val word = offered.getOrNull(ORDER[i]) ?: return
         val c = ic ?: return
         val glide = glided
@@ -665,8 +640,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         }
         val words = dict ?: return suggest(emptyList()) // still loading: never block a keypress
         val word = if (plain || !english) "" else wordBefore()
-        if (word.isEmpty()) { suggest(emptyList()); return offerClip() }
-        if (clipOffer != null) clipUsed = clipTime() // typing drops the offer, as in Gboard
+        if (word.isEmpty()) return suggest(emptyList())
         // a word the person kept is never auto-changed again, but the likely right one stays on offer
         val fix = words.correct(word, evenMine = true)
         val list = (listOfNotNull(fix) + words.complete(word, 4)).filter { it != word }.distinct()
@@ -703,6 +677,5 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         val PASSWORDS = setOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
         val LOCK = Any()
         @Volatile var dict: Dict? = null
-        var clipUsed = 0L // outlives the view, which is rebuilt on every opening
     }
 }
