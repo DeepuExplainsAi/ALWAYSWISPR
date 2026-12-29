@@ -107,6 +107,13 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private val ic: InputConnection? get() = ime.currentInputConnection
     private val dummy = View(ime)
+    /** The same hold-to-repeat and swipe-to-cut, on the words typed into a search. */
+    private val queryDelete = DeleteKey(
+        one = { backspace() },
+        before = { query?.toString().orEmpty() },
+        cut = { n -> query?.let { it.setLength(maxOf(0, it.length - n)); showQuery() } },
+        preview = {}
+    )
     private val deleteKey = DeleteKey(
         one = ::backspace,
         before = { ic?.getTextBeforeCursor(2000, 0)?.toString().orEmpty() },
@@ -434,7 +441,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private fun show(p: Page) {
         page = p
-        keys.glide = store.bool("kbGlide") && !plain && english && query == null
+        keys.glide = store.bool("kbGlide") && !secret && field.isEmpty() && (english || lang.code == "hi_abc") && query == null
         keys.slots = if (store.bool("kbNumRow") || secret) 5 else 4
         keys.rows = when (p) {
             Page.LETTERS -> if (lang.code == "hi") Layouts.varnamala(signsFor, more, store.bool("kbNumRow"), used.size > 1)
@@ -468,10 +475,9 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     }
 
     override fun delete(action: Int, x: Float) {
-        // holding and swiping delete act on the app's text, which a search must not touch
-        if (query != null) { if (action == MotionEvent.ACTION_DOWN) backspace(); return }
         val e = MotionEvent.obtain(0, SystemClock.uptimeMillis(), action, x, 0f, 0)
-        deleteKey.onTouch(dummy, e)
+        // inside a search they work on the typed words, never on the app's text
+        (if (query != null) queryDelete else deleteKey).onTouch(dummy, e)
         e.recycle()
     }
 
@@ -648,8 +654,9 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         val space = if (before.isEmpty() || before[0].isWhitespace() || before[0] in "([{\"'") "" else " "
         val word = found[0].let { if (shift == 2) it.uppercase() else if (shift == 1) it.replaceFirstChar(Char::uppercase) else it }
         status.text = ""
-        c.commitText(space + word, 1)
-        glided = space + word
+        val written = if (translit) Translit.hindi(word) else word
+        c.commitText(space + written, 1)
+        glided = space + written
         fixed = null
         if (shift == 1) { shift = 0; show(page) }
         suggest(found.drop(1).take(3))

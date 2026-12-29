@@ -42,6 +42,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- "Return to Wispr" on the sign-in page -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="wispr" />
+            </intent-filter>
         </activity>
 
         <!-- Floating Orb over any keyboard (auto-hides on payment/banking apps, zero OCR) -->

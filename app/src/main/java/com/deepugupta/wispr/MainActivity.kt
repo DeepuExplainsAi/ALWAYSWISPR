@@ -7,11 +7,6 @@
 package com.deepugupta.wispr
 
 import android.content.ClipboardManager
-import android.widget.ScrollView
-import android.widget.LinearLayout
-import android.widget.EditText
-import android.widget.Button
-import android.text.InputType
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.deepugupta.wispr.kb.Themes
@@ -174,7 +169,8 @@ class MainActivity : Activity() {
         }
         if (i != null && i.getStringExtra("ask") == "ai") {
             i.removeExtra("ask")
-            aiAccounts()
+            openAi = true
+            js("window.WisprOpenAi&&WisprOpenAi()")
         }
         when (i?.getStringExtra("update")) {
             "install" -> { i.removeExtra("update"); Notif.cancelUpdate(this); startUpdate() }
@@ -187,72 +183,22 @@ class MainActivity : Activity() {
         }
     }
 
-    /** ChatGPT sign-in and the other AI providers. Saved keys are never shown again: blank keeps them. */
-    private fun aiAccounts() {
-        val pad = (20 * resources.displayMetrics.density).toInt()
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, 0, pad, 0) }
-        val fields = mutableListOf<EditText>()
-        fun button(label: String, to: LinearLayout = box, tap: () -> Unit) = Button(this).apply {
-            text = label
-            isAllCaps = false
-            setOnClickListener { tap() }
-            to.addView(this)
-        }
-        fun link(label: String, url: String) = button("$label ↗") { safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-        /** A saved secret is never shown again. Paste puts the copied text in with one tap. */
-        fun field(name: String, key: String, secret: Boolean = false) {
-            val saved = if (key == "groq") store.apiKey else store.str(key)
-            val input = EditText(this).apply {
-                hint = if (secret && saved.isNotEmpty()) "$name (saved ✓)" else name
-                inputType = InputType.TYPE_CLASS_TEXT or if (secret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI
-                if (!secret) setText(saved)
-                tag = key
-            }
-            fields += input
-            val row = LinearLayout(this)
-            row.addView(input, LinearLayout.LayoutParams(0, -2, 1f))
-            button("Paste", row) {
-                val clip = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text
-                if (clip.isNullOrBlank()) toast("Copy it first") else input.setText(clip.trim())
-            }
-            box.addView(row)
-        }
-        val signedIn = Ai.signedIn(store)
-        button(if (signedIn) "Sign out of ChatGPT" else "Continue with ChatGPT") {
-            if (signedIn) { Ai.signOut(store); toast("Signed out") } else connect("ChatGPT") { open -> Ai.signIn(store, open) }
-        }
-        button("Connect OpenRouter (1 tap)") { connect("OpenRouter") { open -> Ai.connectRouter(store, open) } }
-        link("Or copy an OpenRouter key", "https://openrouter.ai/keys")
-        field("OpenRouter API key", "orKey", true)
-        link("Get a free Groq key (voice)", "https://console.groq.com/keys")
-        field("Groq API key", "groq", true)
-        field("ChatGPT model (${Ai.GPT_MODEL})", "gptModel")
-        field("OpenRouter model (${Ai.ROUTER_MODEL})", "orModel")
-        field("Other OpenAI-compatible URL (https://…/v1)", "cxUrl")
-        field("Its API key", "cxKey", true)
-        field("Its model", "cxModel")
-        AlertDialog.Builder(this).setTitle("AI accounts").setView(ScrollView(this).apply { addView(box) })
-            .setPositiveButton("Save") { _, _ ->
-                fields.forEach {
-                    val value = it.text.toString().trim()
-                    val secret = it.inputType and InputType.TYPE_MASK_VARIATION == InputType.TYPE_TEXT_VARIATION_PASSWORD
-                    if (it.tag == "groq") { if (value.isNotEmpty()) store.apiKey = value }
-                    else if (value.isNotEmpty() || !secret) store.put(it.tag as String, value)
-                }
-            }
-            .setNeutralButton("Remove keys") { _, _ -> store.put("orKey", ""); store.put("cxKey", "") }
-            .setNegativeButton("Cancel", null).show()
-    }
+    private fun aiState(note: String? = null, ok: Boolean = true) = JSONObject()
+        .put("provider", store.str("aiProvider")).put("gpt", Ai.signedIn(store))
+        .put("or", store.str("orKey").isNotEmpty()).put("cx", store.str("cxUrl").isNotEmpty())
+        .put("groq", store.apiKey.isNotEmpty())
+        .put("gptModel", store.str("gptModel")).put("orModel", store.str("orModel"))
+        .put("cxUrl", store.str("cxUrl")).put("cxModel", store.str("cxModel"))
+        .apply { if (note != null) put("note", note).put("ok", ok) }.toString()
 
-    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
-
-    /** Opens the provider's page; the browser comes back to this phone and the account is set up by itself. */
-    private fun connect(name: String, flow: ((String) -> Unit) -> Unit) = Thread {
-        val result = runCatching {
-            flow { url -> runOnUiThread { safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
-        }
-        runOnUiThread { toast(result.fold({ "$name connected ✓" }, { it.message ?: "Sign-in failed" })) }
+    /** Slow work off the main thread; the page gets the new state and one line about what happened. */
+    private fun aiJob(done: String, work: () -> Unit) = Thread {
+        val result = runCatching(work)
+        val note = result.fold({ done }, { (it as? GroqError)?.message ?: "Failed (${it.javaClass.simpleName})" })
+        js("window.WisprAi&&WisprAi(${JSONObject.quote(aiState(note, result.isSuccess))})")
     }.start()
+
+    private var openAi = false
 
     /** Update now: needs "Install unknown apps" allowed for Wispr once (Android 8+ rule). */
     private fun startUpdate() {
@@ -473,7 +419,34 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun removeKey() { store.apiKey = "" }
 
-        @JavascriptInterface fun aiAccounts() { runOnUiThread { this@MainActivity.aiAccounts() } }
+        @JavascriptInterface fun aiState(): String = this@MainActivity.aiState()
+        @JavascriptInterface fun aiWanted(): Boolean = openAi.also { openAi = false }
+        @JavascriptInterface fun aiSave(key: String, value: String) {
+            val v = value.trim()
+            when (key) {
+                "groq" -> if (v.isNotEmpty()) store.apiKey = v
+                "orKey", "cxKey" -> if (v.isNotEmpty()) store.put(key, v)
+                "aiProvider", "gptModel", "orModel", "cxUrl", "cxModel" -> store.put(key, v)
+            }
+        }
+        @JavascriptInterface fun aiForget(id: String) {
+            when (id) {
+                "gpt" -> Ai.signOut(store)
+                "or" -> store.put("orKey", "")
+                "cx" -> { store.put("cxUrl", ""); store.put("cxKey", ""); store.put("cxModel", "") }
+            }
+        }
+        @JavascriptInterface fun aiConnect(id: String) {
+            aiJob("Connected ✓") {
+                Ai.signIn(store, id, packageName) { url ->
+                    runOnUiThread { if (!safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url)))) Toast.makeText(this@MainActivity, "No browser found", Toast.LENGTH_LONG).show() }
+                }
+            }
+        }
+        @JavascriptInterface fun aiFinish(address: String) { aiJob("Connected ✓") { Ai.finish(store, address.trim()) } }
+        @JavascriptInterface fun aiTest(id: String) { aiJob("Working ✓ the model replied") { Ai.test(store, id) } }
+        @JavascriptInterface fun aiLink(url: String) { runOnUiThread { if (url.startsWith("https://")) safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+        @JavascriptInterface fun aiPaste(): String = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
 
         /** Checks the saved key without writing it, so a late answer cannot undo Remove or a new key. */
         @JavascriptInterface

@@ -112,6 +112,10 @@ button{background:none;border:0;cursor:pointer}
 .words span.x{background:var(--accent);color:#fff;text-decoration:line-through}
 .egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:2px}
 .egrid button{height:44px;font-size:1.7rem;overflow:hidden}
+.airow{display:flex;gap:4px;margin-bottom:6px}
+.airow button{flex:1;min-width:0;min-height:30px;border-radius:999px;background:var(--sunk);font-size:.7rem;font-weight:700}
+.airow button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+#aiAccounts{flex:none;width:34px}
 .egrid h4{grid-column:1/-1;margin:8px 2px 2px;font-size:.75rem;color:var(--ink-3)}
 body.emo .top,body.emo .tabs{display:none}
 #t-emoji{display:flex;flex-direction:column;height:100%}
@@ -207,13 +211,14 @@ button:active{transform:scale(.95)}
 
     <!-- CHAT -->
     <section id="t-chat" class="hidden">
-      <button class="chip hidden" id="aiAccounts">⚙ AI accounts</button>
+      <div class="airow hidden" id="airow"><button data-ai="gpt">ChatGPT</button><button data-ai="or">OpenRouter</button><button data-ai="cx">Custom</button><button data-ai="groq">Groq</button><button id="aiAccounts" aria-label="Set up and test">⚙</button></div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <div class="vlive hidden" id="vlive" role="status"><i></i><span id="vliveT">Listening… 0:00</span></div>
       <div class="composer">
         <button class="cbtn mic" id="vbtn" aria-label="Speak your question" data-on="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button>
         <button class="cbtn mic" id="webBtn" aria-label="Search the web" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
         <textarea id="q" rows="1" placeholder="Ask anything…" aria-label="Message"></textarea>
+        <button class="cbtn mic delkey hidden" data-del aria-label="Delete">⌫</button>
         <button class="cbtn send" id="send" aria-label="Send" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
       </div>
     </section>
@@ -249,7 +254,7 @@ button:active{transform:scale(.95)}
         <button data-kind="gifs" aria-label="GIF" aria-pressed="false">GIF</button>
         <button data-kind="stickers" aria-label="Stickers" aria-pressed="false">▣</button>
         <button data-kind="kao" aria-label="Text faces" aria-pressed="false">:-)</button>
-        <button id="emojiDel" aria-label="Delete">⌫</button>
+        <button id="emojiDel" data-del aria-label="Delete">⌫</button>
       </div>
     </section>
 
@@ -343,7 +348,7 @@ button:active{transform:scale(.95)}
     ["home","edit","chat","models","clip","emoji","theme"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
     if (t === "home") renderHome();
     if (t === "edit") renderEdit();
-    if (t === "chat") { renderChat(); const ask = N.takeAsk ? N.takeAsk() : ""; if (ask) { q.value = ask; send(); } }
+    if (t === "chat") { markAi(); renderChat(); const ask = N.takeAsk ? N.takeAsk() : ""; if (ask) { q.value = ask; send(); } }
     if (t === "models") renderModels();
     if (t === "clip") renderClip();
     if (t === "theme") renderTheme();
@@ -418,7 +423,11 @@ button:active{transform:scale(.95)}
   q.addEventListener("blur", () => { if (typeof N.sourceText !== "function") N.keyboard(false); });
   q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
   $("send").onclick = send;
-  if (N.openAi) { $("aiAccounts").classList.remove("hidden"); $("aiAccounts").onclick = () => N.openAi(); }
+  if (N.openAi) {
+    $("airow").classList.remove("hidden");
+    $("aiAccounts").onclick = () => N.openAi();
+    $("airow").onclick = e => { const id = e.target.dataset.ai; if (id) { set("aiProvider", id); markAi(); } };
+  }
   async function send(){
     const text = q.value.trim(); if (!text || chatBusy) return;
     chatBusy = true; q.value = ""; syncSend();
@@ -642,7 +651,12 @@ button:active{transform:scale(.95)}
       const recent = ["🕘", "Recent", seen().map(e => [e])];
       const parts = [recent, ...emojiList()].map((g, i) => [i - 1, ...g]).filter(g => g[3].length);
       $("ecats").innerHTML = parts.map(([i, icon]) => `<button data-at="${i}">${icon}</button>`).join("");
-      $("emojis").innerHTML = parts.map(([i, , name, list]) => `<h4 data-at="${i}">${esc(name)}</h4>` + keys(list)).join("");
+      const part = ([i, , name, list]) => `<h4 data-at="${i}">${esc(name)}</h4>` + keys(list);
+      $("emojis").innerHTML = parts.slice(0, 2).map(part).join("");
+      const no = mediaNo;
+      let n = 2;
+      const more = () => { if (no === mediaNo && n < parts.length) { $("emojis").insertAdjacentHTML("beforeend", part(parts[n++])); requestAnimationFrame(more); } };
+      requestAnimationFrame(more);
     }
     $("emojiScroll").scrollTop = 0;
     $("ebottom").classList.remove("away");
@@ -692,6 +706,7 @@ button:active{transform:scale(.95)}
     if (b.dataset.find) N.startSearch(kind);
     else if (kind === "emoji") {
       const h = $("emojis").querySelector(`h4[data-at="${b.dataset.at}"]`);
+      if (!h) return;
       $("emojiScroll").scrollTop += h.getBoundingClientRect().top - $("emojiScroll").getBoundingClientRect().top;
       markSection();
     } else renderEmoji(+b.dataset.at);
@@ -702,13 +717,20 @@ button:active{transform:scale(.95)}
     renderEmoji();
   });
   $("emojiAbc").onclick = () => N.close();
-  let delT = 0;
-  const delStop = () => clearTimeout(delT);
-  const delStart = ms => { N.backspace && N.backspace(); delT = setTimeout(delStart, ms, 55); };
-  $("emojiDel").onpointerdown = e => { if (e.button) return; delStop(); delStart(380); };
-  $("emojiDel").onpointerup = $("emojiDel").onpointercancel = $("emojiDel").onpointerleave = delStop;
-  $("emojiDel").onclick = e => { if (!e.detail) N.backspace && N.backspace(); }; // screen readers
-  $("emojiDel").oncontextmenu = e => e.preventDefault();
+  // the keyboard's own delete key: hold to repeat, swipe left to cut words
+  document.querySelectorAll("[data-del]").forEach(b => {
+    if (!N.del) return;
+    b.classList.remove("hidden");
+    let down = false;
+    const end = (e, action) => { if (down) { down = false; N.del(action, e.clientX); } };
+    b.style.touchAction = "none";
+    b.onpointerdown = e => { if (e.button) return; down = true; b.setPointerCapture(e.pointerId); N.del(0, e.clientX); };
+    b.onpointermove = e => { if (down) N.del(2, e.clientX); };
+    b.onpointerup = e => end(e, 1);
+    b.onpointercancel = e => end(e, 3);
+    b.onclick = e => { if (!e.detail) { N.del(0, 0); N.del(1, 0); } }; // screen readers
+    b.oncontextmenu = e => e.preventDefault();
+  });
 
   /* ---------- clipboard (keyboard and PC) ---------- */
   function renderClip(){
@@ -738,6 +760,11 @@ button:active{transform:scale(.95)}
     $("editSrc").readOnly = true; $("editOwn").classList.add("hidden");
     $("sizeBtn").classList.add("hidden"); $("q").readOnly = true;
     if (N.startSearch && N.canSearch()) $("q").onclick = () => N.startSearch("ai"); // typed on the keys
+  }
+
+  function markAi(){
+    S = JSON.parse(N.getSettings());
+    document.querySelectorAll("#airow [data-ai]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ai === S.aiProvider)));
   }
 
   /* ---------- models ---------- */

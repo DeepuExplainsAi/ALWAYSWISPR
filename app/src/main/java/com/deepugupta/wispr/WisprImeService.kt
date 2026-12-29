@@ -467,6 +467,7 @@ class WisprImeService : InputMethodService() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun ensurePanelWeb(tab: String): WebView {
         panelWeb?.let { return it }
+        pageReady = false
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
@@ -487,6 +488,11 @@ class WisprImeService : InputMethodService() {
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             }
             webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    pageReady = true
+                    pageShow?.invoke()
+                }
+
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                     loader.shouldInterceptRequest(request.url)
 
@@ -577,12 +583,28 @@ class WisprImeService : InputMethodService() {
         board?.keysHeight?.takeIf { it > 0 }?.let { h -> panelBox?.let { it.layoutParams = it.layoutParams.apply { height = if (tab == "emoji") h + dp(48) else h } } }
         val loaded = panelWeb != null
         ensurePanelWeb(tab)
-        keyboardBox?.visibility = View.GONE
-        panelBox?.visibility = View.VISIBLE
-        // show only after the page has switched, so the last screen never flashes
-        if (!loaded) panelBox?.popIn()
-        else panelWeb?.evaluateJavascript("window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})") { panelBox?.popIn() }
+        val box = panelBox ?: return
+        val web = panelWeb ?: return
+        box.animate().cancel()
+        box.alpha = 0f
+        box.visibility = View.VISIBLE
+        // the keys stay until the page has drawn the wanted screen, so no other screen ever flashes
+        pageShow = {
+            web.evaluateJavascript("window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})") {
+                web.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+                    override fun onComplete(requestId: Long) {
+                        if (!panelOpen) return
+                        keyboardBox?.visibility = View.GONE
+                        box.popIn()
+                    }
+                })
+            }
+        }
+        if (loaded && pageReady) pageShow?.invoke()
     }
+
+    private var pageReady = false
+    private var pageShow: (() -> Unit)? = null
 
     private fun closeMiniPanel() {
         panelOpen = false
@@ -744,6 +766,7 @@ class WisprImeService : InputMethodService() {
 
         @JavascriptInterface fun clips(): String = JSONArray(ClipHistory.list(applicationContext)).toString()
         @JavascriptInterface fun clipTimes(): String = JSONArray(ClipHistory.listTimes(applicationContext)).toString()
+        @JavascriptInterface fun del(action: Int, x: Float) { h.post { board?.delete(action, x * resources.displayMetrics.density) } }
         @JavascriptInterface fun takeAsk(): String = pendingAsk.also { pendingAsk = "" }
         @JavascriptInterface fun openAi() { h.post { closeMiniPanel(); openWispr("ai") } }
         @JavascriptInterface fun pins(): String = JSONArray(ClipHistory.pins(applicationContext)).toString()

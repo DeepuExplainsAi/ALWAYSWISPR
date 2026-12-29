@@ -268,6 +268,19 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 .upd .notes.open{max-height:40vh;overflow:auto}
 .news li{margin-bottom:6px}
 .news b{color:var(--ink)}
+.aicard{display:block;width:100%;text-align:left;border:2px solid var(--accent);border-radius:var(--r-lg);background:var(--surface);padding:var(--space-md);margin-bottom:var(--space-md)}
+.aicard b{display:block;font-size:1.05rem}.aicard span{font-size:.8125rem;color:var(--ink-2)}
+.aitabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--sunk);border-radius:var(--r-md);padding:4px}
+.aitabs button{min-height:40px;border-radius:var(--r-sm);font-size:.75rem;font-weight:700;color:var(--ink-2);min-width:0}
+.aitabs button[aria-pressed="true"]{background:var(--surface);color:var(--ink)}
+.aihelp{font-size:.8125rem;color:var(--ink-2);margin-bottom:var(--space-md)}
+.aistate{margin:var(--space-md) 0;font-size:.875rem;font-weight:700;overflow-wrap:anywhere}
+.aistate.bad{color:#d4483b}
+#aiDlg label{display:block;font-size:.8125rem;color:var(--ink-2);margin-top:var(--space-md)}
+#aiDlg input{width:100%;min-width:0;min-height:44px;margin-top:6px;padding:0 12px;border:1px solid var(--ink-3);border-radius:var(--r-sm);background:transparent;color:var(--ink);font:inherit}
+.aifield{display:flex;gap:8px;align-items:flex-end}
+#aiDlg .btn:not(.sm){width:100%;margin-top:var(--space-md)}
+#aiDlg details{margin:var(--space-md) 0;font-size:.8125rem}
 .news{margin:4px 0 10px;padding-left:18px;font-size:.8125rem;color:var(--ink-2)}
 .upd .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bar2{height:6px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent);overflow:hidden}
@@ -342,6 +355,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 
     <!-- workspace -->
     <section id="work" class="hidden" style="display:flex;flex-direction:column;flex:1">
+      <button class="aicard hidden" id="aiCard"><b>✨ AI keyboard</b><span>ChatGPT, OpenRouter or your own server. Tap here.</span></button>
       <section class="hidden" id="newsCard" aria-label="What's new">
         <h2>✨ <span id="newsCardTitle">What's new</span></h2>
         <p style="font-size:.8125rem;color:var(--ink-2)">Scroll inside this card to read everything.</p>
@@ -402,6 +416,37 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 <div class="toast" id="toast" role="status"></div>
 
 <!-- Shown once after each update. Rewrite this list for every release. "Fixed" holds only verified fixes. -->
+<dialog class="sheet" id="aiDlg" aria-labelledby="aiTitle">
+  <div class="sheet-in">
+    <div class="sheet-head"><h2 id="aiTitle">AI keyboard</h2><button class="link" id="aiClose">Done</button></div>
+    <p class="aihelp">Pick who answers Ask AI. If it fails, the other connected ones take over.</p>
+    <div class="aitabs" id="aiTabs"><button data-ai="gpt">ChatGPT</button><button data-ai="or">OpenRouter</button><button data-ai="cx">Custom</button><button data-ai="groq">Groq</button></div>
+    <p class="aistate" id="aiStatus" role="status"></p>
+    <div data-pane="gpt">
+      <button class="btn accent" data-connect="gpt">Continue with ChatGPT</button>
+      <label>Model<input data-key="gptModel" placeholder="gpt-6-luna" autocomplete="off"></label>
+    </div>
+    <div data-pane="or">
+      <button class="btn accent" data-connect="or">Connect OpenRouter</button>
+      <label>Or paste a key <button class="link" data-url="https://openrouter.ai/keys">Get key ↗</button><span class="aifield"><input data-key="orKey" type="password" placeholder="sk-or-…" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
+      <label>Model<input data-key="orModel" placeholder="openrouter/auto" autocomplete="off"></label>
+    </div>
+    <div data-pane="cx">
+      <label>Server URL<span class="aifield"><input data-key="cxUrl" placeholder="https://…/v1/" inputmode="url" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
+      <label>API key<span class="aifield"><input data-key="cxKey" type="password" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
+      <label>Model<span class="aifield"><input data-key="cxModel" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
+    </div>
+    <div data-pane="groq">
+      <label>Groq key (also used for voice) <button class="link" data-url="https://console.groq.com/keys">Get free key ↗</button><span class="aifield"><input data-key="groq" type="password" placeholder="gsk_…" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
+    </div>
+    <button class="btn" id="aiTest">Test connection</button>
+    <details id="aiStuck"><summary>Browser showed an error after signing in?</summary>
+      <label>Copy the whole address from the browser, then paste it here<span class="aifield"><input id="aiAddress" autocomplete="off"><button class="btn sm" id="aiFinish">Paste &amp; connect</button></span></label>
+    </details>
+    <button class="link" id="aiForget">Disconnect</button>
+  </div>
+</dialog>
+
 <dialog class="sheet" id="newsDlg" aria-labelledby="newsTitle">
   <div class="sheet-in">
     <h2 id="newsTitle">What's new</h2>
@@ -492,7 +537,6 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 
     <div class="group" id="updGroup">
       <span class="eyebrow">Updates</span>
-      <div class="row"><label>AI accounts<small>ChatGPT, OpenRouter, other servers</small></label><button class="btn sm" id="aiOpen">Open</button></div>
       <div class="row"><label>What's new<small>Changes in this version</small></label><button class="btn sm" id="newsOpen">View</button></div>
       <div class="row"><label>Wispr v<span id="ver2"></span><small id="updLine">Checks GitHub Releases for new versions</small></label>
         <span style="display:flex;gap:6px;flex:none"><button class="btn sm accent hidden" id="updNow">Update</button><button class="btn sm" id="updCheck">Check now</button></span></div>
@@ -543,6 +587,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   window.WisprOnResume = () => { S = JSON.parse(N.getSettings()); applyTheme(); route(); loadH(); };
   const stopTeach = () => { if (!teaching) return; teaching = false; N.cancelRec(); $("teachBtn").textContent = "Say it"; $("teachMsg").textContent = ""; };
   window.WisprBack = () => {
+    if ($("aiDlg").open) { $("aiDlg").close(); return true; }
     if ($("newsDlg").open) { $("newsDlg").close(); return true; }
     if ($("settings").open) { $("settings").close(); return true; }
     if (recording) { cancel(); return true; }
@@ -969,7 +1014,43 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   const seeNews = () => { localStorage.setItem("seenNews", ver); $("newsCard").classList.add("hidden"); };
   $("newsOk").onclick = () => { seeNews(); $("newsDlg").close(); };
   $("newsCardOk").onclick = seeNews;
-  if (N.aiAccounts) $("aiOpen").onclick = () => N.aiAccounts(); else $("aiOpen").closest(".row").remove(); // phone only
+  if (N.aiState) { // phone only
+    let ai = {};
+    const names = { gpt: "ChatGPT", or: "OpenRouter", cx: "Your server", groq: "Groq" };
+    const show = (note, ok) => {
+      ai = JSON.parse(N.aiState());
+      const id = ai.provider, el = $("aiStatus");
+      document.querySelectorAll("[data-ai]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ai === id)));
+      document.querySelectorAll("[data-pane]").forEach(p => p.hidden = p.dataset.pane !== id);
+      document.querySelectorAll("#aiDlg [data-key]").forEach(i => {
+        if (i === document.activeElement) return;
+        if (i.type === "password") { i.value = ""; if (ai[i.dataset.key === "orKey" ? "or" : i.dataset.key === "cxKey" ? "cx" : "groq"]) i.placeholder = "Saved ✓"; }
+        else i.value = ai[i.dataset.key] || "";
+      });
+      el.textContent = note || (ai[id] ? names[id] + " is connected ✓" : names[id] + " is not connected");
+      el.classList.toggle("bad", ok === false);
+      $("aiStuck").hidden = id !== "gpt" && id !== "or";
+      $("aiForget").hidden = !ai[id] || id === "groq";
+    };
+    const open = () => { show(); if (!$("aiDlg").open) $("aiDlg").showModal(); };
+    window.WisprOpenAi = open;
+    window.WisprAi = json => { const s = JSON.parse(json); show(s.note, s.ok); };
+    $("aiCard").classList.remove("hidden");
+    $("aiCard").onclick = open;
+    $("aiClose").onclick = () => $("aiDlg").close();
+    $("aiTabs").onclick = e => { const b = e.target.closest("button"); if (b) { N.aiSave("aiProvider", b.dataset.ai); show(); } };
+    $("aiDlg").addEventListener("change", e => { const k = e.target.dataset.key; if (k) { N.aiSave(k, e.target.value); e.target.blur(); show("Saved ✓"); } });
+    $("aiDlg").addEventListener("click", e => {
+      const d = e.target.dataset;
+      if (d.url) { e.preventDefault(); N.aiLink(d.url); }
+      else if (d.connect) { show("Finish signing in in the browser…"); N.aiConnect(d.connect); }
+      else if ("paste" in d) { e.preventDefault(); const i = e.target.parentNode.querySelector("input"); const t = N.aiPaste(); if (!t) return show("Copy it first", false); N.aiSave(i.dataset.key, t); show("Saved ✓"); }
+    });
+    $("aiTest").onclick = () => { show("Testing…"); N.aiTest(ai.provider); };
+    $("aiFinish").onclick = e => { e.preventDefault(); const i = $("aiAddress"); i.value = i.value || N.aiPaste(); show("Connecting…"); N.aiFinish(i.value); i.value = ""; };
+    $("aiForget").onclick = () => { N.aiForget(ai.provider); show(); };
+    if (N.aiWanted()) open();
+  }
   $("newsOpen").onclick = () => $("newsDlg").showModal();
   if (!S.hasKey) seeNews(); else if (localStorage.getItem("seenNews") !== ver) {
     $("newsBody").append(...[...$("newsDlg").querySelectorAll("h3, ul.news")].map(e => e.cloneNode(true)));

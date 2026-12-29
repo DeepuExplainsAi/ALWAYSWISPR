@@ -59,6 +59,31 @@ class KeyboardShotsTest {
                 key("?123"); shot("off-2-symbols"); key("1234"); shot("off-2-numpad"); key("ABC")
                 key("🌐"); for (c in "naam") tap(By.text(java.util.regex.Pattern.compile("(?i)$c"))); shot("off-3-hindi"); key("abc → हिन्दी"); key("🌐")
             }
+            section("glide") {
+                fun at(c: Char) = checkNotNull(device.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("(?i)$c"))), 5000)).visibleCenter
+                val typed = StringBuilder()
+                for (word in listOf("hello", "kaise", "what", "good", "nahi")) {
+                    checkNotNull(device.findObject(By.clazz("android.widget.EditText"))).text = ""
+                    Thread.sleep(600)
+                    device.swipe(word.map { at(it) }.toTypedArray(), 12)
+                    Thread.sleep(900)
+                    typed.append(word).append("=").append(device.findObject(By.clazz("android.widget.EditText")).text).append("; ")
+                }
+                shot("glide")
+                android.util.Log.e("Wispr", "GLIDE $typed")
+                sh("log -p e -t Wispr GLIDE_DONE")
+                java.io.File(inst.targetContext.getExternalFilesDir(null), "glide.txt").writeText(typed.toString())
+                checkNotNull(device.findObject(By.clazz("android.widget.EditText"))).text = typed.toString()
+                shot("glide-results")
+            }
+            section("ask-ai") {
+                tap(By.desc("Ask AI")); shot("ask-ai-keys")
+                for (c in "hi") tap(By.text(java.util.regex.Pattern.compile("(?i)$c")))
+                tap(By.text("⏎")); shot("ask-ai-opening", 150); shot("ask-ai-chat", 5000)
+            }
+            section("ai-setup") {
+                sh("am start -W -f 0x10008000 -n $pkg/com.deepugupta.wispr.MainActivity --es ask ai"); shot("ai-setup", 5000)
+            }
             section("mode") {
                 repeat(3) { i -> tap(By.descStartsWith("Mode:")); shot("mode-$i", 100) }
                 for (c in "hel") tap(By.text(java.util.regex.Pattern.compile("(?i)$c"))); shot("mode-typing")
@@ -81,7 +106,7 @@ class KeyboardShotsTest {
             section("cursor") { menu("Cursor pad"); shot("cursor-pad") }
             section("languages") { menu("Languages"); shot("languages") }
             section("emoji") {
-                menu("Emoji"); shot("emoji", 8000)
+                menu("Emoji"); shot("emoji-opening", 150); shot("emoji", 8000)
                 device.swipe(160, 560, 160, 440, 30); shot("emoji-scrolled")
                 device.swipe(160, 440, 160, 600, 30); shot("emoji-back")
                 // the panel is a WebView: tap its bottom bar by position
