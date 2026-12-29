@@ -3,23 +3,42 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: after 5.9.1 (2026-12-29)
+## NOW: 5.9.2-beta.2 released (pre-release); latest stable is 5.9.1
 
-Owner: install of 5.9.1 fails on a phone ("package conflicts with an existing package"): check signing; all 3 APKs and
-PC must keep one signing key. Dictation still wrong; wants the extra API calls removed (simple like the first version:
-what is said gets typed; Groq limit runs out), learn from open-source dictation apps.
+Link: https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/tag/v5.9.2-beta.2 (3 APKs + SHA256SUMS; no PC installers).
+Branch `kb/beta5` (not merged to main). Reply to owner in Hinglish, end with a list of what was done.
 
-Checked: all 3 APKs, every release since 3.x, use one signing key (cert 1fd4eecab884b7c5; only v2.0.0 differs), same
-package, versionCode rises. So the conflict is on that phone (old/other-signed or dual-app copy): uninstall, install.
-5.9.2-beta.1: Write's "fix words" AI call off (fixWrite=false, schema 10), Polish guard overlap back to 0.4.
-Device test passed without the real-Groq test (CI key daily limit). Real phone: not tried.
+### Owner asked (this round)
+1. 5.9.1 install fails: "package conflicts with an existing package". All 3 APKs and PC must keep one signing key.
+2. Dictation wrong; extra AI calls / restrictions made it worse; wants what is said typed; Groq limit runs out;
+   learn from open-source dictation apps.
+3. Write mode: said "hello bhai kya haal chal hai", got "Hello, brother, how are you?" (I speak: Auto).
+4. Fast mode switching must lock the mode at once (Write / Polish / Translate).
 
-Emulator (Android 34): v3.0.0, 5.0.2, 5.2.6, 5.8.3 -> 5.9.2-beta.1 Advanced all upgrade fine. Failing phone had a
-pre-Advanced version (which one unknown).
+### Changed since 5.9.1
+- beta.1: Write makes no "fix words" AI call (fixWrite=false, settings schema 10, phone + PC). Polish output guard
+  same-script overlap 0.7 -> 0.4 (the added-lines limit 1.2x+3 stays). build-ui.js: phone-only news items optional.
+- beta.2: mode captured in Engine.submit at the stop tap (it was read after audio processing). Test
+  DictationTest#modeIsLockedAtStop. PC code already read it on submit.
 
-5.9.2-beta.2: mode now captured in Engine.submit at the stop tap (was read after audio processing). Test modeIsLockedAtStop.
-Owner's phone: Write mode, "hello bhai kya haal chal hai" -> "Hello, brother, how are you?" (I speak: Auto). Not reproduced
-with TTS (Hindi clip gave Devanagari); CI key hit its 100/day speech limit. Open: try I speak = Hinglish.
+### Checked
+- One signing key for every APK since 3.x (cert sha256 1fd4eecab884b7c5; only v2.0.0 differs), same package.
+- Emulator Android 34: 3.0.0, 5.0.2, 5.2.6, 5.8.3 -> 5.9.2-beta.1 Advanced upgrade fine.
+- PC `npm test` 28/28. Device test (run 52570436219, Android 34 + 36): modeIsLockedAtStop passed; only realGroq
+  failed (daily limit). Release APKs built.
+
+### Not fixed / not verified
+- Install conflict: phone-specific (cause unknown; pre-Advanced app on it). Advice given: save key, uninstall every
+  Wispr copy (all users, Dual Apps, Secure Folder), install. No reply yet.
+- Translation in Write: with fix off the text is the speech model's own output. Not reproduced with TTS (Hindi clips
+  gave Devanagari; en-IN clips partly hit the limit). Asked owner to try "I speak: Hinglish"; no result yet.
+  If it persists: try language=hi then romanise for Auto/Hinglish (test English speech too).
+- Hindi in Roman letters still needs a second AI call (ROMAN). Open-source apps not studied this round.
+- Nothing tried on a real phone by us.
+
+### Test key
+CI secret GROQ_TEST_KEY: 100 speech requests/day per model, used up today. If it is the same Groq account as the
+owner's phone key, our tests eat his limit (unknown; told him).
 
 ## Earlier: stable 5.9.1 released (2026-12-29); waiting for the owner's real-phone result
 
