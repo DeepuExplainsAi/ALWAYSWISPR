@@ -144,7 +144,7 @@ function isHallucination(text, segments) {
 }
 
 /** Whisper's own signs of a bad segment: unsure non-speech, or a repetition loop. */
-const isJunkSegment = (s) => (s.no_speech_prob > 0.6 && s.avg_logprob < -1) || s.compression_ratio > 3;
+const isJunkSegment = (s) => (s.no_speech_prob > 0.6 && s.avg_logprob < -1) || s.compression_ratio > 2.4;
 
 /** On unclear audio Whisper writes back the style hint it was given. */
 function isHintEcho(text, hint, segments) {

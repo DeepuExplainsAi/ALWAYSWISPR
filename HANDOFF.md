@@ -7,7 +7,8 @@ task, after each step, and before ending your turn (asked, changed, verified, no
 
 Owner: on 5.9.0 whatever he says is typed wrong; wants Write as default and a rulebook. Done: Write default (one-time
 switch, phone + PC), strict FIX_ONLY rules (no guessing in Write; Polish keeps the context repair), far-voice gate
-removed (suspect only, never tried on a phone). Cause NOT proven: needs his real-phone result. Pre-release only.
+removed (suspect only). Cause NOT proven. Then owner: release STABLE (5.9.1) quickly, notes and What's new list only
+changes since 5.9.0. Also: REPAIR narrowed (never invent), compression_ratio junk limit 3 -> 2.4.
 
 ## Earlier: stable release round (2026-12-29; read this first, overrides everything below)
 

@@ -151,7 +151,7 @@ object TranscriptCore {
 
     /** Whisper's own signs of a bad segment: unsure non-speech, or a repetition loop. */
     private fun isJunkSegment(s: JSONObject): Boolean =
-        (s.optDouble("no_speech_prob", 0.0) > 0.6 && s.optDouble("avg_logprob", 0.0) < -1) || s.optDouble("compression_ratio", 0.0) > 3
+        (s.optDouble("no_speech_prob", 0.0) > 0.6 && s.optDouble("avg_logprob", 0.0) < -1) || s.optDouble("compression_ratio", 0.0) > 2.4
 
     /** On unclear audio Whisper writes back the style hint it was given. */
     private fun isHintEcho(text: String, hint: String, segments: List<JSONObject>): Boolean {
