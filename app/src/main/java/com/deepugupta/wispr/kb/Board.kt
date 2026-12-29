@@ -317,7 +317,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             val q = query ?: return
             // the hidden cursor keeps its width, so the words never shift
             val cursor = SpannableString("|").apply { if (!cursorOn) setSpan(ForegroundColorSpan(Color.TRANSPARENT), 0, 1, 0) }
-            searchText.text = if (q.isEmpty()) TextUtils.concat(cursor, "Search $queryKind") else TextUtils.concat(q.toString(), cursor)
+            searchText.text = if (q.isEmpty()) TextUtils.concat(cursor, "Search KLIPY") else TextUtils.concat(q.toString(), cursor)
             cursorOn = !cursorOn
             searchText.postDelayed(this, 500)
         }
@@ -476,6 +476,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             Layouts.ENTER -> enter()
             ":sym" -> show(Page.SYM)
             ":sym2" -> show(Page.SYM2)
+            ":num" -> show(Page.NUMBERS)
             ":more" -> { more = !more; show(page) }
             ":abc" -> { selecting = false; show(Page.LETTERS) }
             ":lang" -> { val u = used; store.put("kbLang", u[(u.indexOf(lang) + 1) % u.size].code); shift = 0; show(Page.LETTERS); update() }
@@ -798,7 +799,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private companion object {
         val ORDER = intArrayOf(1, 0, 2)
-        val SEARCH_KEYS = setOf(Layouts.SHIFT, Layouts.SPACE, Layouts.ENTER, ":sym", ":sym2", ":abc", ":lang", ":more")
+        val SEARCH_KEYS = setOf(Layouts.SHIFT, Layouts.SPACE, Layouts.ENTER, ":sym", ":sym2", ":num", ":abc", ":lang", ":more")
         val PASSWORDS = setOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
         val LOCK = Any()
         @Volatile var dict: Dict? = null

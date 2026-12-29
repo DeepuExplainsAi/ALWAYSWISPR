@@ -45,6 +45,11 @@ object Layouts {
         Key(period, alt = ".,?!'\"-:;@"), Key(ENTER, "⏎", 1.5f),
     )
 
+    /** The symbol pages get the 1234 key next to the space bar, which gives up the room. */
+    private fun withPad(row: List<Key>) = row.flatMap {
+        if (it.id == SPACE) listOf(Key(":num", "1234"), Key(SPACE, it.label, it.w - 1f)) else listOf(it)
+    }
+
     private val QWERTY = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
 
     /** Devanagari in InScript order, plain and shifted. */
@@ -132,20 +137,27 @@ object Layouts {
         spaced("1 2 3 4 5 6 7 8 9 0"),
         spaced("@ # ₹ _ & - + ( ) /"),
         listOf(Key(":sym2", "=\\<", 1.5f)) + spaced("* \" ' : ; ! ?") + Key(DEL, "⌫", 1.5f),
-        bottom(":abc", "ABC", ",", ".", "space", false),
+        withPad(bottom(":abc", "ABC", ",", ".", "space", false)),
     ) else listOf(
         spaced("~ ` | • √ π ÷ × ¶ ∆"),
         spaced("£ ¢ € ¥ ^ ° = { } \\"),
         listOf(Key(":sym", "?123", 1.5f)) + spaced("% © ® ™ ✓ [ ]") + Key(DEL, "⌫", 1.5f),
-        bottom(":abc", "ABC", "<", ">", "space", false),
+        withPad(bottom(":abc", "ABC", "<", ">", "space", false)),
     )
 
-    fun numbers(): List<List<Key>> = listOf(
-        spaced("1 2 3 - *"),
-        spaced("4 5 6 + #"),
-        spaced("7 8 9 /") + Key(DEL, "⌫"),
-        spaced(", 0 . =") + Key(ENTER, "⏎"),
-    )
+    /** Gboard's number pad: big digits, the signs down the sides. */
+    fun numbers(): List<List<Key>> {
+        fun row(left: String, digits: String, right: Key) = listOf(Key(left, w = .8f)) + digits.map { Key(it.toString(), w = 1.4f) } + right
+        return listOf(
+            row("+", "123", Key("%", w = .8f)),
+            row("-", "456", Key(SPACE, "␣", .8f)),
+            row("*", "789", Key(DEL, "⌫", .8f)),
+            listOf(
+                Key(":abc", "ABC", 1f), Key(",", w = .6f), Key(":sym", "!?#", .8f), Key("/", w = .6f),
+                Key("0", w = 1.4f), Key("=", w = .6f), Key(".", w = .6f), Key(ENTER, "⏎", 1f),
+            ),
+        )
+    }
 
     fun editPad(selecting: Boolean): List<List<Key>> = listOf(
         listOf(Key(":home", "⇤"), Key(":up", "▲"), Key(":end", "⇥"), Key(DEL, "⌫")),

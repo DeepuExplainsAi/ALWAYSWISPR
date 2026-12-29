@@ -597,7 +597,7 @@ button:active{transform:scale(.95)}
       const cells = media.map((m, i) => `<button data-m="${i}" aria-label="${esc(m.title || "Image")}"><img src="${esc(m.show)}" alt="" loading="lazy"></button>`);
       // KLIPY's own place in the results, spanning both columns.
       if (ad1 >= 0) cells.splice(ad1, 0, `<div id="adSlot" style="column-span:all;height:${h}px;margin-bottom:6px"></div>`);
-      $("emojis").innerHTML = cells.join("") + "<h4>Powered by KLIPY</h4>";
+      $("emojis").innerHTML = cells.join("");
       if (ad1 >= 0) { N.showAd(all[ad1].content); moveAd(); }
     } catch {
       if (no !== mediaNo) return;

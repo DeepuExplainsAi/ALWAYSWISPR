@@ -56,7 +56,7 @@ class KeyboardShotsTest {
             }
             section("off") {
                 shot("off-1-letters", 2500)
-                key("?123"); shot("off-2-symbols"); key("ABC")
+                key("?123"); shot("off-2-symbols"); key("1234"); shot("off-2-numpad"); key("ABC")
                 key("🌐"); for (c in "naam") tap(By.text(java.util.regex.Pattern.compile("(?i)$c"))); shot("off-3-hindi"); key("abc → हिन्दी"); key("🌐")
             }
             section("mode") {

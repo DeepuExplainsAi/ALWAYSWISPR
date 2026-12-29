@@ -20,7 +20,7 @@ Priority (owner): Hindi, English, Hinglish and the other languages must have no 
       words). NO prompt change made yet (chat wrongly said AI-prompt handling was added).
 - [ ] Bhojpuri (low priority).
 - [ ] 1234 key + Gboard-style number pad; "Powered by KLIPY" removed (ours, optional), placeholder "Search KLIPY"
-      (required). Edited in Layouts.kt, Board.kt, panel.html: UNCOMMITTED, not built or tested.
+      (required). Edited in Layouts.kt, Board.kt, panel.html: committed, CI build + screenshots in progress.
 - [ ] All tests + screenshots viewed, What's new + notes combine all betas (no beta wording), then tag.
 - [ ] Delete branch `exp/stt` and worktree `~/sttrepo` when experiments are done.
 
