@@ -3,7 +3,34 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: beta.10 testing (read this first; overrides older notes)
+## NOW: stable release round (2026-12-29; read this first, overrides everything below)
+
+Branch `kb/beta5`. beta.11 is released (577fc21, pre-release). Owner now wants: fix all below, then a STABLE release
+(presumably v5.9.0) with all 3 Android APKs and all PC installers together, grouped Android / PC in the notes.
+Reply in Hinglish, end with a list of what was done.
+
+Priority (owner): Hindi, English, Hinglish and the other languages must have no mistakes. Bhojpuri is wanted
+(today it comes out as some other language) but is LOW priority.
+
+- [ ] Language switching mid-dictation (Write + Polish, phone + PC): each part stays in the language spoken; Hindi
+      toggle off = Hindi as Hinglish, English stays English.
+- [ ] Write mode gives English for Hindi after fast Translate/Polish/Write switching. Not investigated.
+- [ ] Indian accent understood as well as American.
+- [ ] Tone: casual WhatsApp/Instagram chat, long stories, jokes, papers, AI prompts (keep conditions and technical
+      words). NO prompt change made yet (chat wrongly said AI-prompt handling was added).
+- [ ] Bhojpuri (low priority).
+- [ ] 1234 key + Gboard-style number pad; "Powered by KLIPY" removed (ours, optional), placeholder "Search KLIPY"
+      (required). Edited in Layouts.kt, Board.kt, panel.html: UNCOMMITTED, not built or tested.
+- [ ] All tests + screenshots viewed, What's new + notes combine all betas (no beta wording), then tag.
+- [ ] Delete branch `exp/stt` and worktree `~/sttrepo` when experiments are done.
+
+Speech findings (synthetic TTS only; branch `exp/stt`, workflow stt.yml, CI key):
+- Hindi-English once: large-v3 auto, turbo auto, large-v3 lang=hi kept both.
+- Hindi-English-Hindi-English: turbo auto DROPPED both Hindi parts; silence-split chunks got every part right.
+  large-v3 on this clip not tested yet.
+- CI key limits: large-v3 100/day, gpt-oss-120b 100/day, turbo 10/min (shared with device tests).
+
+## Older: beta.10 testing
 
 Owner's words this round: read this file well and keep updating it; run ALL tests and look at screenshots BEFORE calling
 anything done; end the chat reply with a list of what was done. Pre-release only. Reply in Hinglish.
@@ -317,7 +344,7 @@ auto kept both languages; forcing `language=en` translated Hindi; a word list fi
   previous stable (check: `git log <last stable>..HEAD` and each beta's RELEASE_NOTES.md). Phone and PC both.
   The card never mentions free / pre-release / beta / test builds.
 - Reply in Hinglish. In-app "What's new" is English.
-- Work on branch `fix/v5.8.0`. Never push `main`, never tag without `-beta.N` (dash = pre-release, users are not updated) until he approves.
+- Work on branch `kb/beta5`. Never push `main`, never tag without `-beta.N` (dash = pre-release, users are not updated) until he approves.
 - Don't change defaults or model choices; only improve. Keep the context-repair system in Prompts.kt.
 - Never say "complete" without checking every item. Screenshot for overlap/cut on mobile (320, 411) and PC.
 - "Fixed" in What's new = only verified fixes; everything else goes under "Improvements".
