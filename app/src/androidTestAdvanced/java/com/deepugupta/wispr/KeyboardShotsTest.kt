@@ -78,6 +78,8 @@ class KeyboardShotsTest {
             section("languages") { menu("Languages"); shot("languages") }
             section("emoji") {
                 menu("Emoji"); shot("emoji", 8000)
+                device.swipe(160, 560, 160, 440, 30); shot("emoji-scrolled")
+                device.swipe(160, 440, 160, 600, 30); shot("emoji-back")
                 // the panel is a WebView: tap its bottom bar by position
                 fun bar(x: Float) { device.click((device.displayWidth * x).toInt(), (device.displayHeight * 0.935f).toInt()) }
                 bar(.575f); shot("stickers", 7000)

@@ -124,6 +124,9 @@ body.emo .top,body.emo .tabs{display:none}
 #ecats .word{flex:none;min-height:30px;padding:0 9px;font-size:.75rem}
 body.emo .card{border:0;border-radius:0}
 #ecats button:not(.word){filter:grayscale(1)}
+/* scrolling down gives the list the bottom bar's room, as Gboard does */
+#ebottom{height:40px;overflow:hidden;transition:height .15s}
+#ebottom.away{height:0}
 .ebar button{flex:1;min-height:40px;border-radius:999px;font-size:1.1rem;font-weight:700}
 .ebar button[aria-pressed="true"]{background:var(--sunk)}
 #emojiScroll{flex:1;min-height:0;overflow-y:auto}
@@ -239,7 +242,7 @@ button:active{transform:scale(.95)}
       <div class="ebar" id="ecats"></div>
       <div id="emojiScroll"><div class="egrid" id="emojis"></div></div>
       <div id="tones" class="hidden"></div>
-      <div class="ebar">
+      <div class="ebar" id="ebottom">
         <button id="emojiAbc">ABC</button>
         <button data-kind="emoji" aria-label="Emoji" aria-pressed="true">☺</button>
         <button data-kind="gifs" aria-label="GIF" aria-pressed="false">GIF</button>
@@ -636,6 +639,7 @@ button:active{transform:scale(.95)}
       $("emojis").innerHTML = `<h4>${esc(name)}</h4>` + keys(list);
     }
     $("emojiScroll").scrollTop = 0;
+    $("ebottom").classList.remove("away");
   }
   function typeEmoji(e){
     if (!N.type) return;
@@ -649,7 +653,17 @@ button:active{transform:scale(.95)}
     const v = (e.target.dataset.t || "").split(" ");
     if (v.length > 1) hold = setTimeout(() => { held = true; $("tones").innerHTML = v.map(x => `<button>${x}</button>`).join(""); $("tones").classList.remove("hidden"); }, 350);
   };
-  $("emojis").onpointerup = $("emojis").onpointercancel = $("emojiScroll").onscroll = release;
+  $("emojis").onpointerup = $("emojis").onpointercancel = release;
+  // hidden after a short move down; back only after a longer move up, and always at the top
+  let turn = 0, last = 0; // turn: where the scroll last changed direction
+  $("emojiScroll").onscroll = () => {
+    release();
+    const y = $("emojiScroll").scrollTop, bar = $("ebottom").classList;
+    if ((y - last) * (last - turn) < 0) turn = last;
+    last = y;
+    if (y <= 0 || turn - y > 60) bar.remove("away");
+    else if (y - turn > 16) bar.add("away");
+  };
   $("emojis").oncontextmenu = e => e.preventDefault();
   $("emojis").onclick = e => {
     const d = e.target.closest("button")?.dataset || {};

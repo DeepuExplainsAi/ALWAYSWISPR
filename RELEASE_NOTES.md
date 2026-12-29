@@ -1,6 +1,7 @@
 ## Wispr v5.9.0-beta.10: Advanced Whisper Keyboard
 
 ### New in beta.10
+- Emoji, GIF and sticker lists get the full height while you scroll down.
 - No ads.
 - Copied text shows above the keys as a round pill; tap to paste.
 - Screenshots: turn it on in the keyboard menu (needs photo access); a new screenshot shows above the keys, tap to send, and is kept in Clipboard with your copied text and pictures.
