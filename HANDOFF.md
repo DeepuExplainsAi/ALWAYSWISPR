@@ -1,5 +1,10 @@
 # Wispr handoff (read first)
 
+## 2026-12-29: control build also blocked
+
+- Owner: the control build (beta.6 code, build 177) is blocked too. So beta.7 code is unlikely the cause; Play Protect seems to block new builds of this app (inference, Google gives no reason).
+- NEXT: owner files the Play Protect appeal. Longer term: ship through Play (internal testing).
+
 ## 2026-12-29 (later): beta.8 also blocked; clipboard offer restored
 
 - beta.8 (no clipboard offer) was blocked too, so that guess was wrong. Owner asked for the offer back: restored on kb/beta5, not released.
