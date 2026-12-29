@@ -124,6 +124,19 @@ class KeyboardShotsTest {
                 tap(By.text("⏎"))
                 shot("gif-search-results", 7000)
             }
+            section("theme") {
+                // a stand-in photo, as the emulator has none to pick
+                val bmp = android.graphics.Bitmap.createBitmap(640, 480, android.graphics.Bitmap.Config.ARGB_8888)
+                android.graphics.Canvas(bmp).drawColor(android.graphics.Color.rgb(150, 120, 90))
+                com.deepugupta.wispr.kb.Themes.photo(inst.targetContext).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+                menu("Theme"); shot("theme-list", 3000)
+                tap(By.desc("photo")); shot("theme-sheet")
+                tap(By.text("Edit")); shot("theme-brightness")
+                tap(By.text("Done")); tap(By.text("Apply"))
+                open(); shot("theme-applied", 2000)
+                tap(By.desc("Keyboard menu")); shot("theme-menu")
+                Store.get(inst.targetContext).put("kbTheme", "")
+            }
             section("clipboard") { menu("Clipboard"); shot("clipboard", 3000) }
             section("aiedit") { menu("AI edit"); shot("ai-edit", 3000) }
             section("aimenu") { menu("AI menu"); shot("ai-menu", 3000) }

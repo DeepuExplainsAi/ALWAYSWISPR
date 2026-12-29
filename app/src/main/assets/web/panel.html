@@ -317,25 +317,6 @@ button:active{transform:scale(.95)}
   }
 
   /* ---------- keyboard themes ---------- */
-  function renderTheme(){
-    if (!N.themes) return;
-    S = JSON.parse(N.getSettings());
-    const { chosen, list } = JSON.parse(N.themes()), groups = {};
-    list.forEach(x => (groups[x.group] ||= []).push(x));
-    const tile = (id, style, inner, label) => `<button class="tile" data-theme-id="${id}" aria-label="${label || id}" aria-pressed="${id === chosen}" style="${style}">${inner}</button>`;
-    $("t-theme").innerHTML = `<div class="lbl">My photo</div><div class="tiles">${tile("photo", "background:var(--sunk)", "+", "Choose a photo")}${tile("usephoto", "background:var(--sunk)", "✓", "Use my photo")}</div>` +
-      (chosen === "photo" ? `<div class="row"><b>Brightness</b><input type="range" id="bright" min="0" max="100" value="${+S.kbBright}" aria-label="Brightness"></div>
-        <div class="row"><b>Key borders</b><input type="checkbox" class="switch" id="borders" aria-label="Key borders" ${S.kbBorders ? "checked" : ""}></div>` : "") +
-      Object.entries(groups).map(([name, items]) => `<div class="lbl">${name}</div><div class="tiles">` +
-        items.map(x => tile(x.id, `background:linear-gradient(${x.top},${x.bottom})`, `<i style="background:${x.accent}"></i>`)).join("") +
-        (name === "Default" ? tile("auto", "background:linear-gradient(90deg,#eceff1 50%,#1f1f1f 50%)", "", "System auto") : "") + "</div>").join("");
-  }
-  $("t-theme").onchange = () => N.photoLook(+$("bright").value, $("borders").checked);
-  $("t-theme").onclick = e => {
-    const id = e.target.closest("[data-theme-id]")?.dataset.themeId;
-    if (id === "photo") N.pickPhoto(); else if (id === "usephoto") N.setTheme("photo"); else if (id) N.setTheme(id);
-  };
-
   /* ---------- tabs ---------- */
   let tab = "home";
   function go(t){
@@ -351,7 +332,7 @@ button:active{transform:scale(.95)}
     if (t === "chat") { markAi(); renderChat(); const ask = N.takeAsk ? N.takeAsk() : ""; if (ask) { q.value = ask; send(); } }
     if (t === "models") renderModels();
     if (t === "clip") renderClip();
-    if (t === "theme") renderTheme();
+    if (t === "theme" && N.openThemes) N.openThemes();
     document.body.classList.toggle("emo", t === "emoji");
     if (t === "emoji") renderEmoji();
     if (t !== "chat") { $("q").blur(); }

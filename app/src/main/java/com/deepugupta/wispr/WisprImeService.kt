@@ -577,6 +577,7 @@ class WisprImeService : InputMethodService() {
     }
 
     private fun openMiniPanel(tab: String) {
+        if (tab == "theme") { closeMiniPanel(); openThemes(); return }
         panelOpen = true
         hideAd()
         // the same height as the keys it replaces, so the app behind never jumps
@@ -701,32 +702,7 @@ class WisprImeService : InputMethodService() {
         @JavascriptInterface fun backspace() { h.post { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) } }
 
         @JavascriptInterface fun klipyKey(): String = BuildConfig.KLIPY_KEY
-        @JavascriptInterface fun themes(): String = Themes.json(this@WisprImeService, store.str("kbTheme"))
-        @JavascriptInterface fun setTheme(id: String) {
-            h.post {
-                val theme = Themes.all(this@WisprImeService).find { it.id == id }
-                val photo = id == Themes.PHOTO && Themes.photo(this@WisprImeService).exists()
-                if (recording || busy || (theme == null && id != "auto" && !photo)) return@post
-                store.put("kbTheme", id)
-                theme?.let { store.put("kbDark", it.dark) }
-                if (photo) store.put("kbDark", true)
-                setInputView(onCreateInputView())
-                board?.start(currentInputEditorInfo)
-                tintNavBar()
-            }
-        }
-        /** Brightness and key borders of the photo theme: redraw, then stay on the theme page. */
-        @JavascriptInterface fun photoLook(brightness: Int, borders: Boolean) {
-            h.post {
-                if (recording || busy) return@post
-                store.put("kbBright", brightness.coerceIn(0, 100).toString())
-                store.put("kbBorders", borders)
-                setInputView(onCreateInputView())
-                board?.start(currentInputEditorInfo)
-                h.postDelayed({ openMiniPanel("theme") }, 100) // once the new keys have a height
-            }
-        }
-        @JavascriptInterface fun pickPhoto() { h.post { closeMiniPanel(); openWispr("photo") } }
+        @JavascriptInterface fun openThemes() { h.post { closeMiniPanel(); this@WisprImeService.openThemes() } }
 
         @JavascriptInterface fun adHeight(): Int = if (ADS && BuildConfig.ADVANCED) AD_DP else 0
         @JavascriptInterface fun showAd(html: String) { h.post { if (panelOpen) this@WisprImeService.showAd(html) } }
@@ -883,6 +859,10 @@ class WisprImeService : InputMethodService() {
             if (!hide && it.visibility != View.VISIBLE) { it.alpha = 0f; it.animate().alpha(1f).setDuration(220) }
             it.visibility = if (hide) View.INVISIBLE else View.VISIBLE
         }
+    }
+
+    private fun openThemes() {
+        runCatching { startActivity(Intent(this, ThemeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }
     }
 
     private fun openWispr(ask: String?) {

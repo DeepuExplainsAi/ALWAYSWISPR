@@ -161,7 +161,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
                 val x = s.r.centerX()
                 val y = s.r.top + r + 2f * dp
                 paint.color = if (accent) colors.accent else colors.key
-                paint.alpha = if (pressed) 150 else 255
+                paint.alpha = Color.alpha(paint.color) * (if (pressed) 150 else 255) / 255
                 c.drawRoundRect(x - r * 1.5f, y - r, x + r * 1.5f, y + r, r, r, paint)
                 val half = (r * 0.7f).toInt()
                 icon.setTint(if (accent) colors.onAccent else colors.ink)

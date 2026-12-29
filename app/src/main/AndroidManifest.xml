@@ -51,6 +51,15 @@
             </intent-filter>
         </activity>
 
+        <!-- the keyboard's theme screen: its own task, so closing it returns to the app being typed in -->
+        <activity
+            android:name=".ThemeActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density" />
+
         <!-- Floating Orb over any keyboard (auto-hides on payment/banking apps, zero OCR) -->
         <service
             android:name=".BubbleService"

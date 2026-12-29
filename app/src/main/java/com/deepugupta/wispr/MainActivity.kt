@@ -131,22 +131,6 @@ class MainActivity : Activity() {
         handleIntent(intent)
     }
 
-    /** The keyboard's own-photo theme: keep a small private copy, no storage permission needed. */
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        val uri = data?.data
-        if (requestCode != PICK_PHOTO || resultCode != RESULT_OK || uri == null) return
-        val saved = runCatching {
-            val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, size) }
-            val opts = BitmapFactory.Options().apply { inSampleSize = maxOf(1, maxOf(size.outWidth, size.outHeight) / 1080) }
-            val bmp = contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, opts) }!!
-            Themes.photo(this).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
-        }.isSuccess
-        if (saved) { store.put("kbTheme", Themes.PHOTO); store.put("kbDark", true) }
-        Toast.makeText(this, if (saved) "Photo theme set. Go back to your typing." else "Could not use that photo.", Toast.LENGTH_LONG).show()
-    }
-
     private fun handleIntent(i: Intent?) {
         if (i != null && i.getStringExtra("ask") == "a11y") {
             i.removeExtra("ask")
@@ -162,10 +146,6 @@ class MainActivity : Activity() {
         if (i != null && i.getStringExtra("ask") == "shots") {
             i.removeExtra("ask")
             askRuntime(Screenshots.PERMISSION)
-        }
-        if (i != null && i.getStringExtra("ask") == "photo") {
-            i.removeExtra("ask")
-            runCatching { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), PICK_PHOTO) }
         }
         if (i != null && i.getStringExtra("ask") == "ai") {
             i.removeExtra("ask")
@@ -593,7 +573,6 @@ class MainActivity : Activity() {
     }
 
     companion object {
-        private const val PICK_PHOTO = 41
         /** True while the app screen is on top (the updater then shows a banner instead of a notification). */
         @Volatile var visible = false
         private const val HOST = "appassets.androidplatform.net"

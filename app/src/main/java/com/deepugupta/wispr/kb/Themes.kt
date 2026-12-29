@@ -11,8 +11,6 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 
 /** Keyboard themes: colours, gradients and the person's own photo. "" is plain light or dark. */
@@ -46,11 +44,6 @@ object Themes {
             .forEach { (id, c) -> add(t(id, "Dark gradient", true, c.first, c.second, "#E8EAED")) }
     }
 
-    fun json(ctx: Context, chosen: String): String = JSONObject().put("chosen", chosen).put("list", JSONArray(all(ctx).map {
-        fun hex(c: Int) = "#%06X".format(c and 0xFFFFFF)
-        JSONObject().put("id", it.id).put("group", it.group).put("top", hex(it.top)).put("bottom", hex(it.bottom)).put("accent", hex(it.accent))
-    })).toString()
-
     private fun mix(a: Int, b: Int, f: Float) = Color.rgb(
         (Color.red(a) + (Color.red(b) - Color.red(a)) * f).toInt(),
         (Color.green(a) + (Color.green(b) - Color.green(a)) * f).toInt(),
@@ -70,8 +63,8 @@ object Themes {
         else KeysView.Colors(mix(base, Color.WHITE, .8f), mix(base, Color.BLACK, .08f), c("#1F1F1F"), c("#4A4D52"), theme.accent, Color.WHITE, Color.WHITE)
     }
 
-    fun background(ctx: Context, id: String, plain: Int, bright: Int = 60): Drawable {
-        if (id == PHOTO) BitmapFactory.decodeFile(photo(ctx).path)?.let { bmp ->
+    fun background(ctx: Context, id: String, plain: Int, bright: Int = 60, picture: File = photo(ctx)): Drawable {
+        if (id == PHOTO) BitmapFactory.decodeFile(picture.path)?.let { bmp ->
             return object : Drawable() {
                 override fun draw(canvas: Canvas) {
                     val b = bounds
