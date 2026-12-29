@@ -8,7 +8,7 @@
 - Keyboard menu: switch auto capitals and suggestions on or off.
 - Copied pictures are kept in Clipboard; tap one to send it.
 - A navy colour theme with lilac keys, and a "Gboard" keyboard height.
-- 43 more keyboard languages (layouts from FlorisBoard).
+- 43 more keyboard languages.
 - Far-off voices and noise are muted when you speak close to the phone.
 - Keyboard themes: light, dark, system, colours, gradients, or your own photo (palette button).
 - A GIF button on the toolbar. Emoji stay on the key next to the comma.
