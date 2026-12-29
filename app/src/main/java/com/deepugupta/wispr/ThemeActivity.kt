@@ -68,6 +68,9 @@ class ThemeActivity : Activity() {
         v.setBackgroundColor(page)
         v.fitsSystemWindows = true
         setContentView(v)
+        v.alpha = 0f
+        v.translationY = dp(16).toFloat()
+        v.animate().alpha(1f).translationY(0f).setDuration(220).setInterpolator(android.view.animation.DecelerateInterpolator())
     }
 
     private fun text(s: String, size: Float = 14f, color: Int = ink) = TextView(this).apply { text = s; textSize = size; setTextColor(color) }
@@ -220,6 +223,7 @@ class ThemeActivity : Activity() {
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             setGravity(Gravity.BOTTOM)
+            setWindowAnimations(android.R.style.Animation_InputMethod)
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         dialog.show()
@@ -279,10 +283,11 @@ class ThemeActivity : Activity() {
         val body = column().apply { gravity = Gravity.CENTER_HORIZONTAL }
         val holder = FrameLayout(this)
         val label = text("", 14f)
+        val keys = preview(Themes.PHOTO, draft, bright, store.bool("kbBorders"))
+        holder.addView(keys, -1, -2)
         fun draw() {
             label.text = "$bright%"
-            holder.removeAllViews()
-            holder.addView(preview(Themes.PHOTO, draft, bright, store.bool("kbBorders")), -1, -2)
+            keys.background = Themes.background(this, Themes.PHOTO, page, bright, draft)
         }
         body.addView(text("Adjust Brightness", 16f).apply { gravity = Gravity.CENTER; setPadding(0, dp(48), 0, 0) }, -1, -2)
         val slider = SeekBar(this).apply {

@@ -507,3 +507,10 @@ Fixed CodeRabbit's findings on beta.3 (review PR #34, draft, never merge; base b
 - Suggestions, autocorrect and glide are English/Hinglish only; other languages need word lists (AOSP/HeliBoard dictionaries, check licence).
 - Not done: abc->Hindi transliteration, handwriting, compact Hindi, emoji/GIF search, Gboard number pad.
 - Owner's blueprint of the target keyboard (static analysis, no measurements): `todoforai:keyboard-blueprint/`.
+
+### 5.9.4 (stable)
+- Asked: Gboard theme flow from the video, fix UI overlaps/AI/emoji/delete/glide, test with screenshots and clicks, stable release.
+- Done: `ThemeActivity` (replaces the panel's theme tab), keyboard chat hides title/tabs, menu icons on photo, duplicate `challenge()` in Ai.kt, `scripts/e2e.mjs` (run by hand; the gh login cannot add workflows).
+- Verified: release.yml, emulator screenshots (glide 5/5 words), panel click test.
+- Not verified: ChatGPT/OpenRouter full sign-in, glide feel and pinch crop on a real phone.
+- One saved photo theme only (Gboard keeps several).

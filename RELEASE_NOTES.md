@@ -1,3 +1,21 @@
+## Wispr v5.9.4
+
+- Theme screen like Gboard: photo, crop, brightness, preview, key borders, Apply, back to typing.
+- Ask AI on the keyboard: ChatGPT, OpenRouter, any OpenAI-compatible server or Groq, with a Test connection button.
+- AI chat has more room on the keyboard; delete keys hold to repeat and swipe to cut.
+- Emoji in one scroll, optional emoji row, clipboard shows the latest copy first, more Hinglish words for glide.
+- Fixed: blank menu icons on a photo theme, settings flashing before emoji or AI chat.
+- ChatGPT and OpenRouter sign-in have not been completed on a real phone yet. If one fails, use Groq or an API key and report the message shown.
+
+### Android: install any ONE
+| APK | What you get |
+| --- | --- |
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.4.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.4.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.9.4.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+
+Installing one replaces the other; your key and settings stay. If Play Protect warns: More details, then Install anyway.
+
 ## Wispr v5.9.3-beta.1
 
 - Ask AI on the keyboard; ChatGPT sign-in, OpenRouter and other OpenAI-compatible providers with Groq fallback.

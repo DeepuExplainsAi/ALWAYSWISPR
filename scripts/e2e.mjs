@@ -10,7 +10,7 @@ const bridge = () => {
   const answers = {
     getSettings: () => JSON.stringify(settings), setSetting: (k, v) => { settings[k] = v; },
     models: () => "[]", clips: () => JSON.stringify([{ t: "hello", time: 1 }]), chatHistory: () => "[]", pins: () => "[]", clipTimes: () => "[1]", images: () => "[]", themes: () => "",
-    canSearch: () => true, hasTarget: () => true, takeAsk: () => "", takeSearch: () => "", adHeight: () => 0, klipyKey: () => "",
+    canSearch: () => true, del: a => (window.deleted ||= []).push(a), hasTarget: () => true, takeAsk: () => "", takeSearch: () => "", adHeight: () => 0, klipyKey: () => "",
   };
   window.WisprPanel = new Proxy(answers, { get: (o, k) => o[k] || (() => "") });
 };
@@ -27,6 +27,11 @@ for (const tab of ["home", "edit", "chat", "models", "clip", "emoji"]) {
   if (tab === "chat") {
     const room = (await page.locator("#msgs").boundingBox())?.height ?? 0;
     if (room < 140) problems.push(`chat: only ${room}px for messages`);
+  }
+  if (tab === "chat") { // hold the delete key: the keyboard must get down (0), then up (1)
+    await page.locator("#t-chat [data-del]").click({ delay: 700 });
+    const got = await page.evaluate(() => (window.deleted || []).join());
+    if (got !== "0,1") problems.push(`chat delete key sent "${got}"`);
   }
   const buttons = page.locator("button:visible");
   const count = Math.min(await buttons.count(), 60);
