@@ -12,10 +12,10 @@ Reply in Hinglish, end with a list of what was done.
 Priority (owner): Hindi, English, Hinglish and the other languages must have no mistakes. Bhojpuri is wanted
 (today it comes out as some other language) but is LOW priority.
 
-- [ ] Language switching mid-dictation (Write + Polish, phone + PC): each part stays in the language spoken; Hindi
+- [x] Language switching: large-v3 + all four text prompts kept Hindi and English (synthetic voices). Turbo (fallback) can drop a language.
       toggle off = Hindi as Hinglish, English stays English.
 - [ ] Write mode English for Hindi: fixed one cause (mode was read at processing time, now the recording's own mode). Speech model itself not ruled out.
-- [ ] Indian accent understood as well as American.
+- [x] Indian accent: large-v3 transcribed synthetic Indian voices correctly; no code change. Not tried with the owner's voice.
 - [ ] Tone: RULE 5 added to Prompts.kt (chat, stories, AI prompts). Not yet checked against the model.
       words). NO prompt change made yet (chat wrongly said AI-prompt handling was added).
 - [ ] Bhojpuri: selectable language (Whisper has no Bhojpuri, asks Hindi + keeps words). Accuracy not tested yet.
