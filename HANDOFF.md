@@ -13,6 +13,7 @@ Asked and coded on `kb/beta5` (code head f5ea72c):
 - [ ] Switching mode again needs no wait. Cause: the "Mode: x" status hid the toolbar for 4 s; message removed.
 - [ ] GIF/sticker panel: smaller Search/topic chips (`panel.html` `#ecats .word`).
 - [ ] Keyboard menu: Auto capitals (`kbCaps`), Suggestions (`kbSuggest`); they replace the menu's Mode entry.
+- [ ] Copied-text offer is a round grey pill with clipboard icon, like his Gboard shot (`Board.kt` clipPill).
 - [ ] From beta.10: pictures in clipboard, navy theme, "Gboard" height, 43 languages, ads off, far-voice filter.
 
 Checks on f5ea72c (tick the boxes above only after reading results and screenshots):

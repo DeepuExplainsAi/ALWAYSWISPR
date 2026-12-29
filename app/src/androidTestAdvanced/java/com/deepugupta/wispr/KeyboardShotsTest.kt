@@ -59,6 +59,13 @@ class KeyboardShotsTest {
                 repeat(3) { i -> tap(By.descStartsWith("Mode:")); shot("mode-$i", 100) }
                 for (c in "hel") tap(By.text(java.util.regex.Pattern.compile("(?i)$c"))); shot("mode-typing")
             }
+            section("offer") {
+                inst.runOnMainSync {
+                    inst.targetContext.getSystemService(android.content.ClipboardManager::class.java)
+                        .setPrimaryClip(android.content.ClipData.newPlainText("t", "aur hand off ko update karte rehna"))
+                }
+                open(); shot("clip-offer")
+            }
             section("menu") { tap(By.desc("Keyboard menu")); shot("menu") }
             section("cursor") { menu("Cursor pad"); shot("cursor-pad") }
             section("languages") { menu("Languages"); shot("languages") }

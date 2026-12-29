@@ -142,10 +142,22 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         chipRow.showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
         chipRow.dividerDrawable = GradientDrawable().apply { setColor(this@Board.colors.special); setSize(dp(1), 0) }
         chipRow.dividerPadding = dp(11)
+        // just-copied text: one round pill in the middle, like Gboard's
+        clipPill = text(14f).apply {
+            visibility = View.GONE
+            maxWidth = dp(190)
+            background = pill(colors.key).apply { cornerRadius = dp(18).toFloat() }
+            setPadding(dp(14), 0, dp(16), 0)
+            val icon = ime.getDrawable(R.drawable.kb_clipboard)!!.mutate().apply { setTint(colors.ink); setBounds(0, 0, dp(18), dp(18)) }
+            setCompoundDrawables(icon, null, null, null)
+            compoundDrawablePadding = dp(8)
+            setOnClickListener { paste() }
+        }
         // the tools make way for suggestions, and both for a message
         val idle = FrameLayout(ime).apply {
             addView(tools, FrameLayout.LayoutParams(-1, -1))
             addView(chipRow, FrameLayout.LayoutParams(-1, -1))
+            addView(clipPill, FrameLayout.LayoutParams(-2, dp(36), Gravity.CENTER))
         }
         status = text(12f).apply {
             maxLines = 2
@@ -604,6 +616,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private fun suggest(list: List<String>, keepTyped: String = "") {
         clipOffer = null
+        clipPill.visibility = View.GONE
         offered = if (keepTyped.isEmpty()) list.take(3) else listOf(keepTyped) + list.take(2)
         // best word in the middle, where the thumb is
         chips.forEachIndexed { i, chip ->
@@ -617,6 +630,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     }
 
     private var clipOffer: String? = null
+    private lateinit var clipPill: TextView
 
     private fun clipTime() = ime.getSystemService(ClipboardManager::class.java)?.primaryClipDescription?.timestamp ?: 0
 
@@ -630,16 +644,20 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         val text = cm.primaryClip?.getItemAt(0)?.text?.toString()?.takeIf { it.isNotBlank() } ?: return
         suggest(listOf(text))
         clipOffer = text
-        chips[1].text = "📋 " + text.trim().replace('\n', ' ')
+        clipPill.text = text.trim().replace('\n', ' ')
+        clipPill.visibility = View.VISIBLE
+        tools.visibility = View.GONE
+        chipRow.visibility = View.GONE
+    }
+
+    private fun paste() {
+        val text = clipOffer ?: return
+        clipUsed = clipTime()
+        ic?.commitText(text, 1)
+        suggest(emptyList())
     }
 
     private fun pick(i: Int) {
-        clipOffer?.let { text ->
-            if (ORDER[i] != 0) return
-            clipUsed = clipTime()
-            ic?.commitText(text, 1)
-            return suggest(emptyList())
-        }
         val word = offered.getOrNull(ORDER[i]) ?: return
         val c = ic ?: return
         val glide = glided
