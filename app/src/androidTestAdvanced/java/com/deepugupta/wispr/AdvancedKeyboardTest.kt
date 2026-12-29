@@ -55,7 +55,7 @@ class AdvancedKeyboardTest {
             typed("Teh 5")
             see(By.desc("Keyboard menu")).click()
             see(By.text("Cursor pad")); shot("3-menu")
-            key("Languages"); shot("4-languages"); key("Done")
+            key("Languages"); shot("4-languages"); see(By.textStartsWith("Done")).click()
             key("🌐") // Hindi typed in English letters
             for (c in "naam") key(c.toString())
             key("abc → हिन्दी"); shot("4-hindi")
