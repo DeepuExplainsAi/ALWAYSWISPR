@@ -674,7 +674,7 @@ class WisprImeService : InputMethodService() {
         }
         @JavascriptInterface fun pickPhoto() { h.post { closeMiniPanel(); openWispr("photo") } }
 
-        @JavascriptInterface fun adHeight(): Int = if (BuildConfig.ADVANCED) AD_DP else 0
+        @JavascriptInterface fun adHeight(): Int = 0 // ads off until the owner picks a place
         @JavascriptInterface fun showAd(html: String) { h.post { if (panelOpen) this@WisprImeService.showAd(html) } }
         @JavascriptInterface fun hideAd() { h.post { this@WisprImeService.hideAd() } }
         @JavascriptInterface fun startSearch(kind: String) { h.post { closeMiniPanel(); board?.startSearch(kind) } }
