@@ -32,7 +32,7 @@ size, offensive filter, key toggles). Nothing tried on a real phone.
 
 ## 2026-12-29: beta.10 in progress
 
-Owner asked (after beta.9): images in clipboard; his Gboard colour (navy theme) and key size ("Gboard" height); NO test ads now (WisprImeService.ADS=false); all world languages from a GitHub repo (FlorisBoard, Apache-2.0, scripts/port-layouts.py; no Chinese/Japanese/Korean: they need conversion engines); include the far-voice filter; release a pre-release. He also sent Gboard settings screenshots (spell check, emoji size etc.) without asking for them: ask.
+Owner asked (after beta.9): images in clipboard; his Gboard colour (navy theme) and key size ("Gboard" height); NO test ads now (WisprImeService.ADS=false); all world languages (scripts/port-layouts.py; credit only in NOTICE files, not in app UI or What's new; no Chinese/Japanese/Korean: they need conversion engines); include the far-voice filter; release a pre-release. He also sent Gboard settings screenshots (spell check, emoji size etc.) without asking for them: ask.
 
 LATEST (overrides the ad notes below):
 - beta.9 RELEASED (pre-release, owner OK'd the ad place; latest stays v5.8.3).
