@@ -96,6 +96,11 @@ class Store private constructor(private val app: Context) {
                 settings.put("mode", "write").put("schema", 9)
                 changed = true
             }
+            if (settings.optInt("schema", 0) < 10) {
+                // Owner's pick: Write makes no extra AI call to "fix" words.
+                settings.put("fixWrite", false).put("schema", 10)
+                changed = true
+            }
             // The "Custom API URL" box is gone: a stray keystroke in it broke every dictation.
             if (settings.has("baseUrl")) { settings.remove("baseUrl"); changed = true }
             if (changed) writeEnc("s", settings.toString())
@@ -283,7 +288,7 @@ class Store private constructor(private val app: Context) {
             "key" to "", "kbDark" to true, "kbTheme" to "", "mode" to "write", "lang" to "auto", "deva" to false, "target" to "en",
             "stt" to Models.DEFAULT_STT, "llm" to Models.DEFAULT_LLM,
             "chatModel" to Models.DEFAULT_LLM,
-            "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to true,
+            "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to false,
             "autoCopy" to true, "keepHist" to true, "sounds" to false, "spell" to "",
             "dark" to false, "bubble" to true, "payPause" to true,
             "updates" to "auto",

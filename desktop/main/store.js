@@ -11,7 +11,7 @@ const IS_MAC = process.platform === "darwin";
 const DEF = {
   key: "", mode: "write", lang: "auto", deva: false, target: "en",
   stt: Models.DEFAULT_STT, llm: Models.DEFAULT_LLM, chatModel: Models.BACKUP_LLM, baseUrl: "",
-  hold: "panel", explainIn: "hinglish", fixWrite: true,
+  hold: "panel", explainIn: "hinglish", fixWrite: false,
   autoCopy: true, keepHist: true, sounds: false, spell: "",
   dark: false, bubble: true, updates: "auto",
   // desktop only
@@ -66,6 +66,8 @@ class Store {
     }
     // Owner's pick: Write is the default mode.
     if (this.settings.schema < 9) { Object.assign(this.settings, { mode: "write", schema: 9 }); changed = true; }
+    // Owner's pick: Write makes no extra AI call to "fix" words.
+    if (this.settings.schema < 10) { Object.assign(this.settings, { fixWrite: false, schema: 10 }); changed = true; }
     // v5.2.7: always Auto detect; the Hindi switch alone picks Devanagari or Hinglish.
     const old = this.settings.lang;
     if (old === "hi" || old === "hinglish") { Object.assign(this.settings, { lang: "auto", deva: old === "hi" }); changed = true; }
