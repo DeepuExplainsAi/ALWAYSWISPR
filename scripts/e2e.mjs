@@ -1,5 +1,6 @@
 // Wispr by Deepu Gupta. Copyright 2026 Deepu Gupta. SPDX-License-Identifier: Apache-2.0
 // Clicks every button of the keyboard panel in Chromium with a fake phone bridge; fails on a page error or a squeezed chat.
+// Run: npm i --no-save playwright && npx playwright install chromium && node scripts/e2e.mjs
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 
@@ -8,7 +9,7 @@ const bridge = () => {
   const settings = { aiProvider: "gpt", mode: "write", lang: "auto", target: "en", stt: "", llm: "", chatModel: "", dark: true, kbGlide: true };
   const answers = {
     getSettings: () => JSON.stringify(settings), setSetting: (k, v) => { settings[k] = v; },
-    models: () => "[]", clips: () => JSON.stringify([{ t: "hello", time: 1 }]), history: () => "[]",
+    models: () => "[]", clips: () => JSON.stringify([{ t: "hello", time: 1 }]), chatHistory: () => "[]", pins: () => "[]", clipTimes: () => "[1]", images: () => "[]", themes: () => "",
     canSearch: () => true, hasTarget: () => true, takeAsk: () => "", takeSearch: () => "", adHeight: () => 0, klipyKey: () => "",
   };
   window.WisprPanel = new Proxy(answers, { get: (o, k) => o[k] || (() => "") });
