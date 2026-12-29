@@ -5,7 +5,7 @@ const G = require("./prompts.generated");
 
 const NAMES = {
   hinglish: "Hinglish", en: "English", hi: "Hindi", bn: "Bengali", ta: "Tamil", te: "Telugu",
-  mr: "Marathi", gu: "Gujarati", kn: "Kannada", ml: "Malayalam", pa: "Punjabi", or: "Odia",
+  bho: "Bhojpuri", mr: "Marathi", gu: "Gujarati", kn: "Kannada", ml: "Malayalam", pa: "Punjabi", or: "Odia",
   as: "Assamese", ur: "Urdu", ne: "Nepali", sd: "Sindhi", si: "Sinhala", ar: "Arabic",
   es: "Spanish", fr: "French", de: "German", pt: "Portuguese", ru: "Russian", zh: "Chinese",
   ja: "Japanese", ko: "Korean", id: "Indonesian",

@@ -70,7 +70,7 @@ async function transcribeAny(st, key, audio, lang, prompt, mime) {
 
 function whisperPrompt(st, lang) {
   // Auto and English get no example sentence: Whisper copied it into the text and stuck to one language.
-  const style = { hinglish: P.HINGLISH_HINT, hi: P.HI_HINT }[lang];
+  const style = { hinglish: P.HINGLISH_HINT, hi: P.HI_HINT, bho: P.BHOJPURI_HINT }[lang];
   // Without these Whisper writes "Whisper Flow" and "English".
   const own = ["auto", "en", "hi", "hinglish"].includes(lang) ? ["Wispr Flow", "Hinglish"] : [];
   const vocab = [...new Set([...st.vocabulary(), ...own])].slice(0, 40).join(", ");
@@ -111,8 +111,7 @@ async function forceRoman(st, key, text, onStatus) {
   return Translit.hasNonLatinIndic(second) ? Translit.toRoman(second) : second;
 }
 
-async function shape(st, key, raw, onStatus) {
-  const mode = st.str("mode");
+async function shape(st, key, raw, mode, onStatus) {
   const lang = st.str("lang");
   const deva = st.bool("deva");
   const fix = st.bool("fixWrite");
@@ -126,6 +125,14 @@ async function shape(st, key, raw, onStatus) {
     const t = await call(P.translate(target), raw, true);
     if (!t) return "";
     return target === "hinglish" ? forceRoman(st, key, t, onStatus) : t;
+  }
+  if (lang === "bho") {
+    let t = raw;
+    try {
+      if (mode === "polish") t = await call((deva ? P.POLISH_NATIVE : P.POLISH_HINGLISH) + P.BHOJPURI, raw);
+      else if (fix) t = await call(P.FIX_ONLY + P.BHOJPURI, raw);
+    } catch { /* typed as heard */ }
+    return deva || !t ? t : forceRoman(st, key, t, onStatus);
   }
   const roman = lang === "hinglish" || ((lang === "auto" || lang === "en") && !deva);
   if (roman) {
@@ -198,6 +205,7 @@ async function work(st, id, onStatus = noop) {
     const item = st.item(id);
     if (!item) throw new GroqError("That recording is gone.", false);
     st.patchItem(id, (o) => { o.status = "pending"; delete o.err; });
+    const mode = item.mode || st.str("mode");
     let raw = item.raw || "";
     if (!raw) {
       const f = st.audioPath(id);
@@ -209,8 +217,8 @@ async function work(st, id, onStatus = noop) {
       if (!raw.trim()) throw new NoSpeech();
       st.patchItem(id, (o) => { o.raw = raw; });
     }
-    let shaped = await shape(st, key, raw, onStatus);
-    if (st.str("mode") === "polish") shaped = Parallel.layout(shaped);
+    let shaped = await shape(st, key, raw, mode, onStatus);
+    if (mode === "polish") shaped = Parallel.layout(shaped);
     if (!shaped.trim()) throw new NoSpeech();
     const text = st.applySpell(shaped);
     st.patchItem(id, (o) => { o.status = "ok"; o.text = text; delete o.raw; });

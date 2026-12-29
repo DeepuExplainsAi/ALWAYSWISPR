@@ -14,11 +14,11 @@ Priority (owner): Hindi, English, Hinglish and the other languages must have no 
 
 - [ ] Language switching mid-dictation (Write + Polish, phone + PC): each part stays in the language spoken; Hindi
       toggle off = Hindi as Hinglish, English stays English.
-- [ ] Write mode gives English for Hindi after fast Translate/Polish/Write switching. Not investigated.
+- [ ] Write mode English for Hindi: fixed one cause (mode was read at processing time, now the recording's own mode). Speech model itself not ruled out.
 - [ ] Indian accent understood as well as American.
-- [ ] Tone: casual WhatsApp/Instagram chat, long stories, jokes, papers, AI prompts (keep conditions and technical
+- [ ] Tone: RULE 5 added to Prompts.kt (chat, stories, AI prompts). Not yet checked against the model.
       words). NO prompt change made yet (chat wrongly said AI-prompt handling was added).
-- [ ] Bhojpuri (low priority).
+- [ ] Bhojpuri: selectable language (Whisper has no Bhojpuri, asks Hindi + keeps words). Accuracy not tested yet.
 - [ ] 1234 key + Gboard-style number pad; "Powered by KLIPY" removed (ours, optional), placeholder "Search KLIPY"
       (required). Edited in Layouts.kt, Board.kt, panel.html: committed, CI build + screenshots in progress.
 - [ ] All tests + screenshots viewed, What's new + notes combine all betas (no beta wording), then tag.

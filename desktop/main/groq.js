@@ -103,7 +103,7 @@ async function transcribe(key, audio, model, lang, prompt, mime = "audio/webm", 
   f.append("model", model);
   f.append("response_format", TranscriptCore.responseFormat(model));
   f.append("temperature", "0");
-  const wl = force || (["auto", "or", "en", "hi", "hinglish"].includes(lang) ? null : lang);
+  const wl = force || (lang === "bho" ? "hi" : ["auto", "or", "en", "hi", "hinglish"].includes(lang) ? null : lang);
   if (wl) f.append("language", wl);
   if (prompt && prompt.trim()) f.append("prompt", prompt);
   const body = await exec("audio/transcriptions", { method: "POST", headers: auth(key), body: f }, customBase);

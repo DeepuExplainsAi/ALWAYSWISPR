@@ -120,6 +120,7 @@ object Engine {
             if (base == Groq.DEFAULT_BASE) syncModels(key)
             val item = st.item(id) ?: throw GroqError("That recording is gone.", false)
             st.patchItem(id) { it.put("status", "pending"); it.remove("err") }
+            val mode = item.optString("mode").ifEmpty { st.str("mode") }
             var raw = item.optString("raw", "")
             if (raw.isEmpty()) {
                 val f = File(st.audioDir, "$id.enc")
@@ -132,8 +133,8 @@ object Engine {
                 val r = raw
                 st.patchItem(id) { it.put("raw", r) }
             }
-            var shaped = shape(app, st, key, raw, base, typed, onStatus)
-            if (st.str("mode") == "polish") shaped = Parallel.layout(shaped)
+            var shaped = shape(app, st, key, raw, mode, base, typed, onStatus)
+            if (mode == "polish") shaped = Parallel.layout(shaped)
             if (shaped.isBlank()) throw NoSpeech()
             val text = st.applySpell(shaped)
             st.patchItem(id) { it.put("status", "ok"); it.put("text", text); it.remove("raw") }
@@ -192,6 +193,7 @@ object Engine {
         val style = when (lang) {
             "hinglish" -> Prompts.HINGLISH_HINT
             "hi" -> Prompts.HI_HINT
+            "bho" -> Prompts.BHOJPURI_HINT
             else -> null
         }
         // Without these Whisper writes "Whisper Flow" and "English".
@@ -238,8 +240,7 @@ object Engine {
 
     private fun hasHindiScript(t: String): Boolean = HINDI_SCRIPT.containsMatchIn(t) || Translit.hasArabic(t)
 
-    private fun shape(app: Context, st: Store, key: String, raw: String, base: String, typed: String, onStatus: (String) -> Unit): String {
-        val mode = st.str("mode")
+    private fun shape(app: Context, st: Store, key: String, raw: String, mode: String, base: String, typed: String, onStatus: (String) -> Unit): String {
         val lang = st.str("lang")
         val deva = st.bool("deva")
         val fix = st.bool("fixWrite")
@@ -263,6 +264,17 @@ object Engine {
             val t = runGuarded(Prompts.translate(target), raw, translate = true)
             if (t.isEmpty()) return ""
             return if (target == "hinglish") forceRoman(app, st, key, t, base, onStatus) else t
+        }
+        if (lang == "bho") {
+            val sys = (if (deva) Prompts.POLISH_NATIVE else Prompts.POLISH_HINGLISH) + Prompts.BHOJPURI
+            val t = try {
+                when {
+                    mode == "polish" -> runGuarded(sys, raw)
+                    fix -> runGuarded(Prompts.FIX_ONLY + Prompts.BHOJPURI, raw)
+                    else -> raw
+                }
+            } catch (e: GroqError) { raw }
+            return if (deva || t.isEmpty()) t else forceRoman(app, st, key, t, base, onStatus)
         }
         val roman = lang == "hinglish" || ((lang == "auto" || lang == "en") && !deva)
         if (roman) {
