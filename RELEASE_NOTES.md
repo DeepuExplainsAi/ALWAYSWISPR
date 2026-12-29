@@ -2,6 +2,8 @@
 
 ### New in beta.10
 - No ads.
+- Copied text shows above the keys as a round pill; tap to paste.
+- Screenshots: turn it on in the keyboard menu (needs photo access); a new screenshot shows above the keys, tap to send.
 - The mode (Poli, Writ, Trans) stays on top of the keyboard, even while typing; tap again at once to change it.
 - Keyboard menu: switch auto capitals and suggestions on or off.
 - Copied pictures are kept in Clipboard; tap one to send it.

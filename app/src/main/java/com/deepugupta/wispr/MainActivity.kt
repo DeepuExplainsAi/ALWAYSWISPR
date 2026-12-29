@@ -158,6 +158,10 @@ class MainActivity : Activity() {
             i.removeExtra("ask")
             if (!Perms.mic(this)) askRuntime(Manifest.permission.RECORD_AUDIO)
         }
+        if (i != null && i.getStringExtra("ask") == "shots") {
+            i.removeExtra("ask")
+            askRuntime(Screenshots.PERMISSION)
+        }
         if (i != null && i.getStringExtra("ask") == "photo") {
             i.removeExtra("ask")
             runCatching { startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), PICK_PHOTO) }

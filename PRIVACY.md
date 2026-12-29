@@ -8,6 +8,7 @@ Updated 29 December 2026.
 - **KLIPY (GIFs and stickers):** your search words and a random ID are sent to KLIPY.
 - **Ads:** none are shown.
 - **Clipboard:** copied text is kept encrypted on the phone; up to 8 copied pictures are kept in the app's private storage. "Clear all" removes them.
+- **Screenshots (Advanced keyboard, optional):** if you turn on Screenshots in the keyboard menu and allow photo access, the keyboard looks for a screenshot from the last two minutes to show above the keys. It is given to an app only when you tap it, and is never uploaded by Wispr.
 - **GitHub:** update checks ask for the latest release; no personal data is sent. You can turn them off.
 
 Contact: https://github.com/DeepuExplainsAi/ALWAYSWISPR/issues

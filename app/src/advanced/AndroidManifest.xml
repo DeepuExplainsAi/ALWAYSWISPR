@@ -2,6 +2,9 @@
 <!-- Wispr by Deepu Gupta. Copyright 2026 Deepu Gupta. SPDX-License-Identifier: Apache-2.0 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- only to offer a just-taken screenshot above the keys; asked from the keyboard menu -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <application>
         <service android:name=".BubbleService" tools:node="remove" />
         <service android:name=".WisprTileService" tools:node="remove" />

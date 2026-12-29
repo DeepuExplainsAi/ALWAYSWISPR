@@ -283,7 +283,7 @@ class Store private constructor(private val app: Context) {
             "dark" to false, "bubble" to true, "payPause" to true,
             "updates" to "auto",
             // Advanced keyboard
-            "kbNumRow" to true, "kbGlide" to true, "kbCorrect" to true, "kbSound" to false, "kbVibrate" to true, "kbCaps" to true, "kbSuggest" to true,
+            "kbNumRow" to true, "kbGlide" to true, "kbCorrect" to true, "kbSound" to false, "kbVibrate" to true, "kbCaps" to true, "kbSuggest" to true, "kbShots" to true,
             "kbLangs" to "en,hi_abc", "kbLang" to "en", "kbHeight" to "M", "kbPill" to "S", "kbHand" to "Off"
         )
 

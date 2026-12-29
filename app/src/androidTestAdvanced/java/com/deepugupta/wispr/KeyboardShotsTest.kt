@@ -66,6 +66,13 @@ class KeyboardShotsTest {
                 }
                 open(); shot("clip-offer")
             }
+            section("shot-offer") {
+                sh("pm grant $pkg ${Screenshots.PERMISSION}")
+                sh("mkdir -p /sdcard/Pictures/Screenshots")
+                open()
+                sh("screencap -p /sdcard/Pictures/Screenshots/Screenshot_test.png")
+                shot("screenshot-offer", 5000)
+            }
             section("menu") { tap(By.desc("Keyboard menu")); shot("menu") }
             section("cursor") { menu("Cursor pad"); shot("cursor-pad") }
             section("languages") { menu("Languages"); shot("languages") }

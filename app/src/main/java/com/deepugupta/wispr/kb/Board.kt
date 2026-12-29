@@ -1,6 +1,15 @@
 // Wispr by Deepu Gupta. Copyright 2026 Deepu Gupta. SPDX-License-Identifier: Apache-2.0
 package com.deepugupta.wispr.kb
 
+import android.database.ContentObserver
+import android.graphics.drawable.Drawable
+import android.media.ThumbnailUtils
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
+import com.deepugupta.wispr.Media
+import com.deepugupta.wispr.Screenshots
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -45,6 +54,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         fun rebuild()
         fun markForDelete(n: Int?)
         fun search(kind: String, query: String): Boolean
+        fun askPhotos()
     }
 
     private val store = Store.get(ime.applicationContext)
@@ -148,10 +158,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             maxWidth = dp(190)
             background = pill(colors.key).apply { cornerRadius = dp(18).toFloat() }
             setPadding(dp(14), 0, dp(16), 0)
-            val icon = ime.getDrawable(R.drawable.kb_clipboard)!!.mutate().apply { setTint(colors.ink); setBounds(0, 0, dp(18), dp(18)) }
-            setCompoundDrawables(icon, null, null, null)
             compoundDrawablePadding = dp(8)
-            setOnClickListener { paste() }
+            setOnClickListener { if (shotOffer != null) sendShot() else paste() }
         }
         // the tools make way for suggestions, and both for a message
         val idle = FrameLayout(ime).apply {
@@ -354,6 +362,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     /** A new text box: pick the layout and what is safe to do in it. */
     fun start(info: EditorInfo?, restarting: Boolean = false) {
+        watchShots()
         val type = info?.inputType ?: 0
         val cls = type and InputType.TYPE_MASK_CLASS
         val variation = type and InputType.TYPE_MASK_VARIATION
@@ -403,8 +412,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             Page.CURSOR -> Layouts.editPad(selecting)
             Page.LANGS -> Layouts.languageList(used.map { it.code }, langPage)
             Page.MENU -> Layouts.menu(
-                listOf(":numrow" to "kbNumRow", ":glide" to "kbGlide", ":correct" to "kbCorrect", ":sound" to "kbSound", ":vibrate" to "kbVibrate", ":caps" to "kbCaps", ":suggest" to "kbSuggest")
-                    .filter { store.bool(it.second) }.map { it.first }.toSet(),
+                listOf(":numrow" to "kbNumRow", ":glide" to "kbGlide", ":correct" to "kbCorrect", ":sound" to "kbSound", ":vibrate" to "kbVibrate", ":caps" to "kbCaps", ":suggest" to "kbSuggest", ":shots" to "kbShots".takeIf { Screenshots.allowed(ime) }.orEmpty())
+                    .filter { it.second.isNotEmpty() && store.bool(it.second) }.map { it.first }.toSet(),
                 store.str("kbHeight"), store.str("kbPill"), store.str("kbHand")
             )
         }
@@ -487,6 +496,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             ":vibrate" -> flip("kbVibrate")
             ":caps" -> flip("kbCaps")
             ":suggest" -> flip("kbSuggest")
+            ":shots" -> if (Screenshots.allowed(ime)) flip("kbShots") else host.askPhotos()
             ":height" -> cycle("kbHeight", listOf("XS", "S", "M", "L", "Gboard", "XL"))
             ":pill" -> cycle("kbPill", listOf("S", "M", "L"))
             ":hand" -> cycle("kbHand", listOf("Off", "Left", "Right"))
@@ -616,6 +626,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private fun suggest(list: List<String>, keepTyped: String = "") {
         clipOffer = null
+        shotOffer = null
         clipPill.visibility = View.GONE
         offered = if (keepTyped.isEmpty()) list.take(3) else listOf(keepTyped) + list.take(2)
         // best word in the middle, where the thumb is
@@ -637,6 +648,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     /** What was copied in the last two minutes, offered once for pasting, like Gboard. */
     private fun offerClip() {
         if (secret) return
+        if (offerShot()) return
         val cm = ime.getSystemService(ClipboardManager::class.java) ?: return
         val about = cm.primaryClipDescription ?: return
         if (about.timestamp == clipUsed || System.currentTimeMillis() - about.timestamp > 120_000) return
@@ -644,11 +656,59 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         val text = cm.primaryClip?.getItemAt(0)?.text?.toString()?.takeIf { it.isNotBlank() } ?: return
         suggest(listOf(text))
         clipOffer = text
-        clipPill.text = text.trim().replace('\n', ' ')
+        val icon = ime.getDrawable(R.drawable.kb_clipboard)!!.mutate().apply { setTint(colors.ink) }
+        showPill(icon, 18, text.trim().replace('\n', ' '))
+    }
+
+    private fun showPill(icon: Drawable, size: Int, label: String) {
+        icon.setBounds(0, 0, dp(size), dp(size))
+        clipPill.setCompoundDrawables(icon, null, null, null)
+        clipPill.text = label
         clipPill.visibility = View.VISIBLE
         tools.visibility = View.GONE
         chipRow.visibility = View.GONE
     }
+
+    private var shotOffer: Screenshots.Shot? = null
+    private var shotUsed = -1L
+    private var watching = false
+    private val shotWatch = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(self: Boolean) { if (query == null) update() }
+    }
+
+    private fun offerShot(): Boolean {
+        if (!store.bool("kbShots")) return false
+        val shot = Screenshots.latest(ime)?.takeIf { it.id != shotUsed && it.time > clipTime() } ?: return false
+        val thumb = Screenshots.thumbnail(ime, shot) ?: return false
+        suggest(emptyList())
+        shotOffer = shot
+        val round = RoundedBitmapDrawableFactory.create(ime.resources, ThumbnailUtils.extractThumbnail(thumb, dp(28), dp(28))).apply { isCircular = true }
+        showPill(round, 28, "Screenshot")
+        return true
+    }
+
+    private fun sendShot() {
+        val shot = shotOffer ?: return
+        shotUsed = shot.id
+        suggest(emptyList())
+        val file = Screenshots.copy(ime, shot)
+        if (file == null || !Media.insert(ime, file)) status.text = "This box does not take pictures"
+    }
+
+    /** Typing drops whatever is offered, as in Gboard. */
+    private fun dropOffer() {
+        if (clipOffer != null) clipUsed = clipTime()
+        shotOffer?.let { shotUsed = it.id }
+    }
+
+    /** A screenshot taken while the keyboard is up shows at once. */
+    private fun watchShots() {
+        if (watching || !Screenshots.allowed(ime)) return
+        watching = true
+        ime.contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, shotWatch)
+    }
+
+    fun close() = ime.contentResolver.unregisterContentObserver(shotWatch)
 
     private fun paste() {
         val text = clipOffer ?: return
@@ -693,14 +753,14 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         if (translit) {
             val word = wordBefore()
             if (word.isEmpty()) { suggest(emptyList()); return offerClip() }
-            if (clipOffer != null) clipUsed = clipTime()
+            dropOffer()
             return if (word.isLatin()) suggest(listOf(Translit.hindi(word)), word) else suggest(emptyList())
         }
         val word = if (plain || !english) "" else wordBefore()
         if (word.isEmpty()) { suggest(emptyList()); return offerClip() }
         if (!store.bool("kbSuggest")) return suggest(emptyList())
         val words = dict ?: return suggest(emptyList()) // still loading: never block a keypress
-        if (clipOffer != null) clipUsed = clipTime() // typing drops the offer, as in Gboard
+        dropOffer()
         // a word the person kept is never auto-changed again, but the likely right one stays on offer
         val fix = words.correct(word, evenMine = true)
         val list = (listOfNotNull(fix) + words.complete(word, 4)).filter { it != word }.distinct()

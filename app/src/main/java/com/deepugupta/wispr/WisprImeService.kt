@@ -251,6 +251,7 @@ class WisprImeService : InputMethodService() {
             }
             override fun switchKeyboard() = this@WisprImeService.switchKeyboard()
             override fun openApp() = openWispr(null)
+            override fun askPhotos() = openWispr("shots")
             override fun rebuild() {
                 if (recording || busy) return
                 setInputView(onCreateInputView())
@@ -994,6 +995,7 @@ class WisprImeService : InputMethodService() {
         h.removeCallbacks(leftRun)
         deleteKey?.stop()
         getSystemService(ClipboardManager::class.java)?.removePrimaryClipChangedListener(clipWatch)
+        board?.close()
         hideAd()
         panelWeb?.destroy()
         panelWeb = null
