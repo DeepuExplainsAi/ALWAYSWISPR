@@ -1,5 +1,8 @@
 # Wispr handoff (read first)
 
+**RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
+task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
+
 ## NOW: beta.10 testing (read this first; overrides older notes)
 
 Owner's words this round: read this file well and keep updating it; run ALL tests and look at screenshots BEFORE calling
