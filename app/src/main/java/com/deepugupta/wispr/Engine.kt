@@ -218,7 +218,6 @@ object Engine {
         val chain = CooldownManager.preferHealthy(Models.textChain(chosen))
         val vocabHint = st.vocabulary().take(40).joinToString(", ")
         var enrichedSystem = if (vocabHint.isNotBlank()) "$system\nCustom vocabulary (preserve exact spelling when spoken): $vocabHint" else system
-        if (typed.isNotBlank()) enrichedSystem += "\nAlready typed in this box, only for the topic and spellings; never repeat, answer or continue it: <typed>${typed.takeLast(400)}</typed>"
 
         for (m in chain) {
             try {

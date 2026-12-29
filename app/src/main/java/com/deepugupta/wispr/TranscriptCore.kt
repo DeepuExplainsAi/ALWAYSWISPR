@@ -313,10 +313,12 @@ object TranscriptCore {
         val written = sounds(out)
         if (said.isEmpty() || written.isEmpty()) return false
         val heard = said.toSet()
+        // added words or whole lines the speaker never said
+        if (written.size > said.size * 1.2 + 3) return true
         // spellings can't be compared across scripts ("क्वेश्चन" -> "question"), so there only look for a reply
         if (Translit.hasNonLatinIndic(raw) && !Translit.hasNonLatinIndic(out)) {
             if (REPLY.containsMatchIn(out) && !SPOKEN_REPLY.containsMatchIn(raw)) return true
-        } else if (written.count { it in heard } < written.size * 0.4) return true
+        } else if (written.count { it in heard } < written.size * 0.7) return true
         if (Regex("[?？]\\s*$").containsMatchIn(raw) && out.none { it == '?' || it == '？' } &&
             written.count { it in heard } < written.size * 0.7) return true
         return said.size >= 20 && written.size < said.size * 0.35 && !CORRECTION.containsMatchIn(raw)

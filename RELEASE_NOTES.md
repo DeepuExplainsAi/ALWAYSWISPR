@@ -21,6 +21,8 @@ Installing one replaces the other; your key and settings stay. If Play Protect w
 ### Changed since v5.9.0
 - Write is now the default mode and keeps your own words.
 - Polish and Translate are told never to add words you did not say.
+- If Polish adds or swaps words, your own words are typed instead.
+- Phone: text already in the box is no longer sent to the AI.
 - Repeated junk text from unclear audio is dropped more often.
 - Phone: your recording is no longer cut to mute far-off voices.
 

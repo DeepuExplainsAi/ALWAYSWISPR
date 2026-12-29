@@ -266,10 +266,12 @@ function changedWhatWasSaid(raw, out) {
   const said = sounds(stripFillers(raw)), written = sounds(out);
   if (!said.length || !written.length) return false;
   const heard = new Set(said);
+  // added words or whole lines the speaker never said
+  if (written.length > said.length * 1.2 + 3) return true;
   // spellings can't be compared across scripts ("क्वेश्चन" -> "question"), so there only look for a reply
   if (Translit.hasNonLatinIndic(raw) && !Translit.hasNonLatinIndic(out)) {
     if (REPLY.test(out) && !/थैंक|धन्यवाद|शुक्रिया|श्योर|वेलकम|شکریہ/.test(raw)) return true;
-  } else if (written.filter((w) => heard.has(w)).length < written.length * 0.4) return true;
+  } else if (written.filter((w) => heard.has(w)).length < written.length * 0.7) return true;
   if (/[?？]\s*$/.test(raw) && !/[?？]/.test(out) && written.filter((w) => heard.has(w)).length < written.length * 0.7) return true;
   return said.length >= 20 && written.length < said.length * 0.35 && !CORRECTION.test(raw);
 }
