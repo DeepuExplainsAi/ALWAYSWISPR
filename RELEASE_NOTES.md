@@ -3,6 +3,7 @@
 ### New in beta.8
 - The Hindi keyboard is now "abc → हिन्दी": type in English letters, get Hindi. Full Hindi keys are still in Languages.
 - GPT-OSS 120B now cleans up and translates dictation by default.
+- Just-copied text is offered above the keys, ready to paste.
 - Pin copied text in the clipboard so it stays.
 - Connect a new key and test it, in Settings.
 

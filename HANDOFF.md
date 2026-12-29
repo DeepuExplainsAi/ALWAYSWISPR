@@ -1,5 +1,11 @@
 # Wispr handoff (read first)
 
+## 2026-12-29 (later): beta.8 also blocked; clipboard offer restored
+
+- beta.8 (no clipboard offer) was blocked too, so that guess was wrong. Owner asked for the offer back: restored on kb/beta5, not released.
+- Owner suspects ads. No ad code or ad SDK is in the app; only KLIPY GIF/sticker search.
+- Waiting: owner installs the control build (beta.6 code, new build 177, branch exp/beta6-control). Installs = beta.7 code is the cause; blocked = code is unlikely the cause, appeal to Google.
+
 ## 2026-12-29: Play Protect blocked beta.7; beta.8 published (pre-release)
 
 - Owner: beta.6 installs, beta.7 is blocked by Play Protect as harmful (Vivo phone).
