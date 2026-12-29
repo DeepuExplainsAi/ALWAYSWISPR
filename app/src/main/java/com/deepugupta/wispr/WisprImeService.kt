@@ -229,6 +229,7 @@ class WisprImeService : InputMethodService() {
 
     private fun withPanel(outer: FrameLayout, box: View): View {
         panelBox = FrameLayout(this).apply { visibility = View.GONE }
+        hideAd()
         panelWeb?.destroy()
         panelWeb = null
         pendingSearch = ""
@@ -354,6 +355,7 @@ class WisprImeService : InputMethodService() {
 
     private fun dropPanel() {
         panelBox?.removeAllViews()
+        hideAd()
         panelWeb?.destroy()
         panelWeb = null
         pendingSearch = ""
@@ -501,8 +503,50 @@ class WisprImeService : InputMethodService() {
 
     @Volatile private var pendingSearch = ""
 
+    private var adWeb: WebView? = null
+
+    /** A KLIPY banner above GIFs and stickers. Its own WebView with no bridge: ad code must never reach typing. */
+    private fun showAd(html: String) {
+        val box = panelBox ?: return
+        val panel = panelWeb ?: return
+        hideAd()
+        val ad = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    if (!request.isForMainFrame) return false
+                    // only a tap leaves the keyboard, never the ad on its own
+                    if (request.hasGesture() && request.url.scheme == "https")
+                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, request.url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    return true
+                }
+
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    hideAd()
+                    return true
+                }
+            }
+            loadDataWithBaseURL("https://api.klipy.com/", "<meta name=viewport content='width=device-width'><body style='margin:0;display:flex;justify-content:center'>$html", "text/html", "utf-8", null)
+        }
+        box.addView(ad, FrameLayout.LayoutParams(-1, dp(AD_DP), Gravity.TOP))
+        panel.layoutParams = (panel.layoutParams as FrameLayout.LayoutParams).apply { topMargin = dp(AD_DP) }
+        adWeb = ad
+    }
+
+    private fun hideAd() {
+        val ad = adWeb ?: return
+        adWeb = null
+        panelBox?.removeView(ad)
+        ad.destroy()
+        panelWeb?.let { it.layoutParams = (it.layoutParams as FrameLayout.LayoutParams).apply { topMargin = 0 } }
+    }
+
     private fun openMiniPanel(tab: String) {
         panelOpen = true
+        hideAd()
         // the same height as the keys it replaces, so the app behind never jumps
         board?.keysHeight?.takeIf { it > 0 }?.let { h -> panelBox?.let { it.layoutParams = it.layoutParams.apply { height = if (tab == "emoji") h + dp(48) else h } } }
         val loaded = panelWeb != null
@@ -516,6 +560,7 @@ class WisprImeService : InputMethodService() {
 
     private fun closeMiniPanel() {
         panelOpen = false
+        hideAd()
         panelBox?.popOut {
             panelJs("window.WisprPanelTab&&WisprPanelTab('home')") // stops its mic; only once out of sight
             panelBox?.visibility = View.GONE
@@ -608,6 +653,9 @@ class WisprImeService : InputMethodService() {
         @JavascriptInterface fun backspace() { h.post { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) } }
 
         @JavascriptInterface fun klipyKey(): String = BuildConfig.KLIPY_KEY
+        @JavascriptInterface fun adHeight(): Int = if (BuildConfig.ADVANCED) AD_DP else 0
+        @JavascriptInterface fun showAd(html: String) { h.post { if (panelOpen) this@WisprImeService.showAd(html) } }
+        @JavascriptInterface fun hideAd() { h.post { this@WisprImeService.hideAd() } }
         @JavascriptInterface fun startSearch(kind: String) { h.post { closeMiniPanel(); board?.startSearch(kind) } }
         /** What the keys searched for, handed over once. */
         @JavascriptInterface fun canSearch(): Boolean = board != null
@@ -902,6 +950,7 @@ class WisprImeService : InputMethodService() {
         h.removeCallbacks(leftRun)
         deleteKey?.stop()
         getSystemService(ClipboardManager::class.java)?.removePrimaryClipChangedListener(clipWatch)
+        hideAd()
         panelWeb?.destroy()
         panelWeb = null
         pendingSearch = ""
@@ -910,6 +959,7 @@ class WisprImeService : InputMethodService() {
     }
 
     companion object {
+        private const val AD_DP = 50
         private const val KEEP_LISTENING_MS = 8000L
         private const val READY = "Tap the orb and speak"
         private const val HOST = "appassets.androidplatform.net"

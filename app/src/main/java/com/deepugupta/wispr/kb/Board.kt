@@ -317,7 +317,10 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     /** A grey circle behind the Translate tool while dictation translates. */
     fun showMode() {
-        translate.background = if (store.str("mode") != "translate") null else
+        val mode = store.str("mode")
+        translate.setImageResource(when (mode) { "polish" -> R.drawable.kb_mode_polish; "translate" -> R.drawable.kb_translate; else -> R.drawable.kb_mode_write })
+        translate.contentDescription = "Mode: $mode"
+        translate.background = if (mode != "translate") null else
             InsetDrawable(GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(this@Board.colors.special) }, dp(10), dp(4), dp(10), dp(4))
     }
 

@@ -194,7 +194,7 @@ button:active{transform:scale(.95)}
       </div>
       <button class="big soft hidden" id="clipOpen" data-go="clip" style="margin-top:8px">Clipboard history</button>
       <p class="note">Wispr only adds text where your cursor is. It never deletes what's already in your note.</p>
-      <p class="note">🔒 Your API key and history are encrypted on this device. Audio and text are sent only to Groq, over encrypted HTTPS, for processing. GIF and sticker searches, where offered, go to KLIPY. No Wispr server, no account, no tracking.</p>
+      <p class="note">🔒 Your API key and history are encrypted on this device. Audio and text are sent only to Groq, over encrypted HTTPS, for processing. GIF and sticker searches, where offered, go to KLIPY, which may show ads there. No Wispr server, no account.</p>
     </section>
 
     <!-- CHAT -->
@@ -303,6 +303,7 @@ button:active{transform:scale(.95)}
   /* ---------- tabs ---------- */
   let tab = "home";
   function go(t){
+    mediaNo++; if (N.hideAd) N.hideAd(); // a late ad must not land on another tab
     tab = t;
     // leaving a tab never leaves the mic open
     if (vOn) stopVoice(true);
@@ -558,10 +559,14 @@ button:active{transform:scale(.95)}
     $("emojis").innerHTML = "<h4>Loading…</h4>";
     const q = words ? `search?q=${encodeURIComponent(words)}&` : "trending?";
     try {
-      const r = await fetch(`https://api.klipy.com/api/v1/${encodeURIComponent(klipy)}/${sort}/${q}per_page=24&customer_id=${who()}`);
+      const h = N.adHeight ? N.adHeight() : 0;
+      const ad = h ? `&ad-min-width=50&ad-max-width=${innerWidth}&ad-min-height=${h}&ad-max-height=${h}&ad-os=android` : "";
+      const r = await fetch(`https://api.klipy.com/api/v1/${encodeURIComponent(klipy)}/${sort}/${q}per_page=24&customer_id=${who()}${ad}`);
       if (!r.ok) throw new Error(r.status);
-      const list = (await r.json()).data.data.filter(x => x.file);
+      const all = (await r.json()).data.data, list = all.filter(x => x.file);
       if (no !== mediaNo) return;
+      const banner = all.find(x => x.type === "ad" && x.content);
+      if (banner && N.showAd) N.showAd(banner.content);
       media = list.map(x => ({ title: x.title, show: x.file.sm.webp.url, gif: x.file.md.gif.url, webp: x.file.md.webp.url }));
       $("emojis").innerHTML = media.map((m, i) => `<button data-m="${i}" aria-label="${esc(m.title || "Image")}"><img src="${esc(m.show)}" alt="" loading="lazy"></button>`).join("") + "<h4>Powered by KLIPY</h4>";
     } catch {
@@ -572,6 +577,7 @@ button:active{transform:scale(.95)}
   }
   function renderEmoji(at){
     mediaNo++;
+    if (N.hideAd) N.hideAd();
     const found = N.takeSearch ? N.takeSearch() : "";
     if (found) {
       const s = JSON.parse(found);

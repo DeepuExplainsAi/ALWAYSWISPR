@@ -1,13 +1,15 @@
-## Wispr v5.9.0-beta.8: Advanced Whisper Keyboard
+## Wispr v5.9.0-beta.9: Advanced Whisper Keyboard
 
-### New in beta.8
+### New in beta.9
+- A small KLIPY ad may show above GIFs and stickers (Advanced keyboard only). Ads cannot read what you type. See PRIVACY.md.
+- The mode button shows the current mode: pencil (Write), sparkle (Polish), 文A (Translate). Tap for the next one.
 - The Hindi keyboard is now "abc → हिन्दी": type in English letters, get Hindi. Full Hindi keys are still in Languages.
 - GPT-OSS 120B now cleans up and translates dictation by default.
 - Just-copied text is offered above the keys, ready to paste.
 - Pin copied text in the clipboard so it stays.
 - Connect a new key and test it, in Settings.
 
-### Improved in beta.8
+### Improved in beta.9
 - Emoji your phone cannot draw no longer show as empty boxes.
 - App screens use the earlier look again.
 - Grey, never orange or blue, for the recording pill, its wave and the Translate button.
@@ -28,9 +30,9 @@ A full typing keyboard with voice typing built in. Typing works offline; voice a
 ### Download for Android: any ONE of the APKs
 | APK | What you get |
 | --- | --- |
-| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0-beta.8.apk` | Full keyboard with voice, AI, emoji and clipboard. |
-| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0-beta.8.apk` | Voice only, WITHOUT Accessibility. |
-| **Orb**<br>`Wispr-Orb-v5.9.0-beta.8.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0-beta.9.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0-beta.9.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.9.0-beta.9.apk` | WITH Accessibility: an orange orb over your own keyboard. |
 
 Installing one replaces the other; your key and settings stay. **PC:** Windows `.exe`, macOS `.dmg`, Linux `.AppImage` / `.deb` are below.
 
@@ -54,4 +56,4 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 - Listen to the recording of a dictation that did not work, under Recent.
 
 
-**Privacy:** your API key and history are encrypted on your device. Audio and dictated text are sent only to Groq, over encrypted HTTPS. GIF and sticker searches go to KLIPY with a random ID. No Wispr server, no account, no tracking.
+**Privacy:** your API key and history are encrypted on your device. Audio and dictated text are sent only to Groq, over encrypted HTTPS. GIF and sticker searches go to KLIPY with a random ID; KLIPY may show ads there. No Wispr server, no account.
