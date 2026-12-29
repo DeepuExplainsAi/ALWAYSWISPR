@@ -2,6 +2,11 @@
 
 ## 2026-12-29: beta.9 in progress (read this first)
 
+LATEST (overrides the ad notes below):
+- Owner wants the ad where KLIPY puts it: inside the GIF results (GIF tab only), and to SEE it before the release. Done: adSlot in panel.html + native overlay (WisprImeService.moveAd), screenshot-checked on the emulator. WAITING for his OK.
+- Also added: GPT-OSS 120B default for AI chat (schema 8); copied-text offer also on abc→Hindi.
+- Release state: tags v5.9.0-beta.9 / desktop-v5.9.0-beta.9 exist at e3047e2 (older ad design). Release has PC files only (pre-release; electron-builder first created it as a normal release, fixed by hand: check this after every desktop tag). APK job cancelled. After his OK: move the two beta.9 tags to HEAD (or use beta.10), verify pre-release + latest still v5.8.3.
+
 Owner asked (in order):
 1. KLIPY ads in the Advanced keyboard. Then: NOT above the keyboard, user experience must not suffer. No extra "ads" wording on the keyboard.
 2. Toolbar mode button: tap cycles Write > Polish > Translate, with a better icon.
