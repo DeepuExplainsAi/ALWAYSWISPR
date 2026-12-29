@@ -685,7 +685,7 @@ class WisprImeService : InputMethodService() {
         }
         @JavascriptInterface fun pickPhoto() { h.post { closeMiniPanel(); openWispr("photo") } }
 
-        @JavascriptInterface fun adHeight(): Int = if (BuildConfig.ADVANCED) AD_DP else 0
+        @JavascriptInterface fun adHeight(): Int = if (ADS && BuildConfig.ADVANCED) AD_DP else 0
         @JavascriptInterface fun showAd(html: String) { h.post { if (panelOpen) this@WisprImeService.showAd(html) } }
         @JavascriptInterface fun moveAd(top: Int, listTop: Int, listHeight: Int) { h.post { this@WisprImeService.moveAd(top, listTop, listHeight) } }
         @JavascriptInterface fun hideAd() { h.post { this@WisprImeService.hideAd() } }
@@ -726,6 +726,17 @@ class WisprImeService : InputMethodService() {
         @JavascriptInterface fun pinClip(text: String) = ClipHistory.togglePin(applicationContext, text)
         @JavascriptInterface fun removeClip(text: String) = ClipHistory.remove(applicationContext, text)
         @JavascriptInterface fun clearClips() = ClipHistory.clear(applicationContext)
+        @JavascriptInterface fun images(): String = JSONArray(ClipHistory.images(applicationContext).map {
+            JSONObject().put("name", it.name).put("src", ClipHistory.thumb(it))
+        }).toString()
+        @JavascriptInterface fun removeImage(name: String) { ClipHistory.image(applicationContext, name)?.delete() }
+        @JavascriptInterface fun sendImage(name: String) {
+            h.post {
+                val file = ClipHistory.image(applicationContext, name) ?: return@post
+                closeMiniPanel()
+                if (!Media.insert(this@WisprImeService, file)) statusView?.text = "This box does not take pictures"
+            }
+        }
 
         @JavascriptInterface fun chatHistory(): String = Assistant.historyJson()
 
@@ -992,6 +1003,8 @@ class WisprImeService : InputMethodService() {
     }
 
     companion object {
+        /** Off at the owner's wish (test ads); true brings the one GIF-tab ad back. */
+        const val ADS = false
         private const val AD_DP = 50
         private const val KEEP_LISTENING_MS = 8000L
         private const val READY = "Tap the orb and speak"

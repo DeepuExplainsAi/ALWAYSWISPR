@@ -1,6 +1,8 @@
 # Wispr handoff (read first)
 
-## 2026-12-29: beta.9 in progress (read this first)
+## 2026-12-29: beta.10 in progress (read this first)
+
+Owner asked (after beta.9): images in clipboard; his Gboard colour (navy theme) and key size ("Gboard" height); NO test ads now (WisprImeService.ADS=false); all world languages from a GitHub repo (FlorisBoard, Apache-2.0, scripts/port-layouts.py; no Chinese/Japanese/Korean: they need conversion engines); include the far-voice filter; release a pre-release. He also sent Gboard settings screenshots (spell check, emoji size etc.) without asking for them: ask.
 
 LATEST (overrides the ad notes below):
 - beta.9 RELEASED (pre-release, owner OK'd the ad place; latest stays v5.8.3).

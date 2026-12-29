@@ -1,7 +1,11 @@
-## Wispr v5.9.0-beta.9: Advanced Whisper Keyboard
+## Wispr v5.9.0-beta.10: Advanced Whisper Keyboard
 
-### New in beta.9
-- One small KLIPY ad on the GIF screen only (Advanced keyboard). Ads cannot read what you type. See PRIVACY.md.
+### New in beta.10
+- No ads.
+- Copied pictures are kept in Clipboard; tap one to send it.
+- A navy colour theme with lilac keys, and a "Gboard" keyboard height.
+- 43 more keyboard languages (layouts from FlorisBoard).
+- Far-off voices and noise are muted when you speak close to the phone.
 - Keyboard themes: light, dark, system, colours, gradients, or your own photo (palette button).
 - A GIF button on the toolbar. Emoji stay on the key next to the comma.
 - The mode button shows the current mode: pencil (Write), sparkle (Polish), 文A (Translate). Tap for the next one.
@@ -11,7 +15,7 @@
 - Pin copied text in the clipboard so it stays.
 - Connect a new key and test it, in Settings.
 
-### Improved in beta.9
+### Improved in beta.10
 - Emoji your phone cannot draw no longer show as empty boxes.
 - App screens use the earlier look again.
 - Grey, never orange or blue, for the recording pill, its wave and the Translate button.
@@ -32,9 +36,9 @@ A full typing keyboard with voice typing built in. Typing works offline; voice a
 ### Download for Android: any ONE of the APKs
 | APK | What you get |
 | --- | --- |
-| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0-beta.9.apk` | Full keyboard with voice, AI, emoji and clipboard. |
-| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0-beta.9.apk` | Voice only, WITHOUT Accessibility. |
-| **Orb**<br>`Wispr-Orb-v5.9.0-beta.9.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.0-beta.10.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.0-beta.10.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.9.0-beta.10.apk` | WITH Accessibility: an orange orb over your own keyboard. |
 
 Installing one replaces the other; your key and settings stay. **PC:** Windows `.exe`, macOS `.dmg`, Linux `.AppImage` / `.deb` are below.
 
@@ -58,4 +62,4 @@ Installing one replaces the other; your key and settings stay. **PC:** Windows `
 - Listen to the recording of a dictation that did not work, under Recent.
 
 
-**Privacy:** your API key and history are encrypted on your device. Audio and dictated text are sent only to Groq, over encrypted HTTPS. GIF and sticker searches go to KLIPY with a random ID; KLIPY may show ads there. No Wispr server, no account.
+**Privacy:** your API key and history are encrypted on your device. Audio and dictated text are sent only to Groq, over encrypted HTTPS. GIF and sticker searches go to KLIPY with a random ID. No Wispr server, no account.

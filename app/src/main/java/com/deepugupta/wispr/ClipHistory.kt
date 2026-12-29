@@ -2,9 +2,16 @@ package com.deepugupta.wispr
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.util.AtomicFile
+import android.util.Base64
+import android.webkit.MimeTypeMap
 import org.json.JSONArray
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.security.MessageDigest
 
 /** The last things copied, newest first. Kept encrypted on the phone; secrets marked by apps are skipped. */
 object ClipHistory {
@@ -45,12 +52,51 @@ object ClipHistory {
         return t.isNotBlank() && save(ctx, (listOf(t) + old.filter { it != t }).take(MAX))
     }
 
+    private const val MAX_IMAGES = 8
+    private const val MAX_IMAGE_BYTES = 8 * 1024 * 1024
+    private fun imageDir(ctx: Context) = File(ctx.filesDir, "clipimg")
+
+    /** Copied pictures, newest first. */
+    fun images(ctx: Context): List<File> = imageDir(ctx).listFiles()?.sortedByDescending { it.lastModified() }.orEmpty()
+
+    fun image(ctx: Context, name: String): File? = images(ctx).find { it.name == name }
+
+    /** A small preview as a data: address for the panel. */
+    fun thumb(file: File): String = runCatching {
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, size)
+        val small = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = maxOf(size.outWidth, size.outHeight) / 240 })
+        val out = ByteArrayOutputStream()
+        small.compress(Bitmap.CompressFormat.PNG, 100, out)
+        "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }.getOrDefault("")
+
+    /** The picture is copied now: the other app's permission to read it does not last. Named by content, so a repeat is one entry. */
+    private fun addImage(ctx: Context, uri: Uri) {
+        val type = ctx.contentResolver.getType(uri)?.takeIf { it.startsWith("image/") } ?: return
+        val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: return
+        val bytes = ctx.contentResolver.openInputStream(uri)?.use { input ->
+            val out = ByteArrayOutputStream()
+            val buf = ByteArray(65536)
+            while (out.size() <= MAX_IMAGE_BYTES) { val n = input.read(buf); if (n < 0) break; out.write(buf, 0, n) }
+            out.toByteArray()
+        } ?: return
+        if (bytes.isEmpty() || bytes.size > MAX_IMAGE_BYTES) return
+        val name = MessageDigest.getInstance("SHA-256").digest(bytes).take(8).joinToString("") { "%02x".format(it) }
+        val dir = imageDir(ctx).apply { mkdirs() }
+        File(dir, "$name.$ext").writeBytes(bytes)
+        images(ctx).drop(MAX_IMAGES).forEach { it.delete() }
+    }
+
     /** Takes what is on the clipboard now. Android allows this to the keyboard in use. */
     fun capture(ctx: Context) {
         runCatching {
             val cm = ctx.getSystemService(ClipboardManager::class.java) ?: return
             if (cm.primaryClipDescription?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return
-            cm.primaryClip?.getItemAt(0)?.text?.let { add(ctx, it.toString()) }
+            val item = cm.primaryClip?.getItemAt(0) ?: return
+            val text = item.text
+            if (text != null) add(ctx, text.toString())
+            else item.uri?.let { uri -> Thread { runCatching { addImage(ctx, uri) } }.start() }
             Unit
         }
     }
@@ -60,5 +106,8 @@ object ClipHistory {
         read(ctx, PINS)?.let { old -> save(ctx, old.filter { it != text }, PINS) }
     }
 
-    @Synchronized fun clear(ctx: Context) { file(ctx).delete() }
+    @Synchronized fun clear(ctx: Context) {
+        file(ctx).delete()
+        images(ctx).forEach { it.delete() }
+    }
 }

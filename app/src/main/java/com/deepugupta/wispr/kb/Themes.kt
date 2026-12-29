@@ -20,7 +20,7 @@ object Themes {
     const val PHOTO = "photo"
     fun photo(ctx: Context) = File(ctx.filesDir, "kbphoto.jpg")
 
-    class Theme(val id: String, val group: String, val dark: Boolean, val top: Int, val bottom: Int, val accent: Int)
+    class Theme(val id: String, val group: String, val dark: Boolean, val top: Int, val bottom: Int, val accent: Int, val key: Int? = null, val special: Int? = null)
 
     private fun t(id: String, group: String, dark: Boolean, top: String, bottom: String, accent: String) =
         Theme(id, group, dark, Color.parseColor(top), Color.parseColor(bottom), Color.parseColor(accent))
@@ -32,6 +32,9 @@ object Themes {
             Theme("dynamic", "Default", true, ctx.getColor(android.R.color.system_neutral1_900),
                 ctx.getColor(android.R.color.system_neutral1_900), ctx.getColor(android.R.color.system_accent1_200))
         )
+        // the owner's Gboard: navy, with lilac function keys
+        fun c(hex: String) = Color.parseColor(hex)
+        add(Theme("navy", "Colors", true, c("#1C1E29"), c("#1C1E29"), c("#E2E1F9"), c("#363844"), c("#434462")))
         listOf("slate" to "#263238", "graphite" to "#37393F", "red" to "#B53530", "green" to "#4E8C46", "teal" to "#27665A", "blue" to "#2D5FB5")
             .forEach { (id, c) -> add(t(id, "Colors", true, c, c, "#E8EAED")) }
         add(t("sky", "Colors", false, "#99DCE8", "#99DCE8", "#2E7D8C"))
@@ -61,7 +64,7 @@ object Themes {
             ?: return if (dark) KeysView.Colors(c("#393939"), c("#474747"), c("#E3E3E3"), c("#A8A8A8"), c("#BDBDBD"), c("#1F1F1F"), c("#5A5A5A"))
             else KeysView.Colors(c("#FFFFFF"), c("#D7DBE0"), c("#1F1F1F"), c("#5F6368"), c("#5F6368"), Color.WHITE, c("#FFFFFF"))
         val base = mix(theme.top, theme.bottom, .5f)
-        return if (theme.dark) KeysView.Colors(mix(base, Color.WHITE, .14f), mix(base, Color.WHITE, .25f), c("#F1F3F4"), c("#D0D3D7"), theme.accent, c("#1F1F1F"), mix(base, Color.WHITE, .32f))
+        return if (theme.dark) KeysView.Colors(theme.key ?: mix(base, Color.WHITE, .14f), theme.special ?: mix(base, Color.WHITE, .25f), c("#F1F3F4"), c("#D0D3D7"), theme.accent, c("#1F1F1F"), mix(base, Color.WHITE, .32f))
         else KeysView.Colors(mix(base, Color.WHITE, .8f), mix(base, Color.BLACK, .08f), c("#1F1F1F"), c("#4A4D52"), theme.accent, Color.WHITE, Color.WHITE)
     }
 

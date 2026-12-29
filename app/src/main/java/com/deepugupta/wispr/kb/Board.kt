@@ -207,7 +207,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             // Gboard's proportions: a row follows the screen's width, so keys keep their shape on every phone
             val m = ime.resources.displayMetrics
             val wide = minOf(m.widthPixels, m.heightPixels) / m.density
-            val share = when (store.str("kbHeight")) { "XS" -> 0.10f; "S" -> 0.11f; "L" -> 0.133f; "XL" -> 0.145f; else -> 0.121f }
+            val share = when (store.str("kbHeight")) { "XS" -> 0.10f; "S" -> 0.11f; "L" -> 0.133f; "Gboard" -> 0.14f; "XL" -> 0.145f; else -> 0.121f }
             rowHeight = (wide * share).coerceIn(32f, 68f)
         }
         view = LinearLayout(ime).apply {
@@ -370,6 +370,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private fun String.isLatin() = isNotEmpty() && all { it in 'a'..'z' || it in 'A'..'Z' }
     private val capitals get() = lang.shifted == null
 
+    private var langPage = 0
+
     private fun show(p: Page) {
         page = p
         keys.glide = store.bool("kbGlide") && !plain && english && query == null
@@ -381,7 +383,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             Page.SYM2 -> Layouts.symbols(2)
             Page.NUMBERS -> Layouts.numbers()
             Page.CURSOR -> Layouts.editPad(selecting)
-            Page.LANGS -> Layouts.languageList(used.map { it.code })
+            Page.LANGS -> Layouts.languageList(used.map { it.code }, langPage)
             Page.MENU -> Layouts.menu(
                 listOf(":numrow" to "kbNumRow", ":glide" to "kbGlide", ":correct" to "kbCorrect", ":sound" to "kbSound", ":vibrate" to "kbVibrate")
                     .filter { store.bool(it.second) }.map { it.first }.toSet(),
@@ -460,11 +462,13 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             ":switch" -> host.switchKeyboard()
             ":theme" -> { show(Page.LETTERS); host.panel("theme") }
             ":numrow" -> flip("kbNumRow")
+            ":langprev" -> { langPage--; show(page) }
+            ":langnext" -> { langPage++; show(page) }
             ":glide" -> flip("kbGlide")
             ":correct" -> flip("kbCorrect")
             ":sound" -> flip("kbSound")
             ":vibrate" -> flip("kbVibrate")
-            ":height" -> cycle("kbHeight", listOf("XS", "S", "M", "L", "XL"))
+            ":height" -> cycle("kbHeight", listOf("XS", "S", "M", "L", "Gboard", "XL"))
             ":pill" -> cycle("kbPill", listOf("S", "M", "L"))
             ":hand" -> cycle("kbHand", listOf("Off", "Left", "Right"))
             ":left" -> arrow(KeyEvent.KEYCODE_DPAD_LEFT)

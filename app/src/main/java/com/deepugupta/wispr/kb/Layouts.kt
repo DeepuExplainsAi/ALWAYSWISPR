@@ -11,10 +11,13 @@ class Key(val id: String, val label: String = id, val w: Float = 1f, val alt: St
 }
 
 /**
- * A keyboard language. [rows] are its three letter rows; [shifted] is the second layer of scripts without capitals
+ * A keyboard language. [rows] are its letter rows, the last one sits between Shift and delete; [shifted] is the second layer of scripts without capitals
  * (keys separated by spaces), null where Shift just makes capitals.
  */
-class Lang(val code: String, val name: String, val rows: List<String>, val shifted: List<String>? = null, val comma: String = ",", val period: String = ".")
+class Lang(
+    val code: String, val name: String, val rows: List<String>, val shifted: List<String>? = null, val comma: String = ",", val period: String = ".",
+    val accents: Map<Char, String> = emptyMap(),
+)
 
 object Layouts {
     const val SHIFT = ":shift"
@@ -30,8 +33,11 @@ object Layouts {
         'j' to "+", 'k' to "(", 'l' to ")", 'z' to "*", 'x' to "\"", 'c' to "'ç", 'v' to ":", 'b' to ";", 'n' to "!ñ", 'm' to "?", 'е' to "ё",
     )
 
-    private fun chars(s: String) = s.map { Key(it.toString(), alt = ALTS[it].orEmpty()) }
-    private fun spaced(s: String) = s.split(' ').map { Key(it) }
+    private fun chars(s: String, accents: Map<Char, String> = emptyMap()) =
+        s.map { Key(it.toString(), alt = (ALTS[it].orEmpty() + accents[it].orEmpty()).toList().distinct().joinToString("")) }
+    private fun spaced(s: String, accents: Map<Char, String> = emptyMap()) = s.split(' ').map {
+        if (it.length == 1) chars(it, accents)[0] else Key(it)
+    }
 
     private fun bottom(mode: String, modeLabel: String, comma: String, period: String, space: String, globe: Boolean) = listOfNotNull(
         Key(mode, modeLabel, 1.5f), Key(comma, alt = if (comma == ",") EMOJI else ""),
@@ -65,7 +71,7 @@ object Layouts {
         val vowels = if (!consonant) spaced(VARNAMALA[0])
             else listOf(Key("ृ", "${after}ृ".trimStart('़'))) + SIGNS.map { Key(it.toString(), "${after}$it".trimStart('़')) }
         val rows = if (more) listOf(spaced("१ २ ३ ४ ५ ६ ७ ८ ९ ०"), spaced("ँ ः ॅ ॉ ऑ ृ ङ ञ ड़ ढ़"))
-            else listOf(vowels) + VARNAMALA.subList(1, 4).map(::spaced)
+            else listOf(vowels) + VARNAMALA.subList(1, 4).map({ spaced(it) })
         val last = if (more) spaced("ऍ ऎ ऒ ळ ऱ ॐ ॥ ₹") else spaced(VARNAMALA[4])
         return listOfNotNull(chars("1234567890").takeIf { numberRow && !more }) + rows +
             listOf(listOf(Key(":more", if (more) "2/2" else "1/2")) + last + Key(DEL, "⌫")) +
@@ -75,7 +81,11 @@ object Layouts {
             ))
     }
 
-    val languages = listOf(
+    /** A language typed on another one's keys. */
+    internal fun same(of: String, code: String, name: String): Lang =
+        builtIn.first { it.code == of }.let { Lang(code, name, it.rows, it.shifted, it.comma, it.period) }
+
+    private val builtIn = listOf(
         Lang("en", "English", QWERTY),
         Lang("hi_abc", "abc → हिन्दी", QWERTY, period = "।"),
         Lang("hi", "हिन्दी", VARNAMALA, period = "।"),
@@ -96,23 +106,27 @@ object Layouts {
         Lang("pt", "Português", QWERTY),
         Lang("ru", "Русский", listOf("йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю")),
     )
+    val languages = builtIn + MoreLangs.list()
     val english = languages[0]
 
     /** [field]: "email" and "url" swap the comma for what those boxes need. */
     fun letters(lang: Lang, shift: Boolean, numberRow: Boolean, globe: Boolean, field: String = ""): List<List<Key>> {
-        val rows = if (shift && lang.shifted != null) lang.shifted.map(::spaced) else lang.rows.map { if (' ' in it) spaced(it) else chars(it) }
+        val rows = if (shift && lang.shifted != null) lang.shifted.map { spaced(it) } else lang.rows.map { if (' ' in it) spaced(it, lang.accents) else chars(it, lang.accents) }
         val comma = when (field) { "email" -> "@"; "url" -> "/"; else -> lang.comma }
         return listOfNotNull(
             chars("1234567890").takeIf { numberRow },
-            rows[0], rows[1],
-            listOf(Key(SHIFT, "⇧", 1.5f)) + rows[2] + Key(DEL, "⌫", 1.5f),
+            *rows.dropLast(1).toTypedArray(),
+            listOf(Key(SHIFT, "⇧", 1.5f)) + rows.last() + Key(DEL, "⌫", 1.5f),
             bottom(":sym", "?123", comma, lang.period, lang.name, globe),
         )
     }
 
     /** The on/off list, like Gboard's: only what is switched on is in the 🌐 key's round. */
-    fun languageList(on: List<String>): List<List<Key>> =
-        languages.map { Key(":use_" + it.code, it.name, on = it.code in on) }.chunked(3) + listOf(listOf(Key(":abc", "Done", 3f)))
+    fun languageList(on: List<String>, page: Int = 0): List<List<Key>> {
+        val pages = languages.map { Key(":use_" + it.code, it.name, on = it.code in on) }.chunked(3).chunked(4)
+        val at = page.mod(pages.size)
+        return pages[at] + listOf(listOf(Key(":langprev", "‹"), Key(":abc", "Done ${at + 1}/${pages.size}", 2f), Key(":langnext", "›")))
+    }
 
     fun symbols(page: Int): List<List<Key>> = if (page == 1) listOf(
         spaced("1 2 3 4 5 6 7 8 9 0"),

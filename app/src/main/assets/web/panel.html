@@ -198,7 +198,7 @@ button:active{transform:scale(.95)}
       </div>
       <button class="big soft hidden" id="clipOpen" data-go="clip" style="margin-top:8px">Clipboard history</button>
       <p class="note">Wispr only adds text where your cursor is. It never deletes what's already in your note.</p>
-      <p class="note">🔒 Your API key and history are encrypted on this device. Audio and text are sent only to Groq, over encrypted HTTPS, for processing. GIF and sticker searches, where offered, go to KLIPY, which may show ads there. No Wispr server, no account.</p>
+      <p class="note">🔒 Your API key and history are encrypted on this device. Audio and text are sent only to Groq, over encrypted HTTPS, for processing. GIF and sticker searches, where offered, go to KLIPY. No Wispr server, no account.</p>
     </section>
 
     <!-- CHAT -->
@@ -682,11 +682,16 @@ button:active{transform:scale(.95)}
     const list = JSON.parse(N.clips());
     const pins = N.pins ? JSON.parse(N.pins()) : [];
     $("clipList").innerHTML = list.map((t,i) => `<div class="clip"><button class="ct" data-i="${i}"><span>${esc(t)}</span></button>${N.pins ? `<button class="ibtn" data-pin="${i}" aria-label="Pin" aria-pressed="${pins.includes(t)}" style="opacity:${pins.includes(t) ? 1 : .35}">📌</button>` : ""}<button class="ibtn" data-del="${i}" aria-label="Remove">✕</button></div>`).join("")
-      || `<p class="note">Nothing yet. Text you copy shows up here.</p>`;
-    $("clipClear").classList.toggle("hidden", !list.length);
+      || "";
+    const pics = N.images ? JSON.parse(N.images()) : [];
+    $("clipList").insertAdjacentHTML("afterbegin", pics.map(p => `<div class="clip"><button class="ct" data-img="${esc(p.name)}"><img src="${esc(p.src)}" alt="Copied picture" style="max-height:90px;max-width:100%;border-radius:8px"></button><button class="ibtn" data-unimg="${esc(p.name)}" aria-label="Remove">✕</button></div>`).join(""));
+    if (!list.length && !pics.length) $("clipList").innerHTML = `<p class="note">Nothing yet. Text and pictures you copy show up here.</p>`;
+    $("clipClear").classList.toggle("hidden", !list.length && !pics.length);
     $("clipList").onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.pin != null) { N.pinClip(list[+b.dataset.pin]); renderClip(); }
+      if (b.dataset.img) N.sendImage(b.dataset.img);
+      else if (b.dataset.unimg) { N.removeImage(b.dataset.unimg); renderClip(); }
+      else if (b.dataset.pin != null) { N.pinClip(list[+b.dataset.pin]); renderClip(); }
       else if (b.dataset.del != null) { N.removeClip(list[+b.dataset.del]); renderClip(); }
       else N.insert(list[+b.dataset.i]);
     };

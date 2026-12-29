@@ -255,7 +255,7 @@ Every installed Wispr checks this repo's latest GitHub Release (app open: every 
 
 ## Privacy
 
-Your API key and history are encrypted on your device. Audio and text are sent only to Groq, over encrypted HTTPS, for processing. GIF and sticker searches, where offered, go to KLIPY. No Wispr server, no account. In the Advanced keyboard the GIF and sticker panel may show KLIPY ads. See [PRIVACY.md](PRIVACY.md).
+Your API key and history are encrypted on your device. Audio and text are sent only to Groq, over encrypted HTTPS, for processing. GIF and sticker searches, where offered, go to KLIPY. No Wispr server, no account. See [PRIVACY.md](PRIVACY.md).
 
 - Update checks only ask GitHub for this repo's latest release (no personal data, no key). Turn them off in Settings → Updates.
 

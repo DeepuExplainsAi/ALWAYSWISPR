@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputContentInfo
+import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -18,6 +19,16 @@ object Media {
     private val HOSTS = listOf("static", "static1", "static2").map { "https://$it.klipy.com/" }
     private const val MAX_BYTES = 8L * 1024 * 1024
     private var busy = false // one download at a time; main thread only
+
+    /** Puts a picture kept on the phone into the box; false when the box does not take it. */
+    fun insert(ime: InputMethodService, file: File): Boolean {
+        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension) ?: return false
+        if (ime.currentInputEditorInfo?.contentMimeTypes.orEmpty().none { ClipDescription.compareMimeTypes(mime, it) }) return false
+        return ime.currentInputConnection?.commitContent(
+            InputContentInfo(FileProvider.getUriForFile(ime, ime.packageName + ".media", file), ClipDescription("image", arrayOf(mime))),
+            InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null
+        ) == true
+    }
 
     /** [done] gets a message for the status line, empty when the picture went in. */
     fun send(ime: InputMethodService, isGif: Boolean, gif: String, webp: String, done: (String) -> Unit) {
