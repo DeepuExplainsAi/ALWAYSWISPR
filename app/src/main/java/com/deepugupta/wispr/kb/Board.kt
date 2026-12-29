@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.InsetDrawable
 import android.content.ClipboardManager
 import android.inputmethodservice.InputMethodService
 import android.media.AudioManager
@@ -83,7 +82,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private lateinit var chips: List<TextView>
     private lateinit var chipRow: LinearLayout
     private lateinit var tools: LinearLayout
-    private lateinit var translate: ImageView
+    private lateinit var modeKey: TextView
     private lateinit var colors: KeysView.Colors
 
     lateinit var strip: FrameLayout private set
@@ -126,12 +125,14 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             setOnClickListener { tap() }
         }
         val menu = icon(R.drawable.kb_menu, "Keyboard menu") { show(if (page == Page.MENU) Page.LETTERS else Page.MENU) }
-        translate = icon(R.drawable.kb_translate, "Translate") { nextMode() }
+        modeKey = text(12f).apply {
+            compoundDrawablePadding = dp(3)
+            setOnClickListener { nextMode() }
+        }
         tools = LinearLayout(ime).apply {
             listOf(
                 icon(R.drawable.kb_gif, "GIFs") { host.panel("gif") },
                 icon(R.drawable.kb_settings, "Settings") { host.openApp() },
-                translate,
                 icon(R.drawable.kb_palette, "Theme") { host.panel("theme") },
             ).forEach { addView(it, LinearLayout.LayoutParams(0, -1, 1f)) }
         }
@@ -177,6 +178,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
                 addView(status, FrameLayout.LayoutParams(-1, -1))
             }, LinearLayout.LayoutParams(0, -1, 1f))
             addView(retry, LinearLayout.LayoutParams(-2, dp(30)))
+            addView(modeKey, LinearLayout.LayoutParams(dp(62), -1))
         }
         row = LinearLayout(ime).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -314,13 +316,18 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         if (store.bool("kbVibrate")) keys.post { keys.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
     }
 
-    /** A grey circle behind the Translate tool while dictation translates. */
+    /** Icon and short word for the current mode; no background. */
     fun showMode() {
         val mode = store.str("mode")
-        translate.setImageResource(when (mode) { "polish" -> R.drawable.kb_mode_polish; "translate" -> R.drawable.kb_translate; else -> R.drawable.kb_mode_write })
-        translate.contentDescription = "Mode: $mode"
-        translate.background = if (mode != "translate") null else
-            InsetDrawable(GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(this@Board.colors.special) }, dp(10), dp(4), dp(10), dp(4))
+        val (icon, word) = when (mode) {
+            "polish" -> R.drawable.kb_mode_polish to "Poli"
+            "translate" -> R.drawable.kb_translate to "Trans"
+            else -> R.drawable.kb_mode_write to "Writ"
+        }
+        val drawn = ime.getDrawable(icon)!!.mutate().apply { setTint(colors.ink); setBounds(0, 0, dp(18), dp(18)) }
+        modeKey.setCompoundDrawables(drawn, null, null, null)
+        modeKey.text = word
+        modeKey.contentDescription = "Mode: $mode"
     }
 
     private fun nextMode() {
@@ -331,7 +338,6 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private fun setMode(m: String) {
         store.put("mode", m)
         showMode()
-        status.text = "Mode: " + m.replaceFirstChar { it.uppercase() }
     }
 
     /** A new text box: pick the layout and what is safe to do in it. */
@@ -385,9 +391,9 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             Page.CURSOR -> Layouts.editPad(selecting)
             Page.LANGS -> Layouts.languageList(used.map { it.code }, langPage)
             Page.MENU -> Layouts.menu(
-                listOf(":numrow" to "kbNumRow", ":glide" to "kbGlide", ":correct" to "kbCorrect", ":sound" to "kbSound", ":vibrate" to "kbVibrate")
+                listOf(":numrow" to "kbNumRow", ":glide" to "kbGlide", ":correct" to "kbCorrect", ":sound" to "kbSound", ":vibrate" to "kbVibrate", ":caps" to "kbCaps", ":suggest" to "kbSuggest")
                     .filter { store.bool(it.second) }.map { it.first }.toSet(),
-                store.str("kbHeight"), store.str("kbPill"), store.str("kbHand"), store.str("mode").replaceFirstChar { it.uppercase() }
+                store.str("kbHeight"), store.str("kbPill"), store.str("kbHand")
             )
         }
         keys.shifted = shift > 0 && p == Page.LETTERS && capitals
@@ -452,7 +458,6 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             ":abc" -> { selecting = false; show(Page.LETTERS) }
             ":lang" -> { val u = used; store.put("kbLang", u[(u.indexOf(lang) + 1) % u.size].code); shift = 0; show(Page.LETTERS); update() }
             ":langs" -> show(Page.LANGS)
-            ":mode" -> { nextMode(); show(page) }
             ":cursor" -> show(Page.CURSOR)
             ":emoji" -> { show(Page.LETTERS); host.panel("emoji") }
             ":clip" -> { show(Page.LETTERS); host.panel("clip") }
@@ -468,6 +473,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             ":correct" -> flip("kbCorrect")
             ":sound" -> flip("kbSound")
             ":vibrate" -> flip("kbVibrate")
+            ":caps" -> flip("kbCaps")
+            ":suggest" -> flip("kbSuggest")
             ":height" -> cycle("kbHeight", listOf("XS", "S", "M", "L", "Gboard", "XL"))
             ":pill" -> cycle("kbPill", listOf("S", "M", "L"))
             ":hand" -> cycle("kbHand", listOf("Off", "Left", "Right"))
@@ -655,7 +662,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         if (!::keys.isInitialized || query != null) return
         val info = ime.currentInputEditorInfo
         if (shift != 2 && page == Page.LETTERS && capitals) {
-            val want = if (!plain && info != null && (ic?.getCursorCapsMode(info.inputType) ?: 0) != 0) 1 else 0
+            val want = if (store.bool("kbCaps") && !plain && info != null && (ic?.getCursorCapsMode(info.inputType) ?: 0) != 0) 1 else 0
             if (want != shift && SystemClock.uptimeMillis() - shiftAt > 600) { shift = want; keys.shifted = want > 0 }
         }
         glided?.let {
@@ -673,6 +680,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         }
         val word = if (plain || !english) "" else wordBefore()
         if (word.isEmpty()) { suggest(emptyList()); return offerClip() }
+        if (!store.bool("kbSuggest")) return suggest(emptyList())
         val words = dict ?: return suggest(emptyList()) // still loading: never block a keypress
         if (clipOffer != null) clipUsed = clipTime() // typing drops the offer, as in Gboard
         // a word the person kept is never auto-changed again, but the likely right one stays on offer

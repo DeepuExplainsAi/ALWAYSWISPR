@@ -55,6 +55,10 @@ class KeyboardShotsTest {
                 key("?123"); shot("off-2-symbols"); key("ABC")
                 key("🌐"); for (c in "naam") tap(By.text(java.util.regex.Pattern.compile("(?i)$c"))); shot("off-3-hindi"); key("abc → हिन्दी"); key("🌐")
             }
+            section("mode") {
+                repeat(3) { i -> tap(By.descStartsWith("Mode:")); shot("mode-$i", 100) }
+                for (c in "hel") tap(By.text(java.util.regex.Pattern.compile("(?i)$c"))); shot("mode-typing")
+            }
             section("menu") { tap(By.desc("Keyboard menu")); shot("menu") }
             section("cursor") { menu("Cursor pad"); shot("cursor-pad") }
             section("languages") { menu("Languages"); shot("languages") }

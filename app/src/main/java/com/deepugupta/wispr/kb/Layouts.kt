@@ -155,14 +155,14 @@ object Layouts {
     )
 
     /** Everything that is not a letter, one tap away. [on] lists the switched-on items. */
-    fun menu(on: Set<String>, height: String, pill: String, hand: String, mode: String): List<List<Key>> {
+    fun menu(on: Set<String>, height: String, pill: String, hand: String): List<List<Key>> {
         fun k(id: String, label: String) = Key(id, label, on = id in on)
         return listOf(
             listOf(k(":emoji", "Emoji"), k(":clip", "Clipboard"), k(":aiedit", "AI edit"), k(":ai", "AI menu")),
             listOf(k(":cursor", "Cursor pad"), k(":langs", "Languages"), k(":numrow", "Number row"), k(":glide", "Glide")),
             listOf(k(":correct", "Autocorrect"), k(":sound", "Sound"), k(":vibrate", "Vibrate"), k(":theme", "Theme")),
             listOf(k(":height", "Height $height"), k(":pill", "Pill $pill"), k(":hand", "Hand $hand"), k(":app", "Settings")),
-            listOf(Key(":abc", "ABC"), Key(":mode", "Mode: $mode", 1.5f), Key(":switch", "Other keyboard", 1.5f)),
+            listOf(Key(":abc", "ABC"), k(":caps", "Auto capitals"), k(":suggest", "Suggestions"), Key(":switch", "Other keyboard")),
         )
     }
 }
