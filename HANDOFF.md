@@ -3,10 +3,11 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: hotfix 5.9.1-beta.1 (2026-12-29)
+## NOW: stable 5.9.1 released (2026-12-29); waiting for the owner's real-phone result
 
 Owner: on 5.9.0 whatever he says is typed wrong; wants Write as default and a rulebook. Done: Write default (one-time
-switch, phone + PC), strict FIX_ONLY rules (no guessing in Write; Polish keeps the context repair), far-voice gate
+switch, phone + PC), Polish cannot add lines (typed text not sent, output guard 0.7 / 1.2x+3). Device tests pass
+(real Groq: Write and Polish passed, Translate hit the daily limit)., strict FIX_ONLY rules (no guessing in Write; Polish keeps the context repair), far-voice gate
 removed (suspect only). Cause NOT proven. Then owner: release STABLE (5.9.1) quickly, notes and What's new list only
 changes since 5.9.0. Also: REPAIR narrowed (never invent), compression_ratio junk limit 3 -> 2.4.
 
