@@ -8,8 +8,10 @@ task, after each step, and before ending your turn (asked, changed, verified, no
 Asked: install addyosmani/agent-skills; clipboard latest first; emoji row on/off; Gboard-like theme (his video); AI on the
 keyboard (ChatGPT plan, OpenRouter, OpenAI-compatible fallback); What's new lists everything since the Advanced keyboard.
 Changed: Ai.kt (official Sign in with ChatGPT OSS flow), Ask AI key search, emoji row, photo brightness/borders.
-Verified: nothing compiled yet (no Java here; CI). Not done: photo crop step, Gboard theme sheet with preview.
-Next: push, CI build + screenshots, then tags v5.9.3-beta.1 and desktop-v5.9.3-beta.1 as pre-releases.
+Added: one-tap OpenRouter, key links/Paste, emoji sections in one scroll, glide (no long-press on slow slide, 93 Hinglish words).
+Verified: CI unit tests + release build, emulator screenshots (emoji, toolbar, menu). Not verified on a phone: ChatGPT and
+OpenRouter sign-in, glide feel, emoji row, clipboard order. Not done: Gboard photo crop and theme sheet. Released: v5.9.3-beta.1.
+Next: owner's feedback on glide (ask for a word that came out wrong).
 
 ## NOW: 5.9.2-beta.2 released (pre-release); latest stable is 5.9.1
 

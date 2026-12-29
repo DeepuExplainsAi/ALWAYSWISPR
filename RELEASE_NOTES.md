@@ -2,6 +2,9 @@
 
 - Ask AI on the keyboard; ChatGPT sign-in, OpenRouter and other OpenAI-compatible providers with Groq fallback.
 - Emoji row switch; photo theme brightness and key borders; clipboard shows the latest copy first.
+- One-tap OpenRouter connect, key page links, Paste buttons.
+- All emoji sections in one scroll. Glide: no popup on a slow slide, more Hinglish words.
+- Pre-release: ChatGPT and OpenRouter sign-in are not yet tried on a real phone.
 
 ## Wispr v5.9.2-beta.2
 
