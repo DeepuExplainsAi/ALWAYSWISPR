@@ -60,6 +60,22 @@ class DictationTest {
     }
 
     @Test
+    fun modeIsLockedAtStop() {
+        setUp()
+        val st = Store.get(app)
+        heard = "Kal meeting hai"
+        val done = CountDownLatch(1)
+        var saved = ""
+        st.put("mode", "polish")
+        Engine.submit(app, asset("loud.m4a"), "", {}) { _, _, id ->
+            saved = st.item(id)?.optString("mode").orEmpty(); done.countDown()
+        }
+        st.put("mode", "write") // switched right after the stop tap
+        done.await(200, TimeUnit.SECONDS)
+        assertEquals("polish", saved)
+    }
+
+    @Test
     fun aRealRecording() {
         setUp()
         heard = "Kal meeting hai"

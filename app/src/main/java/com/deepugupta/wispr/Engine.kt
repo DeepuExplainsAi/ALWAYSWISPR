@@ -38,6 +38,8 @@ object Engine {
 
     fun submit(ctx: Context, raw: File, typed: String, onStatus: (String) -> Unit, onDone: (Boolean, String, String) -> Unit) {
         val app = ctx.applicationContext
+        // Locked at the stop tap: switching modes while this one is processed must not change it.
+        val mode = Store.get(app).str("mode")
         pool.execute {
             val st = Store.get(app)
             val id = UUID.randomUUID().toString()
@@ -55,7 +57,7 @@ object Engine {
             if (!saved) {
                 post { onDone(false, "Couldn't save the recording. Try again.", "") }
             } else {
-                st.addItem(JSONObject().put("id", id).put("t", System.currentTimeMillis()).put("status", "pending").put("mode", st.str("mode")))
+                st.addItem(JSONObject().put("id", id).put("t", System.currentTimeMillis()).put("status", "pending").put("mode", mode))
                 if (noVoice) {
                     // kept, not thrown away: if this was a very faint voice, Retry still sends it
                     val msg = "Heard no voice. Audio saved, tap Retry."

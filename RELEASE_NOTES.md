@@ -1,24 +1,25 @@
-## Wispr v5.9.2-beta.1
+## Wispr v5.9.2-beta.2
 
 A full typing keyboard with voice typing built in. Typing works offline; voice and AI use your own free Groq key. No Wispr server.
 
 ### Android: install any ONE
 | APK | What you get |
 | --- | --- |
-| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.2-beta.1.apk` | Full keyboard with voice, AI, emoji and clipboard. |
-| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.2-beta.1.apk` | Voice only, WITHOUT Accessibility. |
-| **Orb**<br>`Wispr-Orb-v5.9.2-beta.1.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.2-beta.2.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.2-beta.2.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.9.2-beta.2.apk` | WITH Accessibility: an orange orb over your own keyboard. |
 
 Installing one replaces the other; your key and settings stay. If Play Protect warns: More details, then Install anyway.
 
 ### PC: pick your system
 | System | File |
 | --- | --- |
-| Windows | `Wispr-5.9.2-beta.1-win-x64.exe` (or `Wispr-5.9.2-beta.1-portable.exe`) |
-| macOS | `Wispr-5.9.2-beta.1-mac-arm64.dmg` (Apple chip) or `Wispr-5.9.2-beta.1-mac-x64.dmg` (Intel) |
-| Linux | `Wispr-5.9.2-beta.1-linux-x86_64.AppImage` or `Wispr-5.9.2-beta.1-linux-amd64.deb` |
+| Windows | `Wispr-5.9.2-beta.2-win-x64.exe` (or `Wispr-5.9.2-beta.2-portable.exe`) |
+| macOS | `Wispr-5.9.2-beta.2-mac-arm64.dmg` (Apple chip) or `Wispr-5.9.2-beta.2-mac-x64.dmg` (Intel) |
+| Linux | `Wispr-5.9.2-beta.2-linux-x86_64.AppImage` or `Wispr-5.9.2-beta.2-linux-amd64.deb` |
 
 ### Changed since v5.9.1
+- Switching mode right after you stop speaking no longer changes the dictation being processed.
 - Write mode types what was heard, without an extra AI step to change words.
 - Fewer calls to Groq, so the free limit lasts longer.
 - Polish is allowed to fix spellings again, but still not to add lines.
