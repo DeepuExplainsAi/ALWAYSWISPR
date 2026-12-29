@@ -75,10 +75,6 @@ object Ai {
     private fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
-    private fun challenge(verifier: String) = b64(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
-
-    private fun listen() = ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).apply { soTimeout = 300_000 }
-
     /**
      * Opens the provider's sign-in page and waits (5 minutes at most) for the browser to come back to this phone.
      * The attempt is saved, so [finish] also works with an address the user pastes.
