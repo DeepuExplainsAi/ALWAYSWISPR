@@ -85,6 +85,12 @@ class Store private constructor(private val app: Context) {
                 settings.put("schema", 7)
                 changed = true
             }
+            if (settings.optInt("schema", 0) < 8) {
+                // GPT-OSS 120B now answers AI chat too: move those still on the old default.
+                if (settings.optString("chatModel") == Models.BACKUP_LLM) settings.put("chatModel", Models.DEFAULT_LLM)
+                settings.put("schema", 8)
+                changed = true
+            }
             // The "Custom API URL" box is gone: a stray keystroke in it broke every dictation.
             if (settings.has("baseUrl")) { settings.remove("baseUrl"); changed = true }
             if (changed) writeEnc("s", settings.toString())
@@ -271,7 +277,7 @@ class Store private constructor(private val app: Context) {
         val DEF: Map<String, Any> = linkedMapOf<String, Any>(
             "key" to "", "kbDark" to true, "kbTheme" to "", "mode" to "polish", "lang" to "auto", "deva" to false, "target" to "en",
             "stt" to Models.DEFAULT_STT, "llm" to Models.DEFAULT_LLM,
-            "chatModel" to Models.BACKUP_LLM,
+            "chatModel" to Models.DEFAULT_LLM,
             "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to true,
             "autoCopy" to true, "keepHist" to true, "sounds" to false, "spell" to "",
             "dark" to false, "bubble" to true, "payPause" to true,
