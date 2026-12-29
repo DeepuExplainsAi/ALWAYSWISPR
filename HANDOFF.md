@@ -17,6 +17,10 @@ Device test passed without the real-Groq test (CI key daily limit). Real phone: 
 Emulator (Android 34): v3.0.0, 5.0.2, 5.2.6, 5.8.3 -> 5.9.2-beta.1 Advanced all upgrade fine. Failing phone had a
 pre-Advanced version (which one unknown).
 
+5.9.2-beta.2: mode now captured in Engine.submit at the stop tap (was read after audio processing). Test modeIsLockedAtStop.
+Owner's phone: Write mode, "hello bhai kya haal chal hai" -> "Hello, brother, how are you?" (I speak: Auto). Not reproduced
+with TTS (Hindi clip gave Devanagari); CI key hit its 100/day speech limit. Open: try I speak = Hinglish.
+
 ## Earlier: stable 5.9.1 released (2026-12-29); waiting for the owner's real-phone result
 
 Owner: on 5.9.0 whatever he says is typed wrong; wants Write as default and a rulebook. Done: Write default (one-time
