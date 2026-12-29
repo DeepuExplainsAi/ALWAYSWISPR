@@ -9,6 +9,11 @@ Owner: install of 5.9.1 fails on a phone ("package conflicts with an existing pa
 PC must keep one signing key. Dictation still wrong; wants the extra API calls removed (simple like the first version:
 what is said gets typed; Groq limit runs out), learn from open-source dictation apps.
 
+Checked: all 3 APKs, every release since 3.x, use one signing key (cert 1fd4eecab884b7c5; only v2.0.0 differs), same
+package, versionCode rises. So the conflict is on that phone (old/other-signed or dual-app copy): uninstall, install.
+5.9.2-beta.1: Write's "fix words" AI call off (fixWrite=false, schema 10), Polish guard overlap back to 0.4.
+Device test passed without the real-Groq test (CI key daily limit). Real phone: not tried.
+
 ## Earlier: stable 5.9.1 released (2026-12-29); waiting for the owner's real-phone result
 
 Owner: on 5.9.0 whatever he says is typed wrong; wants Write as default and a rulebook. Done: Write default (one-time
