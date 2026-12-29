@@ -24,6 +24,7 @@ Checks on f5ea72c (tick the boxes above only after reading results and screensho
 - Running: release build + unit tests 52496983572, screenshots 52496984254, device test 52496988410.
 - Screenshot test now also shoots each mode and the strip while typing (`mode-*.png`).
 
+Waiting (code head 1f59b28, pushed): GitHub token turned invalid (401), owner asked to log in again; CI results unread.
 Next: read CI results, look at every screenshot (mode, GIF chips, menu), fix, then tag `v5.9.0-beta.10`, wait for
 release.yml, check pre-release, then `desktop-v5.9.0-beta.10`, check again (pre-release, latest stays v5.8.3).
 Not done: other Gboard settings from his screenshots (grammar/spell underline, smart compose, smart replies, emoji
