@@ -514,3 +514,4 @@ Fixed CodeRabbit's findings on beta.3 (review PR #34, draft, never merge; base b
 - Verified: release.yml, emulator screenshots (glide 5/5 words), panel click test.
 - Not verified: ChatGPT/OpenRouter full sign-in, glide feel and pinch crop on a real phone.
 - One saved photo theme only (Gboard keeps several).
+- Released v5.9.4 (stable, marked Latest, 3 APKs).
