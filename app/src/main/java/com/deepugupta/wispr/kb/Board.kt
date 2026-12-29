@@ -663,11 +663,13 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         }
         if (translit) {
             val word = wordBefore()
+            if (word.isEmpty()) { suggest(emptyList()); return offerClip() }
+            if (clipOffer != null) clipUsed = clipTime()
             return if (word.isLatin()) suggest(listOf(Translit.hindi(word)), word) else suggest(emptyList())
         }
-        val words = dict ?: return suggest(emptyList()) // still loading: never block a keypress
         val word = if (plain || !english) "" else wordBefore()
         if (word.isEmpty()) { suggest(emptyList()); return offerClip() }
+        val words = dict ?: return suggest(emptyList()) // still loading: never block a keypress
         if (clipOffer != null) clipUsed = clipTime() // typing drops the offer, as in Gboard
         // a word the person kept is never auto-changed again, but the likely right one stays on offer
         val fix = words.correct(word, evenMine = true)
