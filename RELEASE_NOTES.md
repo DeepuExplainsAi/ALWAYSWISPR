@@ -1,3 +1,11 @@
+## Wispr v5.9.5-beta.2
+
+- Undo and Redo buttons on the keyboard (they work in apps that support undo).
+- Your keyboard remembers phrases you type often and suggests the next word.
+- New number pad with four even columns.
+- Polish only adds punctuation: it no longer removes, swaps or corrects your words.
+- Speech is no longer given app names to guess from, so they stop appearing in your text.
+
 ## Wispr v5.9.5-beta.1
 
 - Ask AI on the keyboard types the answer straight into your text box; connect your AI provider first.

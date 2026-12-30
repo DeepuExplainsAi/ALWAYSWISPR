@@ -521,3 +521,12 @@ Fixed CodeRabbit's findings on beta.3 (review PR #34, draft, never merge; base b
 - Asked: GPT login fails (invalid_grant) and no URL pasting; photo keyboard like Gboard; old main-page card layout; AI setup in settings and main page.
 - Done: SignInService (shortService), single code exchange, paste box removed, Gboard photo styling, small AI button, shorter news body.
 - Not verified: sign-in on a real account; black nav area (needs Android 15+, emulator is 14).
+
+### 5.9.5-beta.2
+- Asked: undo/redo, Gboard-like number pad, learn repeated phrases, Polish must not cut or change words, never write other product names,
+  stable release only after everything works on his phone.
+- Done: Ctrl+Z/Ctrl+Shift+Z buttons ("‹" brings tools back over suggestions), `Dict.follow/after` + encrypted `pairs.enc`,
+  four-column pad, punctuation-only guard (um/uh/hmm may go; self-corrections are now kept on purpose), no names in the speech prompt.
+- Verified on emulator: undo, redo, next word, glide 5/5, number pad. PC: 28 tests.
+- Open: ChatGPT/OpenRouter sign-in on a real account; fast-speech accuracy and 20-30 s delay (need his recording); no stable yet.
+- Emulator glide section failed once and passed on rerun.
