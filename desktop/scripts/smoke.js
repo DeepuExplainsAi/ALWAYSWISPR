@@ -75,7 +75,7 @@ async function androidPages() {
         window.WisprNative = window.WisprPanel = new Proxy({}, { get: (_, n) => () => (n in reply ? reply[n] : "") });
       }, settings);
       await p.goto(pathToFileURL(path.join(dir, "../app/src/main/assets/web", file)).href);
-      for (const c of clicks) await p.click(c, { timeout: 3000 });
+      for (const c of clicks) await p.click(c, { timeout: 3000 }).catch((e) => { if (c !== "#newsCardOk") throw e; }); // only shown after an update
       await shot(p, `android-${file.split(".")[0]}`);
       if (file === "index.html") for (const width of [320, 411]) { // the settings sheet on small phones
         await p.setViewportSize({ width, height: 760 });
