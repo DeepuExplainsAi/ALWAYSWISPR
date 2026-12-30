@@ -79,7 +79,7 @@ async function androidPages() {
       await shot(p, `android-${file.split(".")[0]}`);
       if (file === "index.html") for (const width of [320, 411]) { // the settings sheet on small phones
         await p.setViewportSize({ width, height: 760 });
-        await p.locator("#key2").scrollIntoViewIfNeeded();
+        await p.locator("#usage").scrollIntoViewIfNeeded();
         await shot(p, `android-settings-${width}`);
         for (const [btn, want] of [["#key2Save", "Paste the key"], ["#key2Test", "No key saved"], ["#key2Remove", "removed"], ["#gkeyTest", "No key saved"]]) {
           await p.click(btn, { timeout: 3000 });
