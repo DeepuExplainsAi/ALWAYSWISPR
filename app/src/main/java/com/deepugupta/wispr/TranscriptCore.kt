@@ -295,9 +295,6 @@ object TranscriptCore {
 
     private val CORRECTION = Regex("\\b(?:sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata|chhodo|chodo|rehne do|leave him)\\b|सॉरी|मतलब|नहीं नहीं|काट|हटा|छोड़ो|रहने दो", RegexOption.IGNORE_CASE)
 
-    private val REPLY = Regex("^\\W*(thank|thanks|you're welcome|you are welcome|welcome|sure|no problem|my pleasure|happy to|glad)\\b", RegexOption.IGNORE_CASE)
-    private val SPOKEN_REPLY = Regex("थैंक|धन्यवाद|शुक्रिया|श्योर|वेलकम|شکریہ")
-
     private val HINDI_WORDS = "hai hain nahi nahin mein hun vahan mujhe mera meri aur bhi kya lekin wahan yahan aap tum raha rahi tha thi hoga liye ka ki ke ko se karna jana jaana lana chalna".split(" ").toSet()
     private fun hindiWords(t: String) = Translit.toRoman(t).lowercase().split(Regex("[^a-z]+")).count { it in HINDI_WORDS }
 
@@ -307,23 +304,19 @@ object TranscriptCore {
         return said >= 3 && !Translit.hasNonLatinIndic(out) && hindiWords(out) < said * 0.7
     }
 
-    /** The model replied to the speaker, or dropped a big part of what was said. */
+    private val SPOKEN_MARK = Regex("\\b(?:comma|full stop|question mark|new line|next line|new paragraph)\\b")
+    private fun words(text: String) = stripFillers(text).lowercase().replace(SPOKEN_MARK, " ").replace(Regex("(?<=\\d),(?=\\d)|['’]"), "")
+        .split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { it.isNotEmpty() }
+    private fun script(word: String) = Character.UnicodeScript.of(word.codePointAt(0))
+
+    /**
+     * Cleanup may only punctuate, capitalise and change script: every spoken word stays, in its place.
+     * A word in another script can't be compared, so only the count holds it.
+     */
     private fun changedWhatWasSaid(raw: String, out: String): Boolean {
-        val said = sounds(stripFillers(raw))
-        val written = sounds(out)
-        if (said.isEmpty() || written.isEmpty()) return false
-        val heard = said.toSet()
-        // added words or whole lines the speaker never said
-        if (written.size > said.size * 1.2 + 3) return true
-        // spellings can't be compared across scripts ("क्वेश्चन" -> "question"), so there only look for a reply
-        if (Translit.hasNonLatinIndic(raw) && !Translit.hasNonLatinIndic(out)) {
-            if (REPLY.containsMatchIn(out) && !SPOKEN_REPLY.containsMatchIn(raw)) return true
-        } else if (written.count { it in heard } < written.size * 0.4) return true
-        if (Regex("[?？]\\s*$").containsMatchIn(raw) && out.none { it == '?' || it == '？' } &&
-            written.count { it in heard } < written.size * 0.7) return true
-        // words went missing: a self-correction may take back half, plain tidying hardly any
-        val spare = if (CORRECTION.containsMatchIn(raw)) said.size / 2 + 2 else said.size / 5 + 1
-        return said.size - written.size > spare
+        val said = words(raw)
+        val written = words(out)
+        return said.size != written.size || said.indices.any { said[it] != written[it] && script(said[it]) == script(written[it]) }
     }
 
     data class GuardedOutcome(
@@ -369,11 +362,11 @@ object TranscriptCore {
         if (appearsToHaveExecutedInstruction(rawTranscript, cleaned, isTranslateMode)) {
             return GuardedOutcome(rawTranscript, rejectedReason = "instruction_execution")
         }
-        if (!isTranslateMode && changedWhatWasSaid(rawTranscript, cleaned)) {
-            return GuardedOutcome(rawTranscript, rejectedReason = "changed_meaning")
-        }
         if (!isTranslateMode && translated(rawTranscript, cleaned)) {
             return GuardedOutcome(rawTranscript, rejectedReason = "translated")
+        }
+        if (!isTranslateMode && changedWhatWasSaid(rawTranscript, cleaned)) {
+            return GuardedOutcome(rawTranscript, rejectedReason = "changed_meaning")
         }
         return GuardedOutcome(cleaned)
     }

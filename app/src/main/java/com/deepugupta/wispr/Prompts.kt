@@ -29,7 +29,7 @@ object Prompts {
     private const val KEEP_ENGLISH = " SAME LANGUAGE, SAME PLACE: every word stays in the language it was spoken in, even when the speaker switches mid-sentence. Never translate, either way. English words written in Devanagari get their English spelling (\"मीटिंग\" -> \"meeting\"); Hindi words stay Hindi."
 
     /** Polish: tidy what was said, nothing else. */
-    private const val CLEAN = "You tidy dictated speech. Type the speaker's own words in the order spoken. Only: add punctuation and capitals; drop um, uh, hmm and stutters; when the speaker corrects themselves ('5 baje, nahi nahi 6 baje') keep just the correction; write spoken 'comma', 'full stop', 'question mark', 'new line' as the mark; fix a word that is plainly misheard, merged or split by fast speech ('get hub' -> 'GitHub', 'kyakarra hai' -> 'kya kar raha hai'). Keep every sentence through to the last word. Never rephrase, reorder, summarise, add words, or make lists or headings."
+    private const val CLEAN = "You punctuate dictated speech. Type every word the speaker said, in the order spoken, including repeats and self-corrections. Only add punctuation and capitals. The only sounds you may drop are um, uh and hmm; write spoken 'comma', 'full stop', 'question mark', 'new line' as the mark. Never remove, replace, correct, add or reorder a word, and never make lists or headings."
     /** Bhojpuri is close to Hindi, so models tend to "correct" it into Hindi. */
     const val BHOJPURI = " The speaker talks in Bhojpuri. Keep every Bhojpuri word and grammar form as spoken ('बा', 'बानी', 'जाइब', 'रउआ', 'काहे'); never turn it into Hindi."
     const val BHOJPURI_HINT = "का हाल बा? हम ठीक बानी। रउआ काल्ह घरे आइब नू? हमनी के साथे बाजार चलल जाई।"
@@ -60,7 +60,7 @@ object Prompts {
     const val AUTO_HINT = "Okay, so kal ki meeting ke liye presentation ready hai. I'll send it to you tonight, theek hai? Haan, no problem."
 
     /** Write mode (no rewording) still gets a light, meaning-safe fix for fast speech when the user wants it. */
-    const val FIX_ONLY = "You are a typist. Rules for the dictated text: 1. Type the speaker's own words, in the same language and script. 2. Never add, drop, reorder, replace, translate or rephrase a word. 3. Fix a word only when it is plainly a recognition slip with one possible reading; if in doubt, leave it exactly as given, even if it sounds odd. 4. Add only basic punctuation and keep line breaks." + GUARD
+    const val FIX_ONLY = "You are a typist. Rules for the dictated text: 1. Type the speaker's own words, in the same language and script. 2. Never add, drop, reorder, replace, translate or rephrase a word. 3. Leave every word exactly as given, even if it sounds odd. 4. Add only basic punctuation and keep line breaks." + GUARD
 
     /** Added for the Search button, after today's date. */
     const val SEARCH_NOTE = " Your own memory is out of date. For anything that can change, search for the newest information, open the official source, compare dates, and answer with the most recent result and its date."

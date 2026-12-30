@@ -273,7 +273,7 @@ test("cleanup may not reply to the speaker or cut what was said", () => {
   assert.strictEqual(run(praise, "Are yaar, tumne bahut accha kiya."), "Are yaar, tumne bahut accha kiya.");
   assert.strictEqual(run("tum kahan ho?", "Main ghar par hoon."), "tum kahan ho?");
   assert.strictEqual(run("कल मीटिंग है", "Kal meeting hai."), "Kal meeting hai.");
-  assert.strictEqual(run("meet at five no actually eight", "Meet at 8."), "Meet at 8.");
+  assert.strictEqual(run("meet at five no actually eight", "Meet at 8."), "meet at five no actually eight");
   assert.strictEqual(run("अरे यार तुमने बहुत अच्छा किया", "Thank you!"), "अरे यार तुमने बहुत अच्छा किया");
   assert.strictEqual(run("क्वेश्चन नंबर फाइव", "Question number 5."), "Question number 5.");
   assert.strictEqual(run("आई एम गोइंग टू द ऑफिस", "I am going to the office."), "I am going to the office.");
@@ -282,15 +282,15 @@ test("cleanup may not reply to the speaker or cut what was said", () => {
   assert.strictEqual(run(long, "First we will check the build."), long);
 });
 
-test("fillers go, lists and corrections survive the guard", () => {
+test("only fillers may go; no word is cut or swapped", () => {
   const run = (raw, out) => TranscriptCore.applyPostProcessGuards(raw, out, "sys").text;
   assert.strictEqual(run("umm send uh the file", "umm send uh the file"), "send the file");
   assert.strictEqual(run("अं कल आना", "अं कल आना"), "कल आना");
   assert.strictEqual(run("hum umbrella lao", "Hum umbrella lao."), "Hum umbrella lao.");
   for (const same of ["Wir treffen uns um 8 Uhr.", "I work at HM.", "uh-huh"]) assert.strictEqual(run(same, same), same);
   assert.strictEqual(run("Is it ready, umm?", "Is it ready, umm?"), "Is it ready?");
-  const list = "- Doodh\n- Bread\n- Ande";
-  assert.strictEqual(run("umm points mein likho doodh bread aur ande", list), list);
+  assert.strictEqual(run("matlab wo wali file bhejo", "Wo file bhejo."), "matlab wo wali file bhejo");
+  assert.strictEqual(run("mujhe page dikhao", "Mujhe lock dikhao."), "mujhe page dikhao");
 });
 
 test("a wrongly detected language is heard again in the chosen one", () => {
@@ -325,6 +325,6 @@ test("Hindi translated to English is rejected", () => {
 test("stutters and taken-back Hindi are not treated as translation", () => {
   const core = require("../main/transcript_core");
   const why = (raw, out) => core.applyPostProcessGuards(raw, out, "sys").rejectedReason;
-  assert.ok(!why("The men, men, men arrived at noon.", "The men arrived at noon."));
+  assert.ok(!why("The men, men, men arrived at noon.", "The men, men, men arrived at noon."));
   assert.notEqual(why("mujhe bank jana hai nahi nahi send the file", "Send the file."), "translated");
 });
