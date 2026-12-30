@@ -515,3 +515,9 @@ Fixed CodeRabbit's findings on beta.3 (review PR #34, draft, never merge; base b
 - Not verified: ChatGPT/OpenRouter full sign-in, glide feel and pinch crop on a real phone.
 - One saved photo theme only (Gboard keeps several).
 - Released v5.9.4 (stable, marked Latest, 3 APKs).
+
+### 5.9.5-beta.1
+- Owner: pre-releases only unless he says stable in that message. v5.9.4 was switched to pre-release, v5.9.1 is Latest again.
+- Asked: GPT login fails (invalid_grant) and no URL pasting; photo keyboard like Gboard; old main-page card layout; AI setup in settings and main page.
+- Done: SignInService (shortService), single code exchange, paste box removed, Gboard photo styling, small AI button, shorter news body.
+- Not verified: sign-in on a real account; black nav area (needs Android 15+, emulator is 14).

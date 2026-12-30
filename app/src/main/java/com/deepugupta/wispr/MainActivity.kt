@@ -417,13 +417,18 @@ class MainActivity : Activity() {
             }
         }
         @JavascriptInterface fun aiConnect(id: String) {
+            val awake = Intent(this@MainActivity, SignInService::class.java)
             aiJob("Connected ✓") {
-                Ai.signIn(store, id, packageName) { url ->
-                    runOnUiThread { if (!safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url)))) Toast.makeText(this@MainActivity, "No browser found", Toast.LENGTH_LONG).show() }
-                }
+                try {
+                    Ai.signIn(store, id, packageName) { url ->
+                        runOnUiThread {
+                            runCatching { startForegroundService(awake) }
+                            if (!safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url)))) Toast.makeText(this@MainActivity, "No browser found", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                } finally { stopService(awake) }
             }
         }
-        @JavascriptInterface fun aiFinish(address: String) { aiJob("Connected ✓") { Ai.finish(store, address.trim()) } }
         @JavascriptInterface fun aiTest(id: String) { aiJob("Working ✓ the model replied") { Ai.test(store, id) } }
         @JavascriptInterface fun aiLink(url: String) { runOnUiThread { if (url.startsWith("https://")) safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
         @JavascriptInterface fun aiPaste(): String = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString().orEmpty()

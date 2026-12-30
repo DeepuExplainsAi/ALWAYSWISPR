@@ -194,7 +194,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 dialog.sheet{overscroll-behavior:contain}
 #newsCard{border:2px solid var(--accent);border-radius:var(--r-lg);background:var(--surface);padding:var(--space-md);margin-bottom:var(--space-md);animation:up .45s var(--ease-out)}
 #newsCard h2{font-size:1.15rem;font-weight:800}
-#newsBody{max-height:40vh;overflow:auto;overscroll-behavior:contain;margin-bottom:var(--space-md)}
+#newsBody{max-height:26vh;overflow:auto;overscroll-behavior:contain;margin-bottom:var(--space-md)}
 #newsBody h3{font-size:.9rem;margin-top:var(--space-md)}
 #newsCard .btn{width:100%}
 dialog.sheet{
@@ -268,8 +268,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 .upd .notes.open{max-height:40vh;overflow:auto}
 .news li{margin-bottom:6px}
 .news b{color:var(--ink)}
-.aicard{display:block;width:100%;text-align:left;border:2px solid var(--accent);border-radius:var(--r-lg);background:var(--surface);padding:var(--space-md);margin-bottom:var(--space-md)}
-.aicard b{display:block;font-size:1.05rem}.aicard span{font-size:.8125rem;color:var(--ink-2)}
+#aiCard{margin:0 0 var(--space-md) auto;min-height:40px;padding:0 14px;border:1px solid var(--accent);border-radius:999px;font-size:.8125rem;font-weight:700}
 .aitabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--sunk);border-radius:var(--r-md);padding:4px}
 .aitabs button{min-height:40px;border-radius:var(--r-sm);font-size:.75rem;font-weight:700;color:var(--ink-2);min-width:0}
 .aitabs button[aria-pressed="true"]{background:var(--surface);color:var(--ink)}
@@ -355,7 +354,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 
     <!-- workspace -->
     <section id="work" class="hidden" style="display:flex;flex-direction:column;flex:1">
-      <button class="aicard hidden" id="aiCard"><b>✨ AI keyboard</b><span>ChatGPT, OpenRouter or your own server. Tap here.</span></button>
+      <button class="hidden" id="aiCard">✨ AI keyboard setup</button>
       <section class="hidden" id="newsCard" aria-label="What's new">
         <h2>✨ <span id="newsCardTitle">What's new</span></h2>
         <p style="font-size:.8125rem;color:var(--ink-2)">Scroll inside this card to read everything.</p>
@@ -440,9 +439,6 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       <label>Groq key (also used for voice) <button class="link" data-url="https://console.groq.com/keys">Get free key ↗</button><span class="aifield"><input data-key="groq" type="password" placeholder="gsk_…" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
     </div>
     <button class="btn" id="aiTest">Test connection</button>
-    <details id="aiStuck"><summary>Browser showed an error after signing in?</summary>
-      <label>Copy the whole address from the browser, then paste it here<span class="aifield"><input id="aiAddress" autocomplete="off"><button class="btn sm" id="aiFinish">Paste &amp; connect</button></span></label>
-    </details>
     <button class="link" id="aiForget">Disconnect</button>
   </div>
 </dialog>
@@ -450,10 +446,12 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 <dialog class="sheet" id="newsDlg" aria-labelledby="newsTitle">
   <div class="sheet-in">
     <h2 id="newsTitle">What's new</h2>
-    <h3>New in this version</h3>
+    <h3>New in this beta</h3>
     <ul class="news">
+      <li>Photo theme looks more like Gboard: shaded top bar, pill space bar, bolder letters.</li>
+      <li>ChatGPT sign-in: the one-time code is sent only once; no more pasting addresses.</li>
       <li>Theme screen like Gboard: pick a photo, crop, set brightness, preview, key borders, Apply and you are back in your chat.</li>
-      <li>AI keyboard card on this page: choose ChatGPT, OpenRouter, your own server or Groq, and test the connection.</li>
+      <li>AI keyboard setup on this page: choose ChatGPT, OpenRouter, your own server or Groq, and test the connection.</li>
       <li>AI chat has more room; delete keys hold to repeat and swipe to cut.</li>
       <li>Fixed: blank icons in the keyboard menu on a photo theme.</li>
       <li>Ask AI button on the keyboard: type the question on the keys, then Insert or Copy the answer.</li>
@@ -1033,7 +1031,6 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       });
       el.textContent = note || (ai[id] ? names[id] + " is connected ✓" : names[id] + " is not connected");
       el.classList.toggle("bad", ok === false);
-      $("aiStuck").hidden = id !== "gpt" && id !== "or";
       $("aiForget").hidden = !ai[id] || id === "groq";
     };
     const open = () => { show(); if (!$("aiDlg").open) $("aiDlg").showModal(); };
@@ -1051,7 +1048,6 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       else if ("paste" in d) { e.preventDefault(); const i = e.target.parentNode.querySelector("input"); const t = N.aiPaste(); if (!t) return show("Copy it first", false); N.aiSave(i.dataset.key, t); show("Saved ✓"); }
     });
     $("aiTest").onclick = () => { show("Testing…"); N.aiTest(ai.provider); };
-    $("aiFinish").onclick = e => { e.preventDefault(); const i = $("aiAddress"); i.value = i.value || N.aiPaste(); show("Connecting…"); N.aiFinish(i.value); i.value = ""; };
     $("aiForget").onclick = () => { N.aiForget(ai.provider); show(); };
     if (N.aiWanted()) open();
   }

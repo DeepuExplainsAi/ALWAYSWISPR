@@ -140,6 +140,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         fun icon(res: Int, name: String, tap: () -> Unit) = ImageView(ime).apply {
             setImageResource(res)
             setColorFilter(colors.ink)
+            if (store.str("kbTheme") == Themes.PHOTO) imageAlpha = 190
             scaleType = ImageView.ScaleType.CENTER
             contentDescription = name
             setOnClickListener { tap() }
@@ -238,6 +239,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         keys = KeysView(ime, this).apply {
             colors = this@Board.colors
             borders = store.bool("kbBorders")
+            photo = store.str("kbTheme") == Themes.PHOTO
             // Gboard's proportions: a row follows the screen's width, so keys keep their shape on every phone
             val m = ime.resources.displayMetrics
             val wide = minOf(m.widthPixels, m.heightPixels) / m.density
@@ -282,6 +284,10 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         }
         showMode()
         show(page)
+        if (store.str("kbTheme") == Themes.PHOTO) { // Gboard lays a shade behind its top bar, edge to edge
+            view.setPadding(0, 0, 0, dp(4))
+            strip.setBackgroundColor(Themes.SHADE)
+        }
         return view
     }
 

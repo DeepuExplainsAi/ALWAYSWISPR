@@ -1,3 +1,19 @@
+## Wispr v5.9.5-beta.1
+
+- Photo theme closer to Gboard: shaded top bar, muted icons, pill space bar, medium letters, black navigation area.
+- ChatGPT sign-in: the one-time code is exchanged once, Wispr stays awake while you are in the browser, no address pasting.
+- Main page: AI setup is a small button again, and the What's new card's Got it button stays visible.
+- Pre-release: ChatGPT sign-in is still not confirmed on a real account.
+
+### Android: install any ONE
+| APK | What you get |
+| --- | --- |
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.5-beta.1.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.5-beta.1.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.9.5-beta.1.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+
+Installing one replaces the other; your key and settings stay. If Play Protect warns: More details, then Install anyway.
+
 ## Wispr v5.9.4
 
 - Theme screen like Gboard: photo, crop, brightness, preview, key borders, Apply, back to typing.

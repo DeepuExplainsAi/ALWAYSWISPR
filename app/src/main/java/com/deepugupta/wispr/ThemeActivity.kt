@@ -167,6 +167,7 @@ class ThemeActivity : Activity() {
         }).apply {
             colors = Themes.colors(context, id, dark)
             this.borders = borders
+            photo = id == Themes.PHOTO
             rowHeight = rowDp
             slots = if (store.bool("kbNumRow")) 5 else 4
             rows = Layouts.letters(Layouts.english, false, store.bool("kbNumRow"), false, "")
@@ -177,7 +178,10 @@ class ThemeActivity : Activity() {
             fun icon(res: Int) = ImageView(context).apply { setImageResource(res); setColorFilter(ink) }
             addView(column().apply {
                 setPadding(0, 0, 0, 0)
-                addView(row(icon(R.drawable.kb_window), icon(R.drawable.ic_stat_mic)).apply { setPadding(dp(12), dp(10), dp(12), dp(10)) }, -1, -2)
+                addView(row(icon(R.drawable.kb_window), icon(R.drawable.ic_stat_mic)).apply {
+                    setPadding(dp(12), dp(10), dp(12), dp(10))
+                    if (id == Themes.PHOTO) setBackgroundColor(Themes.SHADE)
+                }, -1, -2)
                 addView(keys, -1, -2)
             }, -1, -2)
         }

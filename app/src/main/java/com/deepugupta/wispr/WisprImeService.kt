@@ -112,6 +112,15 @@ class WisprImeService : InputMethodService() {
                 insets
             }
         }
+        // Gboard stops the photo above the navigation bar
+        if (BuildConfig.ADVANCED && store.str("kbTheme") == Themes.PHOTO) outer.foreground = object : android.graphics.drawable.Drawable() {
+            val black = android.graphics.Paint().apply { color = Color.BLACK }
+            override fun draw(c: android.graphics.Canvas) = c.drawRect(0f, (bounds.bottom - outer.paddingBottom).toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat(), black)
+            override fun setAlpha(alpha: Int) {}
+            override fun setColorFilter(filter: android.graphics.ColorFilter?) {}
+            @Deprecated("Deprecated in Java")
+            override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+        }
         if (BuildConfig.ADVANCED) return advancedView(outer)
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

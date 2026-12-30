@@ -16,6 +16,7 @@ import java.io.File
 /** Keyboard themes: colours, gradients and the person's own photo. "" is plain light or dark. */
 object Themes {
     const val PHOTO = "photo"
+    const val SHADE = 0x40000000
     fun photo(ctx: Context) = File(ctx.filesDir, "kbphoto.jpg")
 
     class Theme(val id: String, val group: String, val dark: Boolean, val top: Int, val bottom: Int, val accent: Int, val key: Int? = null, val special: Int? = null)

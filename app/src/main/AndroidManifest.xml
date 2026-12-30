@@ -101,6 +101,8 @@
             </intent-filter>
         </service>
 
+        <service android:name=".SignInService" android:exported="false" android:foregroundServiceType="shortService" />
+
         <service android:name=".UpdateJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <receiver android:name=".RetryReceiver" android:exported="false" />

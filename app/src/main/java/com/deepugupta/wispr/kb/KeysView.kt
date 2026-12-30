@@ -61,6 +61,8 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
     var caps = false
     /** Off: letters sit straight on the picture; only the space bar, ?123 and Enter keep a shape. */
     var borders = true
+    /** On a photo: Gboard's pill space bar, medium letters and quieter Shift and Delete. */
+    var photo = false
     var searching = false
         set(v) { field = v; invalidate() }
     private val searchIcon = context.getDrawable(R.drawable.kb_search)!!.mutate()
@@ -68,6 +70,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
 
     private class Cell(val key: Key, val r: RectF)
     private var cells = emptyList<Cell>()
+    private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val trail = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val path = Path()
@@ -178,13 +181,13 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             paint.color = when { solid -> colors.accent; special -> colors.special; else -> colors.key }
             val bare = !borders && !solid && !pressed && k.id != Layouts.SPACE && k.id != ":sym" && k.id != ":abc"
             paint.alpha = if (bare) 0 else Color.alpha(paint.color) * (if (pressed) 150 else 255) / 255
-            val pill = k.id == Layouts.ENTER || k.id == ":sym" || k.id == ":abc"
+            val pill = k.id == Layouts.ENTER || (photo && k.id == Layouts.SPACE) || k.id == ":sym" || k.id == ":abc"
             val corner = if (pill) s.r.height() / 2 else round
             c.drawRoundRect(s.r.left + gapX, s.r.top + gapY, s.r.right - gapX, s.r.bottom - gapY, corner, corner, paint)
             paint.color = if (solid) colors.onAccent else colors.ink
             val label = shownLabel(k)
-            paint.textSize = if (k.action && label.length > 1) 15f * dp else rowHeight * 0.5f * dp
-            paint.typeface = if (special && k.action) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            paint.textSize = if (k.action && label.length > 1) 15f * dp else rowHeight * (if (photo) 0.47f else 0.5f) * dp
+            paint.typeface = if (special && k.action) Typeface.DEFAULT_BOLD else if (photo) medium else Typeface.DEFAULT
             if (k.id == Layouts.SPACE) paint.color = colors.hint
             fit(label, s.r.width() - 4 * gapX)
             // drawn icons, not emoji, so they stay grey like Gboard's
@@ -194,6 +197,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
                 drawn.setTint(if (solid) colors.onAccent else colors.ink)
                 val half = (if (k.id == Layouts.SHIFT && shifted) 14f else 12f) * dp
                 drawn.setBounds((s.r.centerX() - half).toInt(), (s.r.centerY() - half).toInt(), (s.r.centerX() + half).toInt(), (s.r.centerY() + half).toInt())
+                drawn.alpha = if (photo && !solid) 200 else 255
                 drawn.draw(c)
             } else if (k.id == ":lang") grey(c, ":langs", s.r.centerX(), s.r.centerY(), 11f * dp)
             else c.drawText(label, s.r.centerX(), s.r.centerY() - (paint.ascent() + paint.descent()) / 2, paint)

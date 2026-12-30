@@ -79,8 +79,7 @@ object Ai {
 
     /**
      * Opens the provider's sign-in page and waits (5 minutes at most) for the browser to come back to this phone.
-     * The attempt is saved, so [finish] also works with an address the user pastes.
-     */
+         */
     fun signIn(st: Store, id: String, pkg: String, open: (String) -> Unit) {
         val state = random(); val nonce = random(); val verifier = random()
         ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).use { server ->
@@ -127,7 +126,8 @@ object Ai {
         if (p.getString("id") == "or") {
             if (code == null || state !in address) throw GroqError("This address is not from this sign-in.", false)
             val body = JSONObject().put("code", code).put("code_verifier", p.getString("verifier")).put("code_challenge_method", "S256")
-            val reply = patient { send(Request.Builder().url(OPENROUTER + "auth/keys")
+            awaitNetwork(OPENROUTER)
+            val reply = run { send(Request.Builder().url(OPENROUTER + "auth/keys")
                 .post(body.toString().toRequestBody("application/json".toMediaType())).build()) }
             st.put("orKey", JSONObject(reply).getString("key"))
             st.put("aiProvider", "or")
@@ -135,28 +135,32 @@ object Ai {
             if (got["state"] != state) throw GroqError("This address is not from this sign-in.", false)
             val client = st.str("gptClient").ifEmpty { got["client_id"].orEmpty() }
             if (code == null || client.isEmpty()) throw GroqError("ChatGPT said: ${got["error"] ?: "sign-in not allowed"}", false)
-            val token = patient { token(mapOf("grant_type" to "authorization_code", "client_id" to client, "code" to code,
-                "code_verifier" to p.getString("verifier"), "redirect_uri" to p.getString("redirect"), "resource" to API)) }
+            st.put("gptClient", client)
+            awaitNetwork(AUTH)
+            val token = try { token(mapOf("grant_type" to "authorization_code", "client_id" to client, "code" to code,
+                "code_verifier" to p.getString("verifier"), "redirect_uri" to p.getString("redirect"), "resource" to API))
+            } catch (e: GroqError) {
+                if ("invalid_grant" !in e.message.orEmpty()) throw e
+                st.put("aiPending", "") // a refused code can never be used again
+                throw GroqError("ChatGPT refused that sign-in. Tap Continue with ChatGPT once more.", false)
+            }
             // the ID token comes straight from OpenAI over TLS; check it was made for this sign-in
             val id = JSONObject(String(Base64.decode(token.getString("id_token").split('.')[1], Base64.URL_SAFE)))
             if (id.optString("nonce") != p.getString("nonce") || id.optString("iss") != "https://auth.openai.com" || !id.optString("aud").contains(client))
                 throw GroqError("ChatGPT sign-in could not be verified.", false)
             if ("chatgpt.tokens.use.direct" !in token.optString("scope"))
                 throw GroqError("ChatGPT did not allow plan use for Wispr. Use OpenRouter instead.", false)
-            st.put("gptClient", client)
             save(st, token)
             st.put("aiProvider", "gpt")
         }
         st.put("aiPending", "")
     }
 
-    /** Android can hold back a background app's network while the browser is in front: keep trying. */
-    private fun <T> patient(call: () -> T): T {
+    /** Android can hold back a background app's network while the browser is in front: wait for it. */
+    private fun awaitNetwork(url: String) {
         repeat(30) {
-            try { return call() } catch (e: GroqError) { if (!e.retryable) throw e }
-            Thread.sleep(2000)
+            try { http.newCall(Request.Builder().url(url).head().build()).execute().close(); return } catch (e: IOException) { Thread.sleep(2000) }
         }
-        return call()
     }
 
     private fun callback(server: ServerSocket, state: String, pkg: String): String {
