@@ -149,7 +149,7 @@ object Groq {
             .addFormDataPart("model", model)
             .addFormDataPart("response_format", fmt)
             .addFormDataPart("temperature", "0")
-        val wl = force ?: when (lang) { "bho" -> "hi"; "auto", "or", "en", "hi", "hinglish" -> null; else -> lang }
+        val wl = force ?: when (lang) { "bho", "hinglish" -> "hi"; "auto", "or", "en", "hi" -> null; else -> lang }
         if (wl != null) b.addFormDataPart("language", wl)
         if (!prompt.isNullOrBlank()) b.addFormDataPart("prompt", prompt)
         val req = Request.Builder().url(normalizeBase(baseUrl) + "audio/transcriptions")
