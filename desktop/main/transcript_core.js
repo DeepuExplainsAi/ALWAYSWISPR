@@ -3,6 +3,7 @@
 
 const Translit = require("./translit");
 const Prompts = require("./prompts.generated");
+const { langName } = require("./prompts");
 
 const HALLUCINATION_NO_SPEECH_THRESHOLD = 0.1;
 const MIN_CHARS_TO_DISTRUST_EMPTY = 12;
@@ -155,11 +156,17 @@ function isHintEcho(text, hint, segments) {
 }
 
 /** The language to force when the user picked English/Hindi/Hinglish but Whisper heard something else; else null. */
-function retryLanguage(body, lang) {
+function retryLanguage(body, lang, speaks = "") {
   let heard = "";
   try { heard = String(JSON.parse(body).language || "").toLowerCase(); } catch {}
   // Auto: Whisper often takes Hindi for Punjabi, or writes it in Urdu script. Ask again as Hindi.
-  if (lang === "auto") return ["punjabi", "pa", "urdu", "ur"].includes(heard) ? "hi" : null;
+  // A language outside the ones the user speaks is a wrong guess too (Hindi once came out as Vietnamese).
+  if (lang === "auto") {
+    const mine = speaks.split(",").filter(Boolean).map((c) => (c === "bho" || c === "hinglish" ? "hi" : c));
+    if (!heard || mine.some((c) => heard === c || heard === langName(c).toLowerCase())) return null;
+    if (mine.length) return mine.includes("hi") ? "hi" : mine.find((c) => c !== "en") || "en";
+    return ["punjabi", "pa", "urdu", "ur"].includes(heard) ? "hi" : null;
+  }
   if (!["en", "hi", "hinglish"].includes(lang)) return null;
   if (!heard || ["english", "hindi", "urdu", "en", "hi", "ur"].includes(heard)) return null;
   return lang === "en" ? "en" : "hi";

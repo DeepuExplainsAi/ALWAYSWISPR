@@ -51,7 +51,7 @@ async function transcribeAny(st, key, audio, lang, prompt, mime) {
   let heardNothing = false;
   for (const m of Cooldown.preferHealthy(Models.sttChain(chosen))) {
     try {
-      const t = await Groq.transcribe(key, audio, m, lang, prompt, mime, baseUrl);
+      const t = await Groq.transcribe(key, audio, m, lang, prompt, mime, baseUrl, null, st.str("speaks"));
       if (t.trim()) return t;
       heardNothing = true; // one model's blank is another's sentence
     } catch (e) {

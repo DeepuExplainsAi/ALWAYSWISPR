@@ -3,19 +3,14 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NEXT: 5.9.7 (asked after 5.9.6; no code yet; reply in Hinglish)
-Asked: Auto stays default and must tell languages apart (English speech -> English; Hindi -> Hinglish, Devanagari with toggle;
-mix stays as spoken); first-launch language question (re-confirm against Auto default); language setting in Write/Polish;
-Translate -> chosen language; keyboard Ask AI (typed/voice) answers in the keyboard chat, not the app's box; web search on
-by default; live date; models grouped by provider; then test and release stable.
-Found: synthetic clips, no prompt hint: language detected right on clean/noisy, some 1.6 s clips wrong. AUTO_HINT still
-unchanged (chat wrongly said examples were removed). itsskofficial/LiveWhisper (MIT): detect only among the user's
-languages, word-based second check (Hindi/Marathi). Next: probe with AUTO_HINT, then implement.
-
-Done (on kb/beta5, unreleased): all Groq Whisper languages added (speech, translate). AUTO_HINT shortened: with the old
-one turbo returned "I'l send it to you tonight, theek hai?" for Hindi "aaj kya tareekh hai" (synthetic 1.6 s clip).
-New hint only partly probed (English + one Hindi; mixed clips hit the CI daily limit): re-probe. A Devanagari hint
-turns English into gibberish on turbo: don't use one.
+## NOW: 5.9.7 implemented, one stable release at the end (owner). Reply in Hinglish.
+Asked: the six items (keyboard AI in keyboard chat, web on by default, live date, models per provider, languages
+question, Auto/Translate behaviour), plus Hindi typed as Vietnamese, plus a keyboard height just under M; also all languages.
+Changed: "speaks" setting + first-launch dialog; retryLanguage re-asks when Auto hears another language;
+answerInPlace -> askInPanel; model chips in panel.html; M- height. AUTO_HINT was never sent (dead code, removed):
+the earlier "hint leaked Hindi->English" finding does not apply to the app. That cause is still unknown.
+Free OpenRouter and custom providers answer without web search.
+Not verified: phone behaviour, real speech with the language filter, Polish/Translate with a real model.
 
 ## NOW: 5.9.6 released as stable (Android + PC), CI green (reply in Hinglish)
 Next: owner tests on phone: Polish Hinglish text, first message, ChatGPT connect, OpenRouter.

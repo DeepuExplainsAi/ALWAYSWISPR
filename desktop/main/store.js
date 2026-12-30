@@ -10,7 +10,7 @@ const SECRET = ["key", "gpt", "orKey", "cxKey"]; // never sent to a page
 const IS_MAC = process.platform === "darwin";
 
 const DEF = {
-  key: "", mode: "write", lang: "auto", deva: false, target: "en",
+  key: "", mode: "write", lang: "auto", speaks: "", askedSpeaks: false, deva: false, target: "en",
   stt: Models.DEFAULT_STT, llm: Models.DEFAULT_LLM, chatModel: Models.BACKUP_LLM, baseUrl: "",
   hold: "panel", explainIn: "hinglish", fixWrite: false,
   autoCopy: true, keepHist: true, sounds: false, spell: "",

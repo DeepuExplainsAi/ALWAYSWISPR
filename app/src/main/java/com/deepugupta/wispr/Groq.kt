@@ -141,7 +141,7 @@ object Groq {
      * Transcribes audio using verbose_json (for Whisper models) so TranscriptCore can inspect
      * segment-level no_speech_prob and filter silence hallucinations accurately.
      */
-    fun transcribe(key: String, audio: ByteArray, model: String, lang: String, prompt: String?, baseUrl: String = DEFAULT_BASE, force: String? = null): String {
+    fun transcribe(key: String, audio: ByteArray, model: String, lang: String, prompt: String?, baseUrl: String = DEFAULT_BASE, force: String? = null, speaks: String = ""): String {
         val fmt = TranscriptCore.responseFormat(model)
         val wav = audio.size > 4 && String(audio, 0, 4) == "RIFF" // a quiet recording that Louder turned up
         val b = MultipartBody.Builder().setType(MultipartBody.FORM)
@@ -155,7 +155,7 @@ object Groq {
         val req = Request.Builder().url(normalizeBase(baseUrl) + "audio/transcriptions")
             .header("Authorization", "Bearer $key").post(b.build()).build()
         val body = exec(req)
-        val again = if (force == null) TranscriptCore.retryLanguage(body, lang) else null
+        val again = if (force == null) TranscriptCore.retryLanguage(body, lang, speaks) else null
         if (again != null) return transcribe(key, audio, model, lang, prompt, baseUrl, again)
         return try {
             TranscriptCore.parseTranscriptionResponse(body, prompt)

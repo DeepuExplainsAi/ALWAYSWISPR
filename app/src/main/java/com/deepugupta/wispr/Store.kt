@@ -285,7 +285,7 @@ class Store private constructor(private val app: Context) {
     companion object {
         const val MAX = 40
         val DEF: Map<String, Any> = linkedMapOf<String, Any>(
-            "key" to "", "kbDark" to true, "kbTheme" to "", "mode" to "write", "lang" to "auto", "deva" to false, "target" to "en",
+            "key" to "", "kbDark" to true, "kbTheme" to "", "mode" to "write", "lang" to "auto", "speaks" to "", "askedSpeaks" to false, "deva" to false, "target" to "en",
             "stt" to Models.DEFAULT_STT, "llm" to Models.DEFAULT_LLM,
             "chatModel" to Models.DEFAULT_LLM,
             "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to false,

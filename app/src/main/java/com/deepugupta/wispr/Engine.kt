@@ -36,10 +36,10 @@ object Engine {
     fun io(block: () -> Unit) { pool.execute { block() } }
     internal fun post(r: () -> Unit) { main.post { r() } }
 
-    fun submit(ctx: Context, raw: File, typed: String, onStatus: (String) -> Unit, onDone: (Boolean, String, String) -> Unit) {
+    fun submit(ctx: Context, raw: File, typed: String, onStatus: (String) -> Unit, onDone: (Boolean, String, String) -> Unit, asMode: String? = null) {
         val app = ctx.applicationContext
         // Locked at the stop tap: switching modes while this one is processed must not change it.
-        val mode = Store.get(app).str("mode")
+        val mode = asMode ?: Store.get(app).str("mode")
         pool.execute {
             val st = Store.get(app)
             val id = UUID.randomUUID().toString()
@@ -172,7 +172,7 @@ object Engine {
         val chain = CooldownManager.preferHealthy(Models.sttChain(chosen))
         for (m in chain) {
             try {
-                val t = Groq.transcribe(key, audio, m, lang, prompt, base)
+                val t = Groq.transcribe(key, audio, m, lang, prompt, base, speaks = st.str("speaks"))
                 if (t.isNotBlank()) return t
                 heardNothing = true // one model's blank is another's sentence
             } catch (e: GroqError) {

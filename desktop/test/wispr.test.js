@@ -307,6 +307,8 @@ test("romanising may split or join words", () => {
 });
 
 test("a wrongly detected language is heard again in the chosen one", () => {
+  const mine = (language) => TranscriptCore.retryLanguage(JSON.stringify({ language }), "auto", "en,hi");
+  assert.deepStrictEqual(["Vietnamese", "Urdu", "Hindi", "English"].map(mine), ["hi", "hi", null, null]);
   const retry = (language, lang) => TranscriptCore.retryLanguage(JSON.stringify({ text: "x", language }), lang);
   assert.strictEqual(retry("korean", "hinglish"), "hi");
   assert.strictEqual(retry("spanish", "en"), "en");

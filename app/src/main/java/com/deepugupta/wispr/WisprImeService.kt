@@ -263,7 +263,7 @@ class WisprImeService : InputMethodService() {
             override fun askPhotos() = openWispr("shots")
             override fun ask(text: String): Boolean {
                 if (recording || busy) return false
-                if (text.isEmpty()) openMiniPanel("chat") else answerInPlace(text)
+                askInPanel(text)
                 return true
             }
             override fun rebuild() {
@@ -355,21 +355,10 @@ class WisprImeService : InputMethodService() {
         }
     }
 
-    /** Ask AI from the keyboard: the answer is typed where the cursor is. */
-    private fun answerInPlace(question: String) {
-        if (!Ai.connected(store)) { // never spend the Groq allowance that voice typing needs
-            Toast.makeText(this, "Connect your AI first: ChatGPT, OpenRouter or your own.", Toast.LENGTH_LONG).show()
-            return openWispr("ai")
-        }
-        val box = currentInputEditorInfo?.let { it.packageName to it.fieldId }
-        Toast.makeText(this, "Asking AI…", Toast.LENGTH_SHORT).show()
-        Assistant.chat(applicationContext, question, false, onStatus = {}) { ok, out ->
-            val here = box == currentInputEditorInfo?.let { it.packageName to it.fieldId }
-            if (ok && here && currentInputConnection?.commitText(out, 1) == true) return@chat
-            if (ok) (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
-                .setPrimaryClip(android.content.ClipData.newPlainText("Wispr AI", out))
-            Toast.makeText(this, if (ok) "Answer copied: paste it where you want." else out, Toast.LENGTH_LONG).show()
-        }
+    /** Ask AI from the keyboard: asked and answered in the keyboard's chat; Insert or Copy from there. */
+    private fun askInPanel(question: String) {
+        pendingAsk = question
+        openMiniPanel("chat")
     }
 
     /** Never cover the whole screen with a text box of our own: the app's box stays visible. */
@@ -789,6 +778,15 @@ class WisprImeService : InputMethodService() {
             }
         }
 
+        @JavascriptInterface fun aiModels(provider: String, id: String) {
+            Engine.io {
+                val list = runCatching { Ai.models(store, provider) }.getOrDefault(emptyList())
+                panelCb(id, true, JSONObject().put("cur", store.str(modelKey(provider))).put("list", JSONArray(list)).toString())
+            }
+        }
+        @JavascriptInterface fun pickModel(provider: String, model: String) { store.put(modelKey(provider), model) }
+        private fun modelKey(provider: String) = when (provider) { "gpt" -> "gptModel"; "or" -> "orModel"; "cx" -> "cxModel"; else -> "chatModel" }
+
         @JavascriptInterface fun chatHistory(): String = Assistant.historyJson()
 
         @JavascriptInterface fun chat(text: String, id: String) = ask(text, false, id)
@@ -971,12 +969,14 @@ class WisprImeService : InputMethodService() {
         target = if (left || currentInputEditorInfo?.packageName != spokeIn) null else spokeIn // null: matches no app, so it is copied
         show(BubbleView.Mode.WORK)
         statusView?.text = "Writing it down…"
+        val asking = board?.askingAi == true
         Engine.submit(
             applicationContext,
             file,
-            if (left || currentInputEditorInfo?.packageName != spokeIn) "" else typedSoFar(),
+            if (asking || left || currentInputEditorInfo?.packageName != spokeIn) "" else typedSoFar(),
             onStatus = { msg -> h.post { statusView?.text = msg } },
-            onDone = ::finishDictation
+            onDone = ::finishDictation,
+            asMode = "write".takeIf { asking }
         )
     }
 
@@ -995,6 +995,12 @@ class WisprImeService : InputMethodService() {
         h.post {
             busy = false
             show(BubbleView.Mode.IDLE)
+            if (ok && text.isNotBlank() && board?.askingAi == true) { // spoken while "Ask AI" is open
+                val typed = board?.typedQuestion().orEmpty()
+                board?.endSearch()
+                askInPanel(listOf(typed, text).filter { it.isNotEmpty() }.joinToString(" "))
+                return@post
+            }
             if (ok && text.isNotBlank()) {
                 // Switched apps while it was writing: never type into the other app.
                 if (target != null && currentInputEditorInfo?.packageName == target) commitDirect(text)

@@ -3,6 +3,7 @@
 const http = require("http");
 const crypto = require("crypto");
 const Groq = require("./groq");
+const { SEARCH_NOTE } = require("./prompts.generated");
 const { GroqError } = Groq;
 
 const AUTH = "https://auth.openai.com/oauth/";
@@ -73,8 +74,12 @@ function read(stream) {
   return out.trim();
 }
 
+/** The same messages, told to search: only for calls that really can. */
+const searching = (msgs) => msgs.map((m) => (m.role === "system" ? { ...m, content: m.content + SEARCH_NOTE } : m));
+
 async function ask(st, id, msgs, search) {
   if (id === "gpt") {
+    if (search) msgs = searching(msgs);
     const model = st.str("gptModel") || (await models(st, "gpt"))[0];
     return read(await codex(st, "responses", { method: "POST", body: JSON.stringify({
       model, store: false, stream: true,
@@ -86,7 +91,10 @@ async function ask(st, id, msgs, search) {
   }
   const url = id === "or" ? OPENROUTER : st.str("cxUrl").replace(/\/*$/, "/");
   const key = st.str(id === "or" ? "orKey" : "cxKey");
-  const model = id === "or" ? (st.str("orModel") || "openrouter/free") + (search ? ":online" : "") : st.str("cxModel");
+  const picked = st.str("orModel") || "openrouter/free";
+  const online = search && !/(:|\/)free$/.test(picked); // web search costs credits
+  if (id === "or" && online) msgs = searching(msgs);
+  const model = id === "or" ? picked + (online ? ":online" : "") : st.str("cxModel");
   const body = await send(url + "chat/completions", { method: "POST",
     headers: { "Content-Type": "application/json", ...(key ? { Authorization: `Bearer ${key}` } : {}) },
     body: JSON.stringify({ model, messages: msgs, ...(id === "or" ? { max_tokens: 4096 } : {}) }) });
@@ -99,8 +107,7 @@ async function chat(st, msgs, search, groq) {
   const ids = chosen === "groq" ? [] : [...new Set([chosen, "gpt", "or", "cx"])];
   let first = null;
   for (const id of ids) {
-    const free = /(^|:|openrouter\/)free$/.test(st.str("orModel") || "openrouter/free"); // web search costs credits
-    if (!ready(st, id) || (search && (id === "cx" || (id === "or" && free)))) continue;
+    if (!ready(st, id)) continue;
     try { return await ask(st, id, msgs, search); } catch (e) {
       first ||= e instanceof GroqError ? e : new GroqError(`${NAMES[id]} failed.`, false);
     }
@@ -147,4 +154,4 @@ function signIn(st, id, open) {
   });
 }
 
-module.exports = { signedIn, models, read, chat, test, signIn };
+module.exports = { searching, signedIn, models, read, chat, test, signIn };

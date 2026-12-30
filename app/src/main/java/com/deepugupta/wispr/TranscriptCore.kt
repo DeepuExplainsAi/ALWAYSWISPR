@@ -123,10 +123,16 @@ object TranscriptCore {
         if (model.trim().lowercase() in MODELS_SUPPORTING_VERBOSE_JSON) "verbose_json" else "json"
 
     /** The language to force when the user picked English/Hindi/Hinglish but Whisper heard something else; else null. */
-    fun retryLanguage(body: String, lang: String): String? {
+    fun retryLanguage(body: String, lang: String, speaks: String = ""): String? {
         val heard = runCatching { JSONObject(body).optString("language") }.getOrDefault("").lowercase()
         // Auto: Whisper often takes Hindi for Punjabi, or writes it in Urdu script. Ask again as Hindi.
-        if (lang == "auto") return if (heard in setOf("punjabi", "pa", "urdu", "ur")) "hi" else null
+        // A language outside the ones the user speaks is a wrong guess too (Hindi once came out as Vietnamese).
+        if (lang == "auto") {
+            val mine = speaks.split(',').filter { it.isNotEmpty() }.map { if (it == "bho" || it == "hinglish") "hi" else it }
+            if (heard.isEmpty() || mine.any { heard == it || heard == Prompts.langName(it).lowercase() }) return null
+            if (mine.isNotEmpty()) return if ("hi" in mine) "hi" else mine.firstOrNull { it != "en" } ?: "en"
+            return if (heard in setOf("punjabi", "pa", "urdu", "ur")) "hi" else null
+        }
         if (lang !in setOf("en", "hi", "hinglish")) return null
         if (heard.isEmpty() || heard in setOf("english", "hindi", "urdu", "en", "hi", "ur")) return null
         return if (lang == "en") "en" else "hi"

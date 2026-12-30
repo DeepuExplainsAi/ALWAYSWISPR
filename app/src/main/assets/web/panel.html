@@ -216,11 +216,12 @@ button:active{transform:scale(.95)}
     <!-- CHAT -->
     <section id="t-chat" class="hidden">
       <div class="airow hidden" id="airow"><button id="aiClose" aria-label="Back to keyboard">←</button><button data-ai="gpt">ChatGPT</button><button data-ai="or">OpenRouter</button><button data-ai="cx">Custom</button><button data-ai="groq">Groq</button><button id="aiAccounts" aria-label="Set up and test">⚙</button></div>
+      <div class="chips hidden" id="aiModels" aria-label="Model"></div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <div class="vlive hidden" id="vlive" role="status"><i></i><span id="vliveT">Listening… 0:00</span></div>
       <div class="composer">
         <button class="cbtn mic" id="vbtn" aria-label="Speak your question" data-on="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button>
-        <button class="cbtn mic" id="webBtn" aria-label="Search the web" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+        <button class="cbtn mic" id="webBtn" aria-label="Search the web" aria-pressed="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
         <textarea id="q" rows="1" placeholder="Ask anything…" aria-label="Message"></textarea>
         <button class="cbtn mic delkey hidden" data-del aria-label="Delete">⌫</button>
         <button class="cbtn send" id="send" aria-label="Send" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
@@ -413,7 +414,7 @@ button:active{transform:scale(.95)}
     if (b.dataset.act === "copy") { N.copy(m.text); toast("Copied"); }
     else N.insert(m.text);
   };
-  let web = false;
+  let web = true;
   if (typeof N.searchChat !== "function") $("webBtn").classList.add("hidden");
   $("webBtn").onclick = () => { web = !web; $("webBtn").setAttribute("aria-pressed", String(web)); toast(web ? "Web search on" : "Web search off"); };
   const q = $("q");
@@ -766,6 +767,17 @@ button:active{transform:scale(.95)}
   function markAi(){
     S = JSON.parse(N.getSettings());
     document.querySelectorAll("#airow [data-ai]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ai === S.aiProvider)));
+    showModels();
+  }
+  async function showModels(){
+    const id = S.aiProvider, el = $("aiModels");
+    if (!N.aiModels) return;
+    el.classList.add("hidden");
+    const { cur, list } = JSON.parse(await call(cb => N.aiModels(id, cb)));
+    if (id !== S.aiProvider) return;
+    const ids = [...new Set([cur, ...list])].filter(m => /^[\w.:~\/-]+$/.test(m)).slice(0, 60);
+    el.classList.toggle("hidden", !ids.length);
+    chips(el, ids.map(m => [m, m]), cur, m => N.pickModel(id, m));
   }
 
   /* ---------- models ---------- */

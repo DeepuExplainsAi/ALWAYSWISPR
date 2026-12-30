@@ -37,17 +37,21 @@ object Ai {
     fun signedIn(st: Store) = "\"account\"" in st.str("gpt")
     fun signOut(st: Store) = st.put("gpt", "")
 
+    /** The same messages, told to search: only for calls that really can. */
+    fun searching(msgs: JSONArray) = JSONArray(msgs.toString()).apply {
+        optJSONObject(0)?.let { it.put("content", it.getString("content") + Prompts.SEARCH_NOTE) }
+    }
+
     /** One provider's request, or null when it is not set up. */
     private fun ask(st: Store, id: String, msgs: JSONArray, search: Boolean): (() -> String)? = when (id) {
-        "gpt" -> if (signedIn(st)) ({ chatGpt(st, msgs, search) }) else null
-        // web search costs credits on OpenRouter, so a free model leaves searching to the next provider
+        "gpt" -> if (signedIn(st)) ({ chatGpt(st, if (search) searching(msgs) else msgs, search) }) else null
+        // web search costs credits on OpenRouter and a custom server has none: they answer without it
         "or" -> st.str("orKey").takeIf { it.isNotEmpty() }?.let { key ->
             val model = st.str("orModel").ifBlank { ROUTER_MODEL }
-            if (search && (model == ROUTER_MODEL || model.endsWith(":free"))) null
-            else ({ Groq.plain(key, if (search) "$model:online" else model, msgs, OPENROUTER, 4096) })
+            val online = search && model != ROUTER_MODEL && !model.endsWith(":free")
+            ({ Groq.plain(key, if (online) "$model:online" else model, if (online) searching(msgs) else msgs, OPENROUTER, 4096) })
         }
-        // a plain OpenAI-compatible server has no web search to offer
-        "cx" -> st.str("cxUrl").takeIf { it.isNotEmpty() && !search }?.let { url -> { Groq.plain(st.str("cxKey"), st.str("cxModel"), msgs, url) } }
+        "cx" -> st.str("cxUrl").takeIf { it.isNotEmpty() }?.let { url -> { Groq.plain(st.str("cxKey"), st.str("cxModel"), msgs, url) } }
         else -> null
     }
 

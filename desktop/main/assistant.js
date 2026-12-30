@@ -80,13 +80,15 @@ async function chat(st, userText, onStatus, search = false) {
   if (!q) return { ok: false, text: "Type or say something first." };
   return run(st, async (key) => {
     const msgs = [
-      { role: "system", content: P.chatSystem(style(st)) + (search ? ` Today is ${new Date().toDateString()}.${P.SEARCH_NOTE}` : "") },
+      { role: "system", content: P.chatSystem(style(st)) + ` Today is ${new Date().toDateString()}.` },
       ...trimmed().map((t) => ({ role: t.role, content: t.text })),
       { role: "user", content: q },
     ];
-    const answer = await Ai.chat(st, msgs, search, () => Engine.withRetry(onStatus, () => search
-      ? searchAny(st, key, msgs)
-      : completeAny(st, key, "chatModel", Models.textChain(st.str("chatModel")), msgs, 2048)));
+    const answer = await Ai.chat(st, msgs, search, () => Engine.withRetry(onStatus, async () => {
+      // a key or server without web search still gets an answer
+      if (search) try { return await searchAny(st, key, Ai.searching(msgs)); } catch (e) { if (e.retryable) throw e; }
+      return completeAny(st, key, "chatModel", Models.textChain(st.str("chatModel")), msgs, 2048);
+    }));
     turns.push({ role: "user", text: q }, { role: "assistant", text: answer });
     while (turns.length > MAX_TURNS) turns.shift();
     return answer;

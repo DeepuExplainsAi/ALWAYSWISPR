@@ -97,7 +97,7 @@ async function listModels(key, customBase) {
   return new Set((data || []).filter((o) => o.active !== false && o.id).map((o) => o.id));
 }
 
-async function transcribe(key, audio, model, lang, prompt, mime = "audio/webm", customBase, force = null) {
+async function transcribe(key, audio, model, lang, prompt, mime = "audio/webm", customBase, force = null, speaks = "") {
   const f = new FormData();
   f.append("file", new Blob([audio], { type: mime }), `speech.${mime.includes("mp4") ? "m4a" : mime.includes("wav") ? "wav" : "webm"}`);
   f.append("model", model);
@@ -107,7 +107,7 @@ async function transcribe(key, audio, model, lang, prompt, mime = "audio/webm", 
   if (wl) f.append("language", wl);
   if (prompt && prompt.trim()) f.append("prompt", prompt);
   const body = await exec("audio/transcriptions", { method: "POST", headers: auth(key), body: f }, customBase);
-  const again = !force && TranscriptCore.retryLanguage(body, lang);
+  const again = !force && TranscriptCore.retryLanguage(body, lang, speaks);
   if (again) return transcribe(key, audio, model, lang, prompt, mime, customBase, again);
   try {
     return TranscriptCore.parseTranscriptionResponse(body, prompt);

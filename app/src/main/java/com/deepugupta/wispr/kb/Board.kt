@@ -249,7 +249,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             // Gboard's proportions: a row follows the screen's width, so keys keep their shape on every phone
             val m = ime.resources.displayMetrics
             val wide = minOf(m.widthPixels, m.heightPixels) / m.density
-            val share = when (store.str("kbHeight")) { "XS" -> 0.10f; "S" -> 0.11f; "L" -> 0.133f; "L+", "Gboard" -> 0.14f; "XL" -> 0.145f; else -> 0.121f }
+            val share = when (store.str("kbHeight")) { "XS" -> 0.10f; "S" -> 0.11f; "M-" -> 0.117f; "L" -> 0.133f; "L+", "Gboard" -> 0.14f; "XL" -> 0.145f; else -> 0.121f }
             rowHeight = (wide * share).coerceIn(32f, 68f)
         }
         view = LinearLayout(ime).apply {
@@ -343,7 +343,11 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         suggest(emptyList())
     }
 
-    private fun endSearch() {
+    val askingAi get() = query != null && queryKind == "ai"
+
+    fun typedQuestion() = query?.toString()?.trim().orEmpty()
+
+    fun endSearch() {
         query = null
         searchBox.visibility = View.GONE
         keys.searching = false
@@ -378,7 +382,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     }
 
     private fun find(words: String) {
-        if (queryKind == "ai") { if (words.isNotEmpty() && host.ask(words) || words.isEmpty() && host.ask("")) endSearch() }
+        if (queryKind == "ai") { if (host.ask(words)) endSearch() }
         else if (host.search(queryKind, words)) endSearch() // busy with dictation: keep the words
     }
 
@@ -563,7 +567,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             ":suggest" -> flip("kbSuggest")
             ":emojirow" -> { flip("kbEmojiRow"); fillEmojiRow() }
             ":shots" -> if (Screenshots.allowed(ime)) flip("kbShots") else host.askPhotos()
-            ":height" -> cycle("kbHeight", listOf("XS", "S", "M", "L", "L+", "XL"))
+            ":height" -> cycle("kbHeight", listOf("XS", "S", "M-", "M", "L", "L+", "XL"))
             ":pill" -> cycle("kbPill", listOf("S", "M", "L"))
             ":hand" -> cycle("kbHand", listOf("Off", "Left", "Right"))
             ":undo" -> history(false)

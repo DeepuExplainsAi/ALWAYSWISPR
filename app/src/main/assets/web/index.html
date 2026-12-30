@@ -331,6 +331,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       <span class="arrow hidden" id="toArrow">→</span>
       <label class="pill hidden" id="targetPill"><span>Write in</span><select id="target" aria-label="Translate into"></select></label>
     </div>
+      <button class="link" id="speaksBtn" style="justify-self:start">Languages you speak</button>
   </section>
 
   <main id="main">
@@ -444,21 +445,30 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   </div>
 </dialog>
 
+<dialog class="sheet" id="speaksDlg" aria-labelledby="speaksTitle">
+  <div class="sheet-in">
+    <h2 id="speaksTitle">Which languages do you speak?</h2>
+    <p class="legal">Auto detect picks only from these. You can change them in Settings.</p>
+    <div id="speaksList" style="display:grid;gap:10px;max-height:50dvh;overflow:auto"></div>
+    <button class="btn accent" id="speaksOk">Done</button>
+  </div>
+</dialog>
+
 <dialog class="sheet" id="newsDlg" aria-labelledby="newsTitle">
   <div class="sheet-in">
     <h2 id="newsTitle">What's new</h2>
-    <h3>Improved</h3>
+    <h3>New</h3>
     <ul class="news">
-      <li>OpenRouter: just paste your key and tap Connect. It uses a free model unless you pick another.</li>
-      <li>Polish now cleans up: fixes spelling and misheard words, drops fillers, and keeps only your correction.</li>
-      <li>Translate has its own instructions, separate from Polish.</li>
+      <li>Every language the speech model knows (75 more) for speaking and translating.</li>
+      <li>Wispr asks once which languages you speak; Auto detect then picks only from those.</li>
+      <li>Ask AI on the keyboard answers in the keyboard chat, typed or spoken. Tap Insert or Copy.</li>
+      <li>Web search is on by default, and the AI knows today's date.</li>
+      <li>Pick the model for ChatGPT, OpenRouter, Custom or Groq right in the keyboard chat.</li>
+      <li>New keyboard height M-, a little lower than M.</li>
     </ul>
     <h3>Fixed</h3>
     <ul class="news">
-      <li>Hindi speech is no longer typed in broken spelling (like eplikeshan) when the AI writes it in Roman letters.</li>
-      <li>ChatGPT sign-in on Android failed with error 404.</li>
-      <li>OpenRouter asked for paid credits on a free account.</li>
-      <li>Disconnect is now a clear button; connecting ChatGPT again asks you to sign in, so you can switch accounts.</li>
+      <li>Hindi speech could be heard as another language and typed in it.</li>
     </ul>
     <div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
   </div>
@@ -593,6 +603,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   const stopTeach = () => { if (!teaching) return; teaching = false; N.cancelRec(); $("teachBtn").textContent = "Say it"; $("teachMsg").textContent = ""; };
   window.WisprBack = () => {
     if ($("aiDlg").open) { $("aiDlg").close(); return true; }
+    if ($("speaksDlg").open) { $("speaksDlg").close(); return true; }
     if ($("newsDlg").open) { $("newsDlg").close(); return true; }
     if ($("settings").open) { $("settings").close(); return true; }
     if (recording) { cancel(); return true; }
@@ -612,6 +623,17 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 
   /* ---------- UI setup ---------- */
   const fill = (sel, list, val) => { sel.innerHTML = list.map(([c,n]) => `<option value="${c}">${n}</option>`).join(""); sel.value = val; };
+  function askSpeaks(){
+    const mine = String(S.speaks || "hi,en").split(",");
+    $("speaksList").innerHTML = [["hi","Hindi / Hinglish"], ["en","English"], ...LANGS.filter(l => !["auto","en"].includes(l[0]))]
+      .map(([c,n]) => `<label><input type="checkbox" value="${c}"${mine.includes(c) ? " checked" : ""}> ${n}</label>`).join("");
+    $("speaksDlg").showModal();
+  }
+  $("speaksOk").onclick = () => {
+    set("speaks", [...$("speaksList").querySelectorAll(":checked")].map(i => i.value).join(",")); set("askedSpeaks", true); $("speaksDlg").close();
+  };
+  $("speaksBtn").onclick = askSpeaks;
+  if (!S.askedSpeaks) askSpeaks();
   fill($("lang"), LANGS, S.lang); fill($("target"), TARGETS, S.target);
   $("lang").onchange = e => { set("lang", e.target.value); writesIn(); };
   function writesIn(){

@@ -99,15 +99,16 @@ object Assistant {
         if (q.isEmpty()) { done(false, "Type or say something first."); return }
         val app = ctx.applicationContext
         run(app, done) { st ->
-            val msgs = JSONArray().put(JSONObject().put("role", "system").put("content", Prompts.chatSystem(style(st)) + if (search) today() + Prompts.SEARCH_NOTE else ""))
+            val msgs = JSONArray().put(JSONObject().put("role", "system").put("content", Prompts.chatSystem(style(st)) + today()))
             val ctxTurns = synchronized(lock) { trimmed() }
             for ((r, t) in ctxTurns) msgs.put(JSONObject().put("role", r).put("content", t))
             msgs.put(JSONObject().put("role", "user").put("content", q))
             val chosen = st.str("chatModel")
             val answer = Engine.withRetry(app, onStatus) {
                 Ai.chat(st, msgs, search) {
-                    if (search) searchAny(st, key(st), msgs)
-                    else completeAny(st, key(st), "chatModel", Models.textChain(chosen), msgs, 2048)
+                    // a key or server without web search still gets an answer
+                    val found = if (search) try { searchAny(st, key(st), Ai.searching(msgs)) } catch (e: GroqError) { if (e.retryable) throw e else null } else null
+                    found ?: completeAny(st, key(st), "chatModel", Models.textChain(chosen), msgs, 2048)
                 }
             }
             synchronized(lock) {

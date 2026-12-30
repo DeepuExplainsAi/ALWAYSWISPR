@@ -44,8 +44,6 @@ object Prompts {
     /** Whisper spelling/style hints (max 224 tokens). */
     const val HINGLISH_HINT = "Haan, theek hai. Main abhi aata hoon, phir baat karte hain."
     const val HI_HINT = "हाँ, ठीक है। मैं अभी आता हूँ, फिर बात करते हैं।"
-    /** Auto-detect: a mixed English + Hinglish example so Whisper writes each part as spoken instead of translating it all to English. */
-    const val AUTO_HINT = "Haan, okay, theek hai."
 
     /** Write mode (no rewording) still gets a light, meaning-safe fix for fast speech when the user wants it. */
     const val FIX_ONLY = "You are a typist. Rules for the dictated text: 1. Type the speaker's own words, in the same language and script. 2. Never add, drop, reorder, replace, translate or rephrase a word. 3. Leave every word exactly as given, even if it sounds odd. 4. Add only basic punctuation and keep line breaks." + GUARD
@@ -80,14 +78,14 @@ object Prompts {
         "es" to "Spanish", "fr" to "French", "de" to "German", "pt" to "Portuguese", "ru" to "Russian", "zh" to "Chinese",
         "ja" to "Japanese", "ko" to "Korean", "id" to "Indonesian",
         "af" to "Afrikaans", "sq" to "Albanian", "am" to "Amharic", "hy" to "Armenian", "az" to "Azerbaijani", "ba" to "Bashkir",
-        "eu" to "Basque", "be" to "Belarusian", "bs" to "Bosnian", "br" to "Breton", "bg" to "Bulgarian", "my" to "Burmese",
+        "eu" to "Basque", "be" to "Belarusian", "bs" to "Bosnian", "br" to "Breton", "bg" to "Bulgarian", "my" to "Myanmar",
         "yue" to "Cantonese", "ca" to "Catalan", "hr" to "Croatian", "cs" to "Czech", "da" to "Danish", "nl" to "Dutch",
-        "et" to "Estonian", "fo" to "Faroese", "tl" to "Filipino", "fi" to "Finnish", "gl" to "Galician", "ka" to "Georgian",
+        "et" to "Estonian", "fo" to "Faroese", "tl" to "Tagalog", "fi" to "Finnish", "gl" to "Galician", "ka" to "Georgian",
         "el" to "Greek", "ht" to "Haitian Creole", "ha" to "Hausa", "haw" to "Hawaiian", "he" to "Hebrew", "hu" to "Hungarian",
         "is" to "Icelandic", "it" to "Italian", "jv" to "Javanese", "kk" to "Kazakh", "km" to "Khmer", "lo" to "Lao",
         "la" to "Latin", "lv" to "Latvian", "ln" to "Lingala", "lt" to "Lithuanian", "lb" to "Luxembourgish", "mk" to "Macedonian",
-        "mg" to "Malagasy", "ms" to "Malay", "mt" to "Maltese", "mi" to "Māori", "mn" to "Mongolian", "no" to "Norwegian",
-        "nn" to "Norwegian Nynorsk", "oc" to "Occitan", "ps" to "Pashto", "fa" to "Persian", "pl" to "Polish", "ro" to "Romanian",
+        "mg" to "Malagasy", "ms" to "Malay", "mt" to "Maltese", "mi" to "Maori", "mn" to "Mongolian", "no" to "Norwegian",
+        "nn" to "Nynorsk", "oc" to "Occitan", "ps" to "Pashto", "fa" to "Persian", "pl" to "Polish", "ro" to "Romanian",
         "sa" to "Sanskrit", "sr" to "Serbian", "sn" to "Shona", "sk" to "Slovak", "sl" to "Slovenian", "so" to "Somali",
         "su" to "Sundanese", "sw" to "Swahili", "sv" to "Swedish", "tg" to "Tajik", "tt" to "Tatar", "th" to "Thai",
         "bo" to "Tibetan", "tr" to "Turkish", "tk" to "Turkmen", "uk" to "Ukrainian", "uz" to "Uzbek", "vi" to "Vietnamese",
