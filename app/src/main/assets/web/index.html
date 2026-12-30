@@ -459,7 +459,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     <h2 id="newsTitle">What's new</h2>
     <h3>New</h3>
     <ul class="news">
-      <li>One backup Groq key in Settings, for your own use, used when the first key reaches its limit.</li>
+      <li>One backup Groq key in Settings, for your own use, used when the first key reaches its limit, with its own Save, Test and Remove.</li>
       <li>Settings shows how many voice and text requests this device used today.</li>
       <li data-phone>When the limit is used up, the keyboard offers your phone's own voice typing.</li>
     </ul>
@@ -494,6 +494,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       <button class="link" id="removeKey" style="justify-self:start;color:var(--err)">Remove key from this device</button>
       <span class="eyebrow">Backup Groq key (optional)</span>
       <input class="field" id="key2" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false" aria-label="Backup Groq API key">
+      <div style="display:flex;gap:16px"><button class="link" id="key2Save">Save</button><button class="link" id="key2Test">Test</button><button class="link" id="key2Remove" style="color:var(--err)">Remove</button></div>
       <p class="legal" style="margin-top:-8px">Only one extra backup key, for your own personal use. It is used when the first key reaches its limit.</p>
       <p class="status" id="key2Status" style="margin:-8px 0 0"></p>
       <p class="legal" id="usage" style="margin-top:-8px"></p>
@@ -951,16 +952,22 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     const today = day === new Date().toLocaleDateString("en-CA");
     $("usage").textContent = `Used today on this device: ${today ? v : 0} voice and ${today ? t : 0} text requests.`;
     $("key2").value = "";
-    $("key2").placeholder = S.hasBackup ? "Saved. Paste a new key, or clear to remove" : "gsk_…";
+    $("key2").placeholder = S.hasBackup ? "Saved. Paste a new key to replace it" : "gsk_…";
     $("key2Status").textContent = "";
   };
-  $("key2").onchange = e => {
-    const v = e.target.value.trim();
-    const ok = !v || (v.startsWith("gsk_") && v !== N.revealKey());
-    if (ok) { N.aiSave("groq2", v); showBackup(); }
-    $("key2Status").className = "status " + (ok ? "ok" : "err");
-    $("key2Status").textContent = ok ? (v ? "Backup key saved ✓" : "Backup key removed") : "Paste a different Groq key, starting with gsk_";
+  const key2Msg = (cls, m) => { $("key2Status").className = "status " + cls; $("key2Status").textContent = m; };
+  // Saves what is in the box; false if it is not a usable key.
+  const saveBackup = () => {
+    const v = $("key2").value.trim();
+    if (!v) return true;
+    if (!v.startsWith("gsk_") || v === N.revealKey()) { key2Msg("err", "Paste a different Groq key, starting with gsk_"); return false; }
+    N.aiSave("groq2", v); showBackup(); key2Msg("ok", "Backup key saved ✓");
+    return true;
   };
+  $("key2").onchange = saveBackup;
+  $("key2Save").onclick = () => { if (saveBackup()) S.hasBackup ? key2Msg("ok", "Backup key saved ✓") : key2Msg("err", "Paste the backup key first."); };
+  $("key2Test").onclick = () => { if (saveBackup()) S.hasBackup ? testSaved(true, key2Msg) : key2Msg("err", "No backup key saved yet."); };
+  $("key2Remove").onclick = () => { N.aiSave("groq2", ""); showBackup(); key2Msg("ok", "Backup key removed"); };
   const peekKey = on => { $("keyEdit").type = on ? "text" : "password"; $("keyShow").textContent = on ? "Hide" : "Show"; };
   const fillKey = () => { $("keyEdit").value = S.hasKey ? N.revealKey() : ""; peekKey(false); };
   $("keyShow").onclick = () => peekKey($("keyEdit").type === "password");
@@ -983,14 +990,14 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     if (v && !(S.hasKey && v === N.revealKey())) return saveKey();
     $("keyEdit").value = ""; $("keyEdit").focus(); keyMsg("", "Paste the new key here. The old one stays until the new one is accepted.");
   };
-  $("keyTest").onclick = async () => {
-    if (!S.hasKey) return keyMsg("err", "No key saved yet.");
-    keyMsg("wait", "Testing with Groq…");
+  const testSaved = async (backup, msg) => {
+    msg("wait", "Testing with Groq…");
     try {
-      const r = await call(id => N.testKey(id));
-      r === "unreachable" ? keyMsg("err", "Couldn't reach Groq. Check the internet and test again.") : keyMsg("ok", "Key works ✓");
-    } catch (e) { keyMsg("err", e.message); }
+      const r = await call(id => N.testKey(id, backup));
+      r === "unreachable" ? msg("err", "Couldn't reach Groq. Check the internet and test again.") : msg("ok", "Key works ✓");
+    } catch (e) { msg("err", e.message); }
   };
+  $("keyTest").onclick = () => S.hasKey ? testSaved(false, keyMsg) : keyMsg("err", "No key saved yet.");
   dlg.addEventListener("close", () => { stopTeach(); $("keyEdit").value = ""; peekKey(false); });
   // close as softly as it opens (X, tap outside, back button)
   const closeSheet = () => { dlg.classList.add("closing"); setTimeout(() => { dlg.classList.remove("closing"); dlg.close(); }, 240); };

@@ -452,8 +452,8 @@ class MainActivity : Activity() {
 
         /** Checks the saved key without writing it, so a late answer cannot undo Remove or a new key. */
         @JavascriptInterface
-        fun testKey(id: String) {
-            val key = store.apiKey
+        fun testKey(id: String, backup: Boolean) {
+            val key = if (backup) store.str("key2") else store.apiKey
             Engine.io {
                 try {
                     Groq.verify(key, store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE })

@@ -81,6 +81,11 @@ async function androidPages() {
         await p.setViewportSize({ width, height: 760 });
         await p.locator("#key2").scrollIntoViewIfNeeded();
         await shot(p, `android-settings-${width}`);
+        for (const [btn, want] of [["#key2Save", "Paste the backup key"], ["#key2Test", "No backup key"], ["#key2Remove", "removed"]]) {
+          await p.click(btn, { timeout: 3000 });
+          const got = await p.textContent("#key2Status");
+          if (!got.includes(want)) bad.push(`${btn}: ${got}`);
+        }
       }
       if (bad.length) throw new Error(bad.join("; "));
     });

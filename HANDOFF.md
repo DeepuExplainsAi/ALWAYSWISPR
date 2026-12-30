@@ -3,7 +3,7 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: releasing v5.9.12 = shorter backup key note, risk line removed (owner). 5.9.11 cancelled, never published. Groq AUP still forbids a second account for limits.
+## NOW: releasing v5.9.13 = Save/Test/Remove for the backup key. 5.9.11 and 5.9.12 cancelled, never published.
 ## Earlier: v5.9.10 stable tagged (5.9.9 content + in-app What's new fixed). Verify assets of release v5.9.10.
 Rule: update the newsDlg list in web/index.html on every release, not only RELEASE_NOTES.md.
 Not verified: owner's "closes after update" (not reproduced); English+Hindi -> all English (no Groq key in vault, not fixed);

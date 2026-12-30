@@ -472,9 +472,9 @@ const bridge = {
         else done(false, e.message || "Couldn't verify the key");
       }
     },
-    async testKey(id, wc) {
+    async testKey(id, backup, wc) {
       const done = reply(wc, id);
-      try { await Groq.verify(st.apiKey, st.str("baseUrl") || undefined); done(true, "ok"); }
+      try { await Groq.verify(backup ? st.str("key2") : st.apiKey, st.str("baseUrl") || undefined); done(true, "ok"); }
       catch (e) { e instanceof GroqError && e.retryable ? done(true, "unreachable") : done(false, e.message || "Couldn't verify the key"); }
     },
     async retry(itemId, id, wc) {
