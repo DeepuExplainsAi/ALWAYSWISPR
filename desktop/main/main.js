@@ -11,6 +11,7 @@ const Engine = require("./engine");
 const Assistant = require("./assistant");
 const Ai = require("./ai");
 const Groq = require("./groq");
+const Gemini = require("./gemini");
 const { GroqError } = Groq;
 const Models = require("./models");
 const Updater = require("./updater");
@@ -426,6 +427,7 @@ const aiBridge = {
     const v = String(value).trim();
     if (key === "groq") { if (v) st.apiKey = v; }
     else if (key === "groq2") st.put("key2", v);
+    else if (key === "google") st.put("gkey", v);
     else if (key === "orKey" || key === "cxKey") { if (v) st.put(key, v); }
     else if (key === "groqModel") { if (v) st.put("chatModel", v); }
     else if (["aiProvider", "gptModel", "orModel", "cxUrl", "cxModel"].includes(key)) st.put(key, v);
@@ -472,9 +474,9 @@ const bridge = {
         else done(false, e.message || "Couldn't verify the key");
       }
     },
-    async testKey(id, backup, wc) {
+    async testKey(id, which, wc) {
       const done = reply(wc, id);
-      try { await Groq.verify(backup ? st.str("key2") : st.apiKey, st.str("baseUrl") || undefined); done(true, "ok"); }
+      try { await (which === "gkey" ? Gemini.verify(st.str(which)) : Groq.verify(which ? st.str(which) : st.apiKey, st.str("baseUrl") || undefined)); done(true, "ok"); }
       catch (e) { e instanceof GroqError && e.retryable ? done(true, "unreachable") : done(false, e.message || "Couldn't verify the key"); }
     },
     async retry(itemId, id, wc) {

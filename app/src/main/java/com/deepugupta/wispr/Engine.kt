@@ -196,6 +196,11 @@ object Engine {
             }
         }
         if (blank.isNotEmpty()) return ""
+        // Groq's limit is used up: the user's Google key, if there is one. If that fails too, report Groq's error.
+        val google = st.str("gkey")
+        if (last?.code == 429 && google.isNotBlank() && base == Groq.DEFAULT_BASE) {
+            runCatching { Gemini.transcribe(google, audio) }.getOrNull()?.takeIf { it.isNotBlank() }?.let { st.countUse(true); return it }
+        }
         throw last ?: GroqError("No speech model available.", false)
     }
 

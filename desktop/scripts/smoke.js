@@ -81,9 +81,9 @@ async function androidPages() {
         await p.setViewportSize({ width, height: 760 });
         await p.locator("#key2").scrollIntoViewIfNeeded();
         await shot(p, `android-settings-${width}`);
-        for (const [btn, want] of [["#key2Save", "Paste the backup key"], ["#key2Test", "No backup key"], ["#key2Remove", "removed"]]) {
+        for (const [btn, want] of [["#key2Save", "Paste the key"], ["#key2Test", "No key saved"], ["#key2Remove", "removed"], ["#gkeyTest", "No key saved"]]) {
           await p.click(btn, { timeout: 3000 });
-          const got = await p.textContent("#key2Status");
+          const got = await p.textContent(btn.startsWith("#g") ? "#gkeyStatus" : "#key2Status");
           if (!got.includes(want)) bad.push(`${btn}: ${got}`);
         }
       }

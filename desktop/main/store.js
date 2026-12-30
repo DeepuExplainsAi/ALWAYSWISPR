@@ -6,11 +6,11 @@ const crypto = require("./crypto");
 const Models = require("./models");
 
 const MAX = 40;
-const SECRET = ["key", "key2", "gpt", "orKey", "cxKey"]; // never sent to a page
+const SECRET = ["key", "key2", "gkey", "gpt", "orKey", "cxKey"]; // never sent to a page
 const IS_MAC = process.platform === "darwin";
 
 const DEF = {
-  key2: "", usage: "",
+  key2: "", gkey: "", usage: "",
   key: "", mode: "write", lang: "auto", speaks: "", askedSpeaks: false, deva: false, target: "en",
   stt: Models.DEFAULT_STT, llm: Models.DEFAULT_LLM, chatModel: Models.BACKUP_LLM, baseUrl: "",
   hold: "panel", explainIn: "hinglish", fixWrite: false,
@@ -105,6 +105,7 @@ class Store {
     const key = this.apiKey;
     o.hasKey = !!key;
     o.hasBackup = !!this.str("key2");
+    o.hasGoogle = !!this.str("gkey");
     o.keyHint = key.length > 8 ? "gsk_…" + key.slice(-4) : "";
     return JSON.stringify({ ...o, ...extra });
   }

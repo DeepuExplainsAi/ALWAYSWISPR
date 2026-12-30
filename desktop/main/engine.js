@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const { randomUUID } = require("node:crypto");
 const crypto = require("./crypto");
 const Groq = require("./groq");
+const Gemini = require("./gemini");
 const { GroqError } = Groq;
 const Models = require("./models");
 const P = require("./prompts");
@@ -67,6 +68,12 @@ async function transcribeAny(st, key, audio, lang, prompt, mime) {
     }
   }
   if (blank.size) return "";
+  // Groq's limit is used up: the user's Google key, if there is one. If that fails too, report Groq's error.
+  const google = st.str("gkey");
+  if (last?.code === 429 && google && !baseUrl) {
+    const t = await Gemini.transcribe(google, audio, mime || "audio/webm").catch(() => "");
+    if (t) { st.countUse(true); return t; }
+  }
   throw last || new GroqError("No speech model available.", false);
 }
 

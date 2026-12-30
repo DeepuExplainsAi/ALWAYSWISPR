@@ -353,3 +353,20 @@ test("the backup key gets its own turn and cooldown for each model", () => {
   assert.deepStrictEqual(Cooldown.routes(st({ key2: "b" }), "a", ["m"]).map((r) => r[2]), ["b"]);
   Cooldown.clear?.();
 });
+
+test("a used-up Groq limit falls back to the Google key", async () => {
+  const Engine = require("../main/engine");
+  const real = global.fetch;
+  global.fetch = async (url) => String(url).includes("googleapis")
+    ? new Response(JSON.stringify({ candidates: [{ content: { parts: [{ audioTranscription: { text: "namaste" } }] } }] }))
+    : new Response("{}", { status: 429 });
+  const v = { gkey: "g" };
+  let used = 0;
+  try {
+    assert.strictEqual(await Engine.transcribeAny({ str: (k) => v[k] || "", countUse: () => used++ }, "a", Buffer.from("x"), "auto", "", "audio/webm"), "namaste");
+    assert.strictEqual(used, 1);
+  } finally {
+    global.fetch = real;
+    require("../main/cooldown").clear?.();
+  }
+});

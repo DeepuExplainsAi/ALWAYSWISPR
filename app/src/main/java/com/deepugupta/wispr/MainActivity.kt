@@ -415,6 +415,7 @@ class MainActivity : Activity() {
             when (key) {
                 "groq" -> if (v.isNotEmpty()) store.apiKey = v
                 "groq2" -> store.put("key2", v)
+                "google" -> store.put("gkey", v)
                 "orKey", "cxKey" -> if (v.isNotEmpty()) store.put(key, v)
                 "groqModel" -> if (v.isNotEmpty()) store.put("chatModel", v)
                 "aiProvider", "gptModel", "orModel", "cxUrl", "cxModel" -> store.put(key, v)
@@ -452,11 +453,11 @@ class MainActivity : Activity() {
 
         /** Checks the saved key without writing it, so a late answer cannot undo Remove or a new key. */
         @JavascriptInterface
-        fun testKey(id: String, backup: Boolean) {
-            val key = if (backup) store.str("key2") else store.apiKey
+        fun testKey(id: String, which: String) {
+            val key = if (which.isEmpty()) store.apiKey else store.str(which)
             Engine.io {
                 try {
-                    Groq.verify(key, store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE })
+                    if (which == "gkey") Gemini.verify(key) else Groq.verify(key, store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE })
                     cb(id, true, "ok")
                 } catch (e: GroqError) {
                     if (e.retryable) cb(id, true, "unreachable") else cb(id, false, e.message ?: "Couldn't verify the key")

@@ -173,12 +173,13 @@ class Store private constructor(private val app: Context) {
     fun publicJson(): String {
         val o = JSONObject()
         synchronized(lock) {
-            for ((k, v) in DEF) if (k != "key" && k != "key2") o.put(k, if (settings.has(k)) settings.get(k) else v)
+            for ((k, v) in DEF) if (k != "key" && k != "key2" && k != "gkey") o.put(k, if (settings.has(k)) settings.get(k) else v)
         }
         o.put("dark", isDark())
         val key = apiKey
         o.put("hasKey", key.isNotBlank())
         o.put("hasBackup", str("key2").isNotBlank())
+        o.put("hasGoogle", str("gkey").isNotBlank())
         o.put("keyHint", if (key.length > 8) "gsk_…" + key.takeLast(4) else "")
         o.put("version", BuildConfig.VERSION_NAME)
         o.put("owner", Owner.NAME)
@@ -187,7 +188,7 @@ class Store private constructor(private val app: Context) {
 
     /** Whitelisted and type-checked. The UI can never write the key through this. */
     fun putFromUi(k: String, v: Any?): Boolean {
-        if (k == "key" || k == "key2" || k == "usage") return false
+        if (k == "key" || k == "key2" || k == "gkey" || k == "usage") return false
         val def = DEF[k] ?: return false
         return when {
             def is Boolean && v is Boolean -> { if (k == "kbDark") put("kbTheme", ""); put(k, v); true }
@@ -295,7 +296,7 @@ class Store private constructor(private val app: Context) {
     companion object {
         const val MAX = 40
         val DEF: Map<String, Any> = linkedMapOf<String, Any>(
-            "key" to "", "key2" to "", "usage" to "", "kbDark" to true, "kbTheme" to "", "mode" to "write", "lang" to "auto", "speaks" to "", "askedSpeaks" to false, "deva" to false, "target" to "en",
+            "key" to "", "key2" to "", "gkey" to "", "usage" to "", "kbDark" to true, "kbTheme" to "", "mode" to "write", "lang" to "auto", "speaks" to "", "askedSpeaks" to false, "deva" to false, "target" to "en",
             "stt" to Models.DEFAULT_STT, "llm" to Models.DEFAULT_LLM,
             "chatModel" to Models.DEFAULT_LLM,
             "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to false,
