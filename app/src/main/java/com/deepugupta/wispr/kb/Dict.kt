@@ -15,6 +15,16 @@ class Dict {
     private var sorted = emptyArray<String>()
     private val mine = HashSet<String>()     // the user's own: never corrected
 
+    private val next = HashMap<String, HashMap<String, Int>>() // word -> what the user typed after it, how often
+
+    fun follow(before: String, word: String) {
+        next.getOrPut(before.lowercase()) { HashMap() }.merge(word, 1, Int::plus)
+    }
+
+    /** What usually comes after [before]: only pairs typed at least twice, most used first. */
+    fun after(before: String, n: Int = 3): List<String> =
+        next[before.lowercase()]?.entries?.filter { it.value >= 2 }?.sortedByDescending { it.value }?.take(n)?.map { it.key }.orEmpty()
+
     fun load(lines: Sequence<String>) {
         for (l in lines) {
             val i = l.lastIndexOf(' ')

@@ -12,6 +12,15 @@ class LayoutsTest {
     }
 
     @Test
+    fun repeatedPairsAreSuggested() {
+        val d = com.deepugupta.wispr.kb.Dict()
+        d.follow("kya", "kar")
+        assertTrue(d.after("kya").isEmpty())
+        d.follow("Kya", "kar")
+        assertEquals(listOf("kar"), d.after("kya"))
+    }
+
+    @Test
     fun everyLanguageHasKeys() {
         assertEquals(Layouts.languages.size, Layouts.languages.map { it.code }.distinct().size)
         for (lang in Layouts.languages.filter { it.code != "hi" }) for (shift in listOf(false, true))

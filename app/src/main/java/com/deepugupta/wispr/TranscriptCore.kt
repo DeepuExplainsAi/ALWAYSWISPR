@@ -306,7 +306,8 @@ object TranscriptCore {
 
     private val SPOKEN_MARK = Regex("\\b(?:comma|full stop|question mark|new line|next line|new paragraph)\\b")
     private fun words(text: String) = stripFillers(text).lowercase().replace(SPOKEN_MARK, " ").replace(Regex("(?<=\\d),(?=\\d)|['’]"), "")
-        .split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { it.isNotEmpty() }
+        .split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { it.isNotEmpty() && it !in HUMS }
+    private val HUMS = setOf("um", "uh", "hmm")
     private fun script(word: String) = Character.UnicodeScript.of(word.codePointAt(0))
 
     /**

@@ -82,9 +82,18 @@ class KeyboardShotsTest {
                 box().text = ""
                 for (c in "hi") tap(By.text(java.util.regex.Pattern.compile("(?i)$c")))
                 val typed = box().text
-                tap(By.desc("Undo")); val undone = box().text; shot("undo")
+                tap(By.desc("Show tools")); tap(By.desc("Undo")); val undone = box().text; shot("undo")
                 tap(By.desc("Redo")); val redone = box().text; shot("redo")
                 box().text = "typed=$typed undone=$undone redone=$redone"; shot("undo-result")
+                box().text = ""
+            }
+            section("next-word") {
+                open()
+                val box = { checkNotNull(device.findObject(By.clazz("android.widget.EditText"))) }
+                box().text = ""
+                repeat(2) { for (c in "kya kar ") if (c == ' ') tap(By.text("English")) else tap(By.text(java.util.regex.Pattern.compile("(?i)$c"))) }
+                for (c in "kya") tap(By.text(java.util.regex.Pattern.compile("(?i)$c")))
+                tap(By.text("English")); shot("next-word")
                 box().text = ""
             }
             section("ask-ai") {

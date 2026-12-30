@@ -95,6 +95,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private lateinit var chips: List<TextView>
     private lateinit var chipRow: LinearLayout
     private lateinit var tools: LinearLayout
+    private lateinit var menu: ImageView
     private lateinit var modeKey: TextView
     private lateinit var colors: KeysView.Colors
 
@@ -145,7 +146,10 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             contentDescription = name
             setOnClickListener { tap() }
         }
-        val menu = icon(R.drawable.kb_menu, "Keyboard menu") { show(if (page == Page.MENU) Page.LETTERS else Page.MENU) }
+        menu = icon(R.drawable.kb_menu, "Keyboard menu") {
+            // over suggestions this button brings the tools (undo, redo...) back
+            if (chipRow.visibility == View.VISIBLE) suggest(emptyList()) else show(if (page == Page.MENU) Page.LETTERS else Page.MENU)
+        }
         modeKey = text(12f).apply {
             compoundDrawablePadding = dp(3)
             setOnClickListener { nextMode() }
@@ -507,7 +511,6 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         fixed = null; glided = null
         val ctrl = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
         press(KeyEvent.KEYCODE_Z, if (redo) ctrl or KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else ctrl)
-        update()
     }
 
     private fun press(code: Int, meta: Int) {
@@ -646,6 +649,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             c.commitText(". ", 1)
         } else c.commitText(s, 1)
         c.endBatchEdit()
+        if (s == " ") remember()
         if (shift == 1 && s.length == 1 && s[0].isLetter()) { shift = 0; show(page) }
         if (shift == 1 && !capitals) { shift = 0; show(page) }
         if (s == " " && (page == Page.SYM || page == Page.SYM2)) show(Page.LETTERS)
@@ -707,6 +711,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         typedShift = keepTyped.isNotEmpty()
         tools.visibility = if (offered.isEmpty()) View.VISIBLE else View.GONE
         chipRow.visibility = if (offered.isEmpty()) View.GONE else View.VISIBLE
+        menu.setImageResource(if (offered.isEmpty()) R.drawable.kb_menu else R.drawable.kb_back)
+        menu.contentDescription = if (offered.isEmpty()) "Keyboard menu" else "Show tools"
     }
 
     private var clipOffer: String? = null
@@ -805,6 +811,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         c.deleteSurroundingText(wordBefore().length, 0)
         c.commitText("$word ", 1)
         fixed = null
+        remember()
         update()
     }
 
@@ -830,7 +837,10 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             return if (word.isLatin()) suggest(listOf(Translit.hindi(word)), word) else suggest(emptyList())
         }
         val word = if (plain || !english) "" else wordBefore()
-        if (word.isEmpty()) { suggest(emptyList()); return offerClip() }
+        if (word.isEmpty()) {
+            suggest(nextWords())
+            return if (offered.isEmpty()) offerClip() else Unit
+        }
         if (!store.bool("kbSuggest")) return suggest(emptyList())
         val words = dict ?: return suggest(emptyList()) // still loading: never block a keypress
         dropOffer()
@@ -852,11 +862,33 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         }
     }
 
+    private val pairs get() = File(ime.filesDir, "pairs.enc")
+
+    /** The last two words of the running sentence, when a space has just closed the second. */
+    private fun remember() {
+        if (secret || incognito || plain) return
+        val m = PAIR.find(ic?.getTextBeforeCursor(64, 0) ?: return) ?: return
+        val (before, word) = m.destructured
+        (dict ?: return).follow(before, word)
+        runCatching {
+            val old = if (pairs.exists()) String(Crypto.decrypt(pairs.readBytes())).lines().filter { it.isNotBlank() } else emptyList()
+            pairs.writeBytes(Crypto.encrypt((old + "$before $word").takeLast(3000).joinToString("\n").toByteArray()))
+        }
+    }
+
+    /** After a space: the words that usually come next. */
+    private fun nextWords(): List<String> {
+        if (plain || secret || !english || !store.bool("kbSuggest")) return emptyList()
+        val before = LAST.find(ic?.getTextBeforeCursor(64, 0) ?: return emptyList())?.groupValues?.get(1) ?: return emptyList()
+        return dict?.after(before).orEmpty()
+    }
+
     private fun load() = synchronized(LOCK) {
         dict ?: Dict().also { d ->
             fun lines(name: String) = ime.assets.open("dict/$name").bufferedReader().readLines().asSequence()
             d.load(lines("en.txt") + lines("hinglish.txt"))
             runCatching { String(Crypto.decrypt(learned.readBytes())).lines().filter { it.isNotBlank() }.forEach(d::learn) }
+            runCatching { String(Crypto.decrypt(pairs.readBytes())).lines().forEach { l -> l.split(' ').takeIf { it.size == 2 }?.let { d.follow(it[0], it[1]) } } }
             dict = d
         }
     }
@@ -866,6 +898,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private companion object {
         val ORDER = intArrayOf(1, 0, 2)
+        val PAIR = Regex("([\\p{L}\\p{M}']+) ([\\p{L}\\p{M}']+) $")
+        val LAST = Regex("([\\p{L}\\p{M}']+) $")
         val SEARCH_KEYS = setOf(Layouts.SHIFT, Layouts.SPACE, Layouts.ENTER, ":sym", ":sym2", ":num", ":abc", ":lang", ":more")
         val PASSWORDS = setOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
         val LOCK = Any()

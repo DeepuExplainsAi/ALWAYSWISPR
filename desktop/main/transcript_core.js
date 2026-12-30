@@ -261,7 +261,7 @@ function translated(raw, out) {
 
 const SPOKEN_MARK = /\b(?:comma|full stop|question mark|new line|next line|new paragraph)\b/g;
 const words = (text) => stripFillers(text).toLowerCase().replace(SPOKEN_MARK, " ").replace(/(?<=\d),(?=\d)|['’]/g, "")
-  .split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+  .split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w && !["um", "uh", "hmm"].includes(w));
 const SCRIPTS = [/^\p{Script=Latin}/u, /^\p{Script=Devanagari}/u, /^\p{Script=Arabic}/u, /^\p{Script=Gurmukhi}/u];
 const script = (word) => SCRIPTS.findIndex((r) => r.test(word));
 
