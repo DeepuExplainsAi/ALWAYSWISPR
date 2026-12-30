@@ -481,6 +481,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   <div class="sheet-in">
     <div class="grab"></div>
     <div class="sheet-head"><h2 id="setTitle">Settings</h2><button class="icon-btn" id="closeSettings" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <button class="btn hidden" id="aiSet" style="margin-bottom:var(--space-md)">✨ AI keyboard setup</button>
 
     <div class="group">
       <span class="eyebrow">Groq API key</span>
@@ -1038,6 +1039,8 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     window.WisprAi = json => { const s = JSON.parse(json); show(s.note, s.ok); };
     $("aiCard").classList.remove("hidden");
     $("aiCard").onclick = open;
+    $("aiSet").classList.remove("hidden");
+    $("aiSet").onclick = () => { $("settings").close(); open(); };
     $("aiClose").onclick = () => $("aiDlg").close();
     $("aiTabs").onclick = e => { const b = e.target.closest("button"); if (b) { N.aiSave("aiProvider", b.dataset.ai); show(); } };
     $("aiDlg").addEventListener("change", e => { const k = e.target.dataset.key; if (k) { N.aiSave(k, e.target.value); e.target.blur(); show("Saved ✓"); } });
