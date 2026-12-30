@@ -1,6 +1,6 @@
 # Wispr Desktop (PC) — handoff
 
-Goal (from the owner, Hinglish): make the existing Android repo `ALWAYSWISPR` also work as a **PC/laptop app** (download + run). It must behave like Wispr Flow:
+Goal (from the owner, Hinglish): make the existing Android repo `ALWAYSWISPR` also work as a **PC/laptop app** (download + run). It must behave as follows:
 - a **global keyboard shortcut** opens the floating orb; the same shortcut (or ✓) stops it; ✕ / Esc cancels;
 - on stop, audio → Groq Whisper → Polish/Write/Translate → **sent (pasted) into whatever app/text box was focused**, never overwriting existing text;
 - the same **mobile interface** (index.html = main screen + settings, panel.html = mini window with Dictate / AI Chat / Screen / Models) reused as-is for PC.

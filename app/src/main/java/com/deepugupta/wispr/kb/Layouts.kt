@@ -145,17 +145,14 @@ object Layouts {
         withPad(bottom(":abc", "ABC", "<", ">", "space", false)),
     )
 
-    /** Gboard's number pad: big digits, the signs down the sides. */
-    fun numbers(): List<List<Key>> {
-        fun row(left: String, digits: String, right: Key) = listOf(Key(left, w = .8f)) + digits.map { Key(it.toString(), w = 1.4f) } + right
+    /** Four even columns. [abc] only when the pad was opened from the symbols, not by a number box. */
+    fun numbers(abc: Boolean): List<List<Key>> {
+        fun row(digits: String, side: Key) = digits.map { Key(it.toString()) } + side
         return listOf(
-            row("+", "123", Key("%", w = .8f)),
-            row("-", "456", Key(SPACE, "␣", .8f)),
-            row("*", "789", Key(DEL, "⌫", .8f)),
-            listOf(
-                Key(":abc", "ABC", 1f), Key(",", w = .6f), Key(":sym", "!?#", .8f), Key("/", w = .6f),
-                Key("0", w = 1.4f), Key("=", w = .6f), Key(".", w = .6f), Key(ENTER, "⏎", 1f),
-            ),
+            row("123", Key("-", "−", alt = "-+*/=()%#")),
+            row("456", Key(SPACE, "␣")),
+            row("789", Key(DEL, "⌫")),
+            listOf(if (abc) Key(":abc", "ABC") else Key(",", alt = ",+*#"), Key("0", alt = "0+"), Key("."), Key(ENTER, "⏎")),
         )
     }
 
@@ -163,7 +160,7 @@ object Layouts {
         listOf(Key(":home", "⇤"), Key(":up", "▲"), Key(":end", "⇥"), Key(DEL, "⌫")),
         listOf(Key(":left", "◀"), Key(":select", "Select", on = selecting), Key(":right", "▶"), Key(":all", "All")),
         listOf(Key(":cut", "Cut"), Key(":down", "▼"), Key(":copy", "Copy"), Key(":paste", "Paste")),
-        listOf(Key(":abc", "ABC", 2f), Key(SPACE, "space", 2f)),
+        listOf(Key(":abc", "ABC"), Key(":undo", "Undo"), Key(":redo", "Redo"), Key(SPACE, "space")),
     )
 
     /** Everything that is not a letter, one tap away. [on] lists the switched-on items. */

@@ -76,6 +76,17 @@ class KeyboardShotsTest {
                 checkNotNull(device.findObject(By.clazz("android.widget.EditText"))).text = typed.toString()
                 shot("glide-results")
             }
+            section("undo") {
+                open()
+                val box = { checkNotNull(device.findObject(By.clazz("android.widget.EditText"))) }
+                box().text = ""
+                for (c in "hi") tap(By.text(java.util.regex.Pattern.compile("(?i)$c")))
+                val typed = box().text
+                tap(By.desc("Undo")); val undone = box().text; shot("undo")
+                tap(By.desc("Redo")); val redone = box().text; shot("redo")
+                box().text = "typed=$typed undone=$undone redone=$redone"; shot("undo-result")
+                box().text = ""
+            }
             section("ask-ai") {
                 tap(By.desc("Ask AI")); shot("ask-ai-keys")
                 for (c in "hi") tap(By.text(java.util.regex.Pattern.compile("(?i)$c")))

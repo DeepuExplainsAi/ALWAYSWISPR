@@ -153,7 +153,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         tools = LinearLayout(ime).apply {
             listOf(
                 icon(R.drawable.kb_m_ai, "Ask AI") { startSearch("ai") },
-                icon(R.drawable.kb_gif, "GIFs") { host.panel("gif") },
+                icon(R.drawable.kb_undo, "Undo") { history(false) },
+                icon(R.drawable.kb_redo, "Redo") { history(true) },
                 icon(R.drawable.kb_settings, "Settings") { host.openApp() },
                 icon(R.drawable.kb_palette, "Theme") { host.panel("theme") },
             ).forEach { addView(it, LinearLayout.LayoutParams(0, -1, 1f)) }
@@ -429,7 +430,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         plain = secret || field.isNotEmpty() || type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0
         if (same) return update()
         shift = 0; selecting = false; fixed = null; glided = null
-        show(if (cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE || cls == InputType.TYPE_CLASS_DATETIME) Page.NUMBERS else Page.LETTERS)
+        show(if (numeric(cls)) Page.NUMBERS else Page.LETTERS)
         update()
     }
 
@@ -445,6 +446,10 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private var langPage = 0
 
+    private fun numeric(type: Int) = (type and InputType.TYPE_MASK_CLASS).let {
+        it == InputType.TYPE_CLASS_NUMBER || it == InputType.TYPE_CLASS_PHONE || it == InputType.TYPE_CLASS_DATETIME
+    }
+
     private fun show(p: Page) {
         page = p
         keys.glide = store.bool("kbGlide") && !secret && field.isEmpty() && (english || lang.code == "hi_abc") && query == null
@@ -454,15 +459,16 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
                 else Layouts.letters(lang, shift > 0, store.bool("kbNumRow") || secret, used.size > 1 && !secret && field.isEmpty(), field)
             Page.SYM -> Layouts.symbols(1)
             Page.SYM2 -> Layouts.symbols(2)
-            Page.NUMBERS -> Layouts.numbers()
+            Page.NUMBERS -> Layouts.numbers(!numeric(inputType))
             Page.CURSOR -> Layouts.editPad(selecting)
             Page.LANGS -> Layouts.languageList(used.map { it.code }, langPage)
             Page.MENU -> Layouts.menu(
                 listOf(":numrow" to "kbNumRow", ":glide" to "kbGlide", ":correct" to "kbCorrect", ":sound" to "kbSound", ":vibrate" to "kbVibrate", ":caps" to "kbCaps", ":suggest" to "kbSuggest", ":shots" to "kbShots".takeIf { Screenshots.allowed(ime) }.orEmpty(), ":emojirow" to "kbEmojiRow")
                     .filter { it.second.isNotEmpty() && store.bool(it.second) }.map { it.first }.toSet(),
-                store.str("kbHeight"), store.str("kbPill"), store.str("kbHand")
+                store.str("kbHeight").replace("Gboard", "L+"), store.str("kbPill"), store.str("kbHand")
             )
         }
+        keys.round = p == Page.NUMBERS
         keys.shifted = shift > 0 && p == Page.LETTERS && capitals
         keys.caps = shift == 2
     }
@@ -494,8 +500,17 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         repeat(minOf(20, kotlin.math.abs(steps))) { arrow(if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT) }
     }
 
-    private fun arrow(code: Int) {
-        val meta = if (selecting) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0
+    private fun arrow(code: Int) = press(code, if (selecting) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0)
+
+    /** Ctrl+Z / Ctrl+Shift+Z: the app's own history, so typed, pasted and dictated text all come back. */
+    private fun history(redo: Boolean) {
+        fixed = null; glided = null
+        val ctrl = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
+        press(KeyEvent.KEYCODE_Z, if (redo) ctrl or KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else ctrl)
+        update()
+    }
+
+    private fun press(code: Int, meta: Int) {
         val now = SystemClock.uptimeMillis()
         ic?.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0, meta))
         ic?.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0, meta))
@@ -547,6 +562,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             ":height" -> cycle("kbHeight", listOf("XS", "S", "M", "L", "L+", "XL"))
             ":pill" -> cycle("kbPill", listOf("S", "M", "L"))
             ":hand" -> cycle("kbHand", listOf("Off", "Left", "Right"))
+            ":undo" -> history(false)
+            ":redo" -> history(true)
             ":left" -> arrow(KeyEvent.KEYCODE_DPAD_LEFT)
             ":right" -> arrow(KeyEvent.KEYCODE_DPAD_RIGHT)
             ":up" -> arrow(KeyEvent.KEYCODE_DPAD_UP)

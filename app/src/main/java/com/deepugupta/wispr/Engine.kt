@@ -197,9 +197,7 @@ object Engine {
             "bho" -> Prompts.BHOJPURI_HINT
             else -> null
         }
-        // Without these Whisper writes "Whisper Flow" and "English".
-        val own = if (lang in setOf("auto", "en", "hi", "hinglish")) listOf("Wispr Flow", "Hinglish") else emptyList()
-        val vocab = (st.vocabulary() + own).distinct().take(40).joinToString(", ")
+        val vocab = st.vocabulary().distinct().take(40).joinToString(", ")
         val p = listOfNotNull(style, vocab.takeIf { it.isNotBlank() }?.let { "Words: $it." }).joinToString(" ")
         return p.take(600).ifBlank { null }
     }

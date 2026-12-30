@@ -1,4 +1,4 @@
-<h1 align="center">Wispr: free AI voice typing app, an open-source Wispr Flow alternative</h1>
+<h1 align="center">Wispr: free AI voice typing app</h1>
 
 <p align="center"><b>Voice to text for Android, Windows, macOS and Linux: voice keyboard and AI dictation.</b><br>
 Speak in Hinglish, Hindi, English or 25+ languages. Wispr types it into any app, in seconds.<br>
@@ -130,7 +130,7 @@ Speak instead of typing WhatsApp messages, emails or notes. Wispr writes Hinglis
 
 ## Why Wispr
 
-Wispr is a free alternative to Wispr Flow, Superwhisper and paid dictation apps. It is built for people who write in **Hinglish** and mix languages all day.
+Wispr is a free alternative to paid dictation apps. It is built for people who write in **Hinglish** and mix languages all day.
 
 - **Works in every app.** Press one shortcut, speak, press it again. The text appears where your cursor is: browser, Word, Slack, WhatsApp Web, VS Code, email. It only adds text and never deletes yours.
 - **Hinglish first.** Mixed Hindi and English stays in Roman letters. Turn on Hindi to get Devanagari. 25+ languages, plus translate while you speak.
@@ -154,10 +154,6 @@ Wispr is a free alternative to Wispr Flow, Superwhisper and paid dictation apps.
 Yes. You use your own free Groq API key. There is no subscription and no Wispr account.
 </details>
 
-<details><summary><b>Is it a Wispr Flow alternative?</b></summary>
-Yes: global shortcut, floating recording pill, AI cleanup, works in any app, plus Hinglish, Android and Linux support, and it is open source.
-</details>
-
 <details><summary><b>Does it work offline?</b></summary>
 No. Speech recognition runs on Groq. Your recordings are saved encrypted on your device and retried automatically when the internet is back.
 </details>
@@ -174,7 +170,7 @@ Auto-paste works on X11. On Wayland the text is copied and you press `Ctrl+V`.
 Allow Microphone, Accessibility (to paste into other apps) in System Settings → Privacy & Security.
 </details>
 
-<sub>Keywords: Wispr Flow alternative, free voice typing, speech to text, dictation app, Hinglish voice typing, Hindi voice typing, Whisper, Groq, Windows, macOS, Linux, Android, open source.</sub>
+<sub>Keywords: free voice typing, speech to text, dictation app, Hinglish voice typing, Hindi voice typing, Whisper, Groq, Windows, macOS, Linux, Android, open source.</sub>
 
 ---
 

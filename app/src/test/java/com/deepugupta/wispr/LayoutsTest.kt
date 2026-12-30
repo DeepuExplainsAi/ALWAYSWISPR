@@ -7,6 +7,11 @@ import org.junit.Test
 
 class LayoutsTest {
     @Test
+    fun numberPadIsFourColumns() {
+        for (abc in listOf(true, false)) assertTrue(Layouts.numbers(abc).all { it.size == 4 })
+    }
+
+    @Test
     fun everyLanguageHasKeys() {
         assertEquals(Layouts.languages.size, Layouts.languages.map { it.code }.distinct().size)
         for (lang in Layouts.languages.filter { it.code != "hi" }) for (shift in listOf(false, true))

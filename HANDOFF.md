@@ -350,7 +350,7 @@ beta.2 shows a toast with the reason ("...: typed as heard, without Polish."). A
 PC (`desktop/main/engine.js`) still falls back silently: add the same message there.
 
 ### 3. Mis-heard words
-"page" -> "lock" and "keyboard" -> "buddh" are not addressed. "Wispr Flow"/"Hinglish" were added to the speech
+"page" -> "lock" and "keyboard" -> "buddh" are not addressed. Product names were added to the speech
 word list (improved on synthetic speech only; not confirmed with his voice).
 
 ### 4. CodeRabbit findings left
@@ -369,13 +369,13 @@ for and is NOT done beyond finding the links and reading Groq's speech-to-text d
   15 min limit. Other app's text is never sent as context.
 - Translation guard (`TranscriptCore.translated`, JS twin in `desktop/main/transcript_core.js`): rejects cleanup
   output that turned spoken Hindi into English (then the words as heard are used). Taken-back words are ignored.
-- Speech prompt: adds "Wispr Flow, Hinglish" for auto/en/hi/hinglish; prompt-echo filter now from 3 words.
+- Speech prompt: adds product names for auto/en/hi/hinglish; prompt-echo filter now from 3 words.
 - Failed recordings can be played in Recent (`getAudio` bridge: MainActivity.kt and desktop/main/main.js).
 - `.coderabbit.yaml` added.
 
 ## Experiment: how Whisper hears mixed speech (branch `exp/whisper-mix`, never merge)
 faster-whisper large-v3 and turbo on synthetic gTTS clips in CI (not his voice, not Groq's serving):
-auto kept both languages; forcing `language=en` translated Hindi; a word list fixed "Wispr Flow"/"Hinglish";
+auto kept both languages; forcing `language=en` translated Hindi; a word list fixed product names;
 `hi` + word list once turned English-only speech into Hindi (large-v3). Do not force `language`.
 
 ## How to build, test, release
@@ -431,14 +431,14 @@ Teach a word, What's new card, animations, key show/copy/change, keep data on re
 Rules: PRE-RELEASE only (tag v5.8.4-beta.1 + desktop-v5.8.4-beta.1); never mark it latest, don't change old releases.
 Do NOT use the owner's Groq key. Don't merge to main. Reply in simple Hinglish.
 - [x] Polish + Auto (Hindi switch off): he spoke a little English, then Hindi at the end; output was ALL English. Must be Hinglish for Hindi, English only for English.
-- [ ] Names mis-heard: "Hinglish" -> "English", "Wispr Flow" -> "Par log / Front Card Pay", "page" -> "lock", "keyboard" -> "buddh".
+- [ ] Names mis-heard: "Hinglish" -> "English", product name -> "Par log / Front Card Pay", "page" -> "lock", "keyboard" -> "buddh".
 - [x] Screen/keyboard goes off for a second -> listening stops at once. Recording must survive that.
 - [x] Screen must not switch off while the Wispr keyboard is recording (keep screen on).
 - [ ] Read Whisper docs / dictation papers / open-source apps (e.g. zachlatta/freeflow) and apply what fits.
 - [x] Test everything (CI device test + PC test, no real key) before the pre-release.
 
 Released as pre-release v5.8.4-beta.1 (CI device 34/36 + PC passed; not tried on a real phone). Done in code: translation guard (TranscriptCore `translated`), built-in Whisper words, keyboard keeps listening 8s + screen on.
-Experiment (branch exp/whisper-mix, synthetic speech): word list fixes "Wispr Flow"/"Hinglish"; `language=en` translates Hindi.
+Experiment (branch exp/whisper-mix, synthetic speech): word list fixes product names; `language=en` translates Hindi.
 Not fixed/unproven: "page"->"lock", "keyboard"->"buddh"; mic audio with screen off needs a real phone.
 
 5.8.4-beta.2: CodeRabbit set up (.coderabbit.yaml, review PR #31, DO NOT MERGE; trigger with comment `@coderabbitai full review`, no auto review under 10 stars). Its 5 small findings fixed; Android now says why Polish did not run.
