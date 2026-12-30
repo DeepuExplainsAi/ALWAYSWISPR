@@ -9,6 +9,7 @@
 - Glide typing is more accurate, especially with quick, loose swipes.
 - The default dark keyboard uses new colours, with a blue Enter key.
 - Keyboard pages and the menu open with a soft animation.
+- The app reloads its screen instead of closing if the system web view stops.
 - A silent recording is checked at most twice, which saves requests.
 
 ### Android: install any ONE
