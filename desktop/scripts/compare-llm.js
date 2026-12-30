@@ -2,7 +2,7 @@
 const fs = require("fs"), path = require("path");
 const dir = path.join(__dirname, "clips");
 (async () => {
-  for (const f of fs.readdirSync(dir).sort()) for (const model of ["whisper-large-v3", "whisper-large-v3-turbo"]) for (const lang of [null, "hi"]) {
+  for (const f of fs.readdirSync(dir).sort()) for (const model of ["whisper-large-v3", "whisper-large-v3-turbo"]) for (const lang of [null]) {
     const form = new FormData();
     form.append("file", new Blob([fs.readFileSync(path.join(dir, f))]), f);
     form.append("model", model); form.append("temperature", "0"); form.append("response_format", "verbose_json");
