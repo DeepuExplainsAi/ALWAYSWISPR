@@ -10,7 +10,10 @@ Changed: "speaks" setting + first-launch dialog; retryLanguage re-asks when Auto
 answerInPlace -> askInPanel; model chips in panel.html; M- height. AUTO_HINT was never sent (dead code, removed):
 the earlier "hint leaked Hindi->English" finding does not apply to the app. That cause is still unknown.
 Free OpenRouter and custom providers answer without web search.
-Not verified: phone behaviour, real speech with the language filter, Polish/Translate with a real model.
+Verified: PC 30/30, release build, device test on Android 34+36 (realGroq skipped: daily limit). Releasing v5.9.7 stable.
+Not verified: phone behaviour, real speech with the language filter, Polish/Translate with a real model, the new
+chat panel/dialog on screen. Owner still on 5.9.6 reports Hindi heard as Japanese/Vietnamese: the filter needs the
+first-launch question answered.
 
 ## NOW: 5.9.6 released as stable (Android + PC), CI green (reply in Hinglish)
 Next: owner tests on phone: Polish Hinglish text, first message, ChatGPT connect, OpenRouter.
