@@ -36,7 +36,9 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         fun spaceHeld()
     }
 
-    class Colors(val key: Int, val special: Int, val ink: Int, val hint: Int, val accent: Int, val onAccent: Int, val popup: Int)
+    class Colors(val key: Int, val special: Int, val ink: Int, val hint: Int, val accent: Int, val onAccent: Int, val popup: Int,
+        /** An Enter that always has its own colour, as Gboard's blue one. */
+        val enter: Int? = null, val onEnter: Int = 0)
 
     private val dp = resources.displayMetrics.density
     /** Menu entries are drawn like Gboard's: an icon in a circle with its name under it. */
@@ -186,14 +188,16 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
                 c.drawText(k.label, x, y + r + name, paint)
                 continue
             }
-            val solid = accent || (k.id == Layouts.ENTER && Color.alpha(colors.key) < 255)
-            paint.color = when { solid -> colors.accent; special -> colors.special; else -> colors.key }
+            val blue = colors.enter.takeIf { k.id == Layouts.ENTER }
+            val solid = accent || blue != null || (k.id == Layouts.ENTER && Color.alpha(colors.key) < 255)
+            paint.color = when { blue != null -> blue; solid -> colors.accent; special -> colors.special; else -> colors.key }
             val bare = !borders && !solid && !pressed && k.id != Layouts.SPACE && k.id != ":sym" && k.id != ":abc"
             paint.alpha = if (bare) 0 else Color.alpha(paint.color) * (if (pressed) 150 else 255) / 255
             val pill = numpad || k.id == Layouts.ENTER || (photo && k.id == Layouts.SPACE) || k.id == ":sym" || k.id == ":abc"
             val corner = if (pill) s.r.height() / 2 else round
             c.drawRoundRect(s.r.left + gapX, s.r.top + gapY, s.r.right - gapX, s.r.bottom - gapY, corner, corner, paint)
-            paint.color = if (solid) colors.onAccent else colors.ink
+            val ink = when { blue != null -> colors.onEnter; solid -> colors.onAccent; else -> colors.ink }
+            paint.color = ink
             val label = shownLabel(k)
             paint.textSize = if (k.action && label.length > 1) 15f * dp else rowHeight * 0.5f * dp * scale
             paint.typeface = if (special && k.action) Typeface.DEFAULT_BOLD else face
@@ -207,7 +211,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             val drawn = when (k.id) { Layouts.SHIFT -> shiftIcon; Layouts.DEL -> delIcon; Layouts.ENTER -> if (searching) searchIcon else enterIcon; else -> null }
             if (drawn != null) {
                 // a filled arrow says Shift is on, an outline says it is off
-                drawn.setTint(if (solid) colors.onAccent else colors.ink)
+                drawn.setTint(ink)
                 val half = (if (k.id == Layouts.SHIFT && shifted) 14f else 12f) * dp
                 drawn.setBounds((s.r.centerX() - half).toInt(), (s.r.centerY() - half).toInt(), (s.r.centerX() + half).toInt(), (s.r.centerY() + half).toInt())
                 drawn.alpha = if (photo && !solid) 170 else 255

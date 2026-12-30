@@ -47,7 +47,7 @@ class ThemeActivity : Activity() {
     private val dp get() = resources.displayMetrics.density
     private fun dp(v: Int) = (v * dp).toInt()
     private val ink = Color.parseColor("#E3E3E3")
-    private val page = Color.parseColor("#1F1F1F")
+    private val page = Color.parseColor("#1E1F20")
     private val blue = Color.parseColor("#A8C7FA")
 
     override fun onCreate(state: Bundle?) {
@@ -178,7 +178,7 @@ class ThemeActivity : Activity() {
             rows = Layouts.letters(Layouts.english, false, store.bool("kbNumRow"), false, "")
         }
         return FrameLayout(this).apply {
-            background = Themes.background(context, id, Color.parseColor(if (dark) "#1F1F1F" else "#ECEFF1"), bright, picture)
+            background = Themes.background(context, id, Color.parseColor(if (dark) "#1E1F20" else "#ECEFF1"), bright, picture)
             val ink = Themes.colors(context, id, dark).ink
             fun icon(res: Int) = ImageView(context).apply { setImageResource(res); setColorFilter(ink) }
             addView(column().apply {

@@ -26,7 +26,7 @@ object Themes {
 
     fun all(ctx: Context): List<Theme> = buildList {
         add(t("light", "Default", false, "#ECEFF1", "#ECEFF1", "#5F6368"))
-        add(t("dark", "Default", true, "#1F1F1F", "#1F1F1F", "#BDBDBD"))
+        add(t("dark", "Default", true, "#1E1F20", "#1E1F20", "#BDBDBD"))
         if (Build.VERSION.SDK_INT >= 31) add(
             Theme("dynamic", "Default", true, ctx.getColor(android.R.color.system_neutral1_900),
                 ctx.getColor(android.R.color.system_neutral1_900), ctx.getColor(android.R.color.system_accent1_200))
@@ -57,7 +57,7 @@ object Themes {
         // Gboard on a photo: see-through keys, white letters, a blue Enter
         if (id == PHOTO) return KeysView.Colors(0x40FFFFFF, 0x40FFFFFF, Color.WHITE, c("#E8EAED"), c("#6E98F0"), Color.WHITE, c("#5A5A5A"))
         val theme = all(ctx).find { it.id == id && id != "light" && id != "dark" }
-            ?: return if (dark) KeysView.Colors(c("#393939"), c("#474747"), c("#E3E3E3"), c("#A8A8A8"), c("#BDBDBD"), c("#1F1F1F"), c("#5A5A5A"))
+            ?: return if (dark) KeysView.Colors(c("#37393B"), c("#454746"), c("#E3E3E3"), c("#A8A8A8"), c("#BDBDBD"), c("#1F1F1F"), c("#5A5A5A"), c("#AEC6F6"), c("#132D6B"))
             else KeysView.Colors(c("#FFFFFF"), c("#D7DBE0"), c("#1F1F1F"), c("#5F6368"), c("#5F6368"), Color.WHITE, c("#FFFFFF"))
         val base = mix(theme.top, theme.bottom, .5f)
         return if (theme.dark) KeysView.Colors(theme.key ?: mix(base, Color.WHITE, .14f), theme.special ?: mix(base, Color.WHITE, .25f), c("#F1F3F4"), c("#D0D3D7"), theme.accent, c("#1F1F1F"), mix(base, Color.WHITE, .32f))

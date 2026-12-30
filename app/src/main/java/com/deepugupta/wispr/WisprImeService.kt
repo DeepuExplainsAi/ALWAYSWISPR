@@ -394,7 +394,7 @@ class WisprImeService : InputMethodService() {
     private fun colors(): Palette {
         fun c(hex: String) = Color.parseColor(hex)
         // the Advanced keyboard wears Gboard's greys
-        if (BuildConfig.ADVANCED) return if (store.bool("kbDark")) Palette(c("#1F1F1F"), c("#393939"), c("#E3E3E3"), c("#A8A8A8"), c("#E3E3E3"), c("#1F1F1F"))
+        if (BuildConfig.ADVANCED) return if (store.bool("kbDark")) Palette(c("#1E1F20"), c("#37393B"), c("#E3E3E3"), c("#A8A8A8"), c("#E3E3E3"), c("#1F1F1F"))
         else Palette(c("#ECEFF1"), c("#FFFFFF"), c("#1F1F1F"), c("#5F6368"), c("#1F1F1F"), c("#FFFFFF"))
         return if (store.bool("kbDark")) Palette(c("#1B1B1F"), c("#303036"), c("#F4F4F5"), c("#B4B4BC"), c("#F4F4F5"), c("#18181B"))
         else Palette(c("#F1F2F4"), c("#FFFFFF"), c("#18181B"), c("#55555C"), c("#2B2B31"), c("#FFFFFF"))

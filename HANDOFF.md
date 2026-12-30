@@ -3,7 +3,11 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: owner wants problems + plan BEFORE coding (2026-12-30), then all parts and a stable release. Reply in Hinglish.
+## NOW: owner approved plan: do ALL parts + usage meter, offline backup, backup key (note: must be a different account),
+match Gboard default keyboard size/spacing (2 screenshots), then release STABLE without asking. Reply in Hinglish.
+Order: groq calls, glide, Gboard sizes, animations, usage meter, backup key, offline backup, Hindi+English, tests, release.
+
+## Before: owner wants problems + plan BEFORE coding (2026-12-30), then all parts and a stable release. Reply in Hinglish.
 Reported: app glitches and closes on opening after updating to 5.9.8. Probe (5.9.7 -> 5.9.8 APK, Android 34+36
 emulator): not reproduced, no crash log. Asked owner where it closes; waiting for answer. No app code changed.
 Plan: 1 crash; 2 fewer Groq calls (blank result -> extra model, verify cached tokens, usage count);
