@@ -3,7 +3,8 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: v5.9.10 stable tagged (5.9.9 content + in-app What's new fixed). Verify assets of release v5.9.10.
+## NOW: v5.9.11 = backup key note (owner: ONE extra account, personal). Told him Groq AUP forbids even one for limits.
+## Earlier: v5.9.10 stable tagged (5.9.9 content + in-app What's new fixed). Verify assets of release v5.9.10.
 Rule: update the newsDlg list in web/index.html on every release, not only RELEASE_NOTES.md.
 Not verified: owner's "closes after update" (not reproduced); English+Hindi -> all English (no Groq key in vault, not fixed);
 glide and backup key on a real phone. Groq's AUP forbids extra accounts to get round limits: don't advise it.
