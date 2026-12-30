@@ -1,5 +1,7 @@
 ## Wispr v5.9.5-beta.1
 
+- Ask AI on the keyboard types the answer straight into your text box; connect your AI provider first.
+- Polish no longer drops words; autocorrect also works while typing a question.
 - "I speak: Hinglish" now always hears Hindi as Hindi, so it is not turned into English.
 - Polish only tidies your words: no translating, no rewriting, no lists.
 - Faster typing after you speak: no waiting and retrying for Polish.

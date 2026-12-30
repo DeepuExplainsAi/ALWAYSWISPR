@@ -263,8 +263,7 @@ class WisprImeService : InputMethodService() {
             override fun askPhotos() = openWispr("shots")
             override fun ask(text: String): Boolean {
                 if (recording || busy) return false
-                pendingAsk = text
-                openMiniPanel("chat")
+                if (text.isEmpty()) openMiniPanel("chat") else answerInPlace(text)
                 return true
             }
             override fun rebuild() {
@@ -353,6 +352,23 @@ class WisprImeService : InputMethodService() {
         if (v.paddingBottom != navInset) {
             v.setPadding(0, 0, 0, navInset)
             v.post { v.requestLayout() }
+        }
+    }
+
+    /** Ask AI from the keyboard: the answer is typed where the cursor is. */
+    private fun answerInPlace(question: String) {
+        if (!Ai.connected(store)) { // never spend the Groq allowance that voice typing needs
+            Toast.makeText(this, "Connect your AI first: ChatGPT, OpenRouter or your own.", Toast.LENGTH_LONG).show()
+            return openWispr("ai")
+        }
+        val box = currentInputEditorInfo?.let { it.packageName to it.fieldId }
+        Toast.makeText(this, "Asking AI…", Toast.LENGTH_SHORT).show()
+        Assistant.chat(applicationContext, question, false, onStatus = {}) { ok, out ->
+            val here = box == currentInputEditorInfo?.let { it.packageName to it.fieldId }
+            if (ok && here && currentInputConnection?.commitText(out, 1) == true) return@chat
+            if (ok) (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                .setPrimaryClip(android.content.ClipData.newPlainText("Wispr AI", out))
+            Toast.makeText(this, if (ok) "Answer copied: paste it where you want." else out, Toast.LENGTH_LONG).show()
         }
     }
 

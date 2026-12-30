@@ -589,6 +589,10 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
 
     private fun type(s: String) {
         query?.let { q ->
+            if (queryKind == "ai" && s.length == 1 && s[0] in " .,?!" && english && store.bool("kbCorrect")) {
+                val word = q.takeLastWhile { it.isLetter() || it == '\'' }.toString()
+                word.takeIf { it.isNotEmpty() }?.let { dict?.autocorrect(it) }?.let { q.setLength(q.length - word.length); q.append(it) }
+            }
             if (q.length < if (queryKind == "ai") 1000 else 40) q.append(s)
             if (shift == 1) { shift = 0; show(page) }
             return showQuery()

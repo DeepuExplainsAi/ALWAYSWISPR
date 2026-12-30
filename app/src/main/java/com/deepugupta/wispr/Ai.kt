@@ -48,6 +48,9 @@ object Ai {
         else -> null
     }
 
+    /** Is there anyone but Groq to ask? Picking Groq yourself counts. */
+    fun connected(st: Store) = st.str("aiProvider") == "groq" || listOf("gpt", "or", "cx").any { ask(st, it, JSONArray(), false) != null }
+
     /** The chosen provider answers first, the other set-up ones are the fallback, Groq is last. */
     fun chat(st: Store, msgs: JSONArray, search: Boolean, groq: () -> String): String {
         val chosen = st.str("aiProvider")
