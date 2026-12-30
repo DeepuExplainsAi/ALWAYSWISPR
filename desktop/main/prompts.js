@@ -25,8 +25,8 @@ const chatSystem = (code) =>
   replyStyle(code);
 
 const translate = (code) => code === "hinglish"
-  ? "Translate the dictated text into natural Hinglish. Natural and fluent, same tone." + G.FORMAT + G.HINGLISH_RULES + G.GUARD
-  : `Translate the dictated text into ${langName(code)}. Natural and fluent, same tone. Use the native script of ${langName(code)}.` + G.FORMAT + G.FAST + G.GUARD;
+  ? "Translate the dictated text into natural Hinglish. Natural and fluent, same tone." + G.TRANSLATE_RULES + G.HINGLISH_RULES + G.GUARD
+  : `Translate the dictated text into ${langName(code)}. Natural and fluent, same tone. Use the native script of ${langName(code)}.` + G.TRANSLATE_RULES + G.GUARD;
 
 module.exports = {
   ...G,

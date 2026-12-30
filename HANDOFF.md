@@ -3,7 +3,16 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: 5.9.3-beta.1 (pre-release only; reply in Hinglish)
+## NOW: 5.9.6 (reply in Hinglish)
+
+Asked: OpenRouter key only + free models; ChatGPT disconnect/reconnect and Android 404; Polish = clean up and fix
+spelling (replaces 5.9.5 "punctuation only"); keep Polish/Translate apart; better first message; stable release.
+Changed: Ai.kt/ai.js (token URL, no OpenRouter OAuth, openrouter/free, max_tokens 4096, prompt=login), prompts
+(freeflow/Handy/OpenWhispr style; TRANSLATE_RULES), guard allows small fixes, Recorder warms the connection, one
+retry for a dropped cleanup call.
+Not verified: phone behaviour, ChatGPT sign-in with a real account, first-message cause (not reproduced).
+
+## Before: 5.9.3-beta.1 (pre-release only; reply in Hinglish)
 
 Asked: install addyosmani/agent-skills; clipboard latest first; emoji row on/off; Gboard-like theme (his video); AI on the
 keyboard (ChatGPT plan, OpenRouter, OpenAI-compatible fallback); What's new lists everything since the Advanced keyboard.

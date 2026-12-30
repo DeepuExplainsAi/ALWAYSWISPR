@@ -426,9 +426,9 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       <label>Model<input data-key="gptModel" placeholder="Automatic" autocomplete="off"></label>
     </div>
     <div data-pane="or">
-      <button class="btn accent" data-connect="or">Connect OpenRouter</button>
-      <label>Or paste a key <button class="link" data-url="https://openrouter.ai/keys">Get key ↗</button><span class="aifield"><input data-key="orKey" type="password" placeholder="sk-or-…" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
-      <label>Model<input data-key="orModel" placeholder="openrouter/auto" autocomplete="off"></label>
+      <label>API key <button class="link" data-url="https://openrouter.ai/keys">Get key ↗</button><span class="aifield"><input data-key="orKey" type="password" placeholder="sk-or-…" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
+      <button class="btn accent" data-save="or">Connect</button>
+      <label>Model<input data-key="orModel" placeholder="openrouter/free" autocomplete="off"></label>
     </div>
     <div data-pane="cx">
       <label>Server URL<span class="aifield"><input data-key="cxUrl" placeholder="https://…/v1/" inputmode="url" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
@@ -440,42 +440,24 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     </div>
     <label id="aiPickRow">Models available now<span class="aifield"><select id="aiPick"></select><button class="btn sm" type="button" id="aiRefresh">↻ Refresh</button></span></label>
     <button class="btn" id="aiTest">Test connection</button>
-    <button class="link" id="aiForget">Disconnect</button>
+    <button class="btn" id="aiForget">Disconnect</button>
   </div>
 </dialog>
 
 <dialog class="sheet" id="newsDlg" aria-labelledby="newsTitle">
   <div class="sheet-in">
     <h2 id="newsTitle">What's new</h2>
-    <h3>New</h3>
-    <ul class="news">
-      <li>ChatGPT sign-in for Ask AI, on phone and PC.</li>
-      <li>Ask AI providers: ChatGPT, OpenRouter, your own server or Groq, with a Test connection button.</li>
-      <li>Live model list with a Refresh button for each provider; free models are listed first.</li>
-      <li>Theme screen: choose a font, bold letters, letter size and photo brightness.</li>
-      <li>Theme screen: pick a photo, crop, key borders, preview and Apply.</li>
-      <li>Undo and Redo buttons on the phone keyboard (they work in apps that support undo).</li>
-      <li>The phone keyboard remembers phrases you type often and suggests the next word.</li>
-      <li>Ask AI button on the keyboard types the answer into your text box.</li>
-      <li>Optional emoji row above the keys.</li>
-    </ul>
     <h3>Improved</h3>
     <ul class="news">
-      <li>Number pad has four even columns.</li>
-      <li>Polish only adds punctuation: it does not remove, swap or correct your words.</li>
-      <li>Write mode types what was heard, without an extra AI step.</li>
-      <li>Photo theme: shaded top bar, pill space bar, quieter Shift and Delete, regular letters.</li>
-      <li>All emoji are in one scroll.</li>
-      <li>Clipboard shows the latest copy first.</li>
-      <li>Glide typing knows more Hinglish words.</li>
-      <li>Delete keys hold to repeat and swipe to cut.</li>
-      <li>Fewer calls to Groq, so your limit lasts longer.</li>
+      <li>OpenRouter: just paste your key and tap Connect. It uses a free model unless you pick another.</li>
+      <li>Polish now cleans up: fixes spelling and misheard words, drops fillers, and keeps only your correction.</li>
+      <li>Translate has its own instructions, separate from Polish.</li>
     </ul>
     <h3>Fixed</h3>
     <ul class="news">
-      <li>Blank menu icons on a photo theme.</li>
-      <li>Settings flashing before emoji or AI chat.</li>
-      <li>The What's new card's Got it button stays visible.</li>
+      <li>ChatGPT sign-in on Android failed with error 404.</li>
+      <li>OpenRouter asked for paid credits on a free account.</li>
+      <li>Disconnect is now a clear button; connecting ChatGPT again asks you to sign in, so you can switch accounts.</li>
     </ul>
     <div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
   </div>
@@ -1067,6 +1049,11 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     $("aiDlg").addEventListener("click", e => {
       const d = e.target.dataset;
       if (d.url) { e.preventDefault(); N.aiLink(d.url); }
+      else if (d.save) {
+        const i = $("aiDlg").querySelector('[data-key="orKey"]');
+        if (i.value) N.aiSave("orKey", i.value);
+        N.aiSave("aiProvider", d.save); show("Testing…"); N.aiTest(d.save);
+      }
       else if (d.connect) { show("Finish signing in in the browser…"); N.aiConnect(d.connect); }
       else if ("paste" in d) { e.preventDefault(); const i = e.target.parentNode.querySelector("input"); const t = N.aiPaste(); if (!t) return show("Copy it first", false); N.aiSave(i.dataset.key, t); show("Saved ✓"); }
     });

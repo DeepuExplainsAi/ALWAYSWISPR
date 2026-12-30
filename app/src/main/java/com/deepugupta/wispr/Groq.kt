@@ -171,8 +171,8 @@ object Groq {
             .put(JSONObject().put("role", "user").put("content", "<dictation>\n$text\n</dictation>"))
         // a small ceiling: the free plan counts it against the per-minute limit
         val maxOut = (text.length + 1024).coerceAtMost(4096)
-        val seconds = if (quick) (8 + text.length / 200L).coerceAtMost(20) else 0
-        return complete(key, model, msgs, 0.1, maxOut, baseUrl, seconds)
+        val seconds = if (quick) (12 + text.length / 200L).coerceAtMost(25) else 0
+        return complete(key, model, msgs, 0.0, maxOut, baseUrl, seconds)
     }
 
     /** Edit Mode: transform selected text with a spoken voice command. */
@@ -195,8 +195,11 @@ object Groq {
     }
 
     /** Chat on any OpenAI-compatible server: only the fields they all accept. */
-    fun plain(key: String, model: String, messages: JSONArray, baseUrl: String): String =
-        reply(postJson(key, "chat/completions", JSONObject().put("model", model).put("messages", messages), baseUrl))
+    fun plain(key: String, model: String, messages: JSONArray, baseUrl: String, maxTokens: Int = 0): String {
+        val body = JSONObject().put("model", model).put("messages", messages)
+        if (maxTokens > 0) body.put("max_tokens", maxTokens) // else OpenRouter reserves the model's maximum and asks for credits
+        return reply(postJson(key, "chat/completions", body, baseUrl))
+    }
 
     /** A chat answer that looks things up on the web first. */
     fun search(key: String, model: String, messages: JSONArray, baseUrl: String = DEFAULT_BASE): String {

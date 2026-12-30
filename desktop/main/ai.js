@@ -86,10 +86,10 @@ async function ask(st, id, msgs, search) {
   }
   const url = id === "or" ? OPENROUTER : st.str("cxUrl").replace(/\/*$/, "/");
   const key = st.str(id === "or" ? "orKey" : "cxKey");
-  const model = id === "or" ? (st.str("orModel") || "openrouter/auto") + (search ? ":online" : "") : st.str("cxModel");
+  const model = id === "or" ? (st.str("orModel") || "openrouter/free") + (search ? ":online" : "") : st.str("cxModel");
   const body = await send(url + "chat/completions", { method: "POST",
     headers: { "Content-Type": "application/json", ...(key ? { Authorization: `Bearer ${key}` } : {}) },
-    body: JSON.stringify({ model, messages: msgs }) });
+    body: JSON.stringify({ model, messages: msgs, ...(id === "or" ? { max_tokens: 4096 } : {}) }) });
   return JSON.parse(body).choices[0].message.content.trim();
 }
 
@@ -99,7 +99,8 @@ async function chat(st, msgs, search, groq) {
   const ids = chosen === "groq" ? [] : [...new Set([chosen, "gpt", "or", "cx"])];
   let first = null;
   for (const id of ids) {
-    if (!ready(st, id) || (id === "cx" && search)) continue;
+    const free = /(^|:|openrouter\/)free$/.test(st.str("orModel") || "openrouter/free"); // web search costs credits
+    if (!ready(st, id) || (search && (id === "cx" || (id === "or" && free)))) continue;
     try { return await ask(st, id, msgs, search); } catch (e) {
       first ||= e instanceof GroqError ? e : new GroqError(`${NAMES[id]} failed.`, false);
     }
@@ -129,28 +130,20 @@ function signIn(st, id, open) {
       try {
         const code = u.searchParams.get("code");
         if (!code) throw new GroqError(`Sign-in said: ${u.searchParams.get("error") || "not allowed"}`, false);
-        if (id === "or") {
-          const r = await send(OPENROUTER + "auth/keys", { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code, code_verifier: verifier, code_challenge_method: "S256" }) });
-          st.put("orKey", JSON.parse(r).key);
-        } else {
-          const t = await token({ grant_type: "authorization_code", client_id: CLIENT, code, code_verifier: verifier, redirect_uri: RETURN });
-          const claims = JSON.parse(Buffer.from(t.id_token.split(".")[1], "base64url"));
-          const account = claims["https://api.openai.com/auth"]?.chatgpt_account_id;
-          if (!account) throw new GroqError("ChatGPT did not return an account. Try again.", false);
-          save(st, t, account);
-        }
+        const t = await token({ grant_type: "authorization_code", client_id: CLIENT, code, code_verifier: verifier, redirect_uri: RETURN });
+        const claims = JSON.parse(Buffer.from(t.id_token.split(".")[1], "base64url"));
+        const account = claims["https://api.openai.com/auth"]?.chatgpt_account_id;
+        if (!account) throw new GroqError("ChatGPT did not return an account. Try again.", false);
+        save(st, t, account);
         st.put("aiProvider", id);
         end();
       } catch (e) { end(e); }
     });
     const timer = setTimeout(() => end(new GroqError("Sign-in timed out. Try again.", false)), 300000);
     server.on("error", () => end(new GroqError("Port 1455 is busy. Close other sign-ins and try again.", false)));
-    server.listen(id === "or" ? 0 : 1455, "127.0.0.1", () => open(id === "or"
-      ? `https://openrouter.ai/auth?callback_url=${encodeURIComponent(`http://localhost:${server.address().port}/auth/callback/${state}`)}&code_challenge=${challenge}&code_challenge_method=S256`
-      : AUTH + "authorize?" + new URLSearchParams({ response_type: "code", client_id: CLIENT, redirect_uri: RETURN,
-        scope: "openid profile email offline_access", code_challenge: challenge, code_challenge_method: "S256", state,
-        id_token_add_organizations: "true", codex_cli_simplified_flow: "true", originator: "wispr" })));
+    server.listen(1455, "127.0.0.1", () => open(AUTH + "authorize?" + new URLSearchParams({ response_type: "code", client_id: CLIENT, redirect_uri: RETURN,
+      scope: "openid profile email offline_access", code_challenge: challenge, code_challenge_method: "S256", state,
+      id_token_add_organizations: "true", codex_cli_simplified_flow: "true", originator: "wispr", prompt: "login" })));
   });
 }
 

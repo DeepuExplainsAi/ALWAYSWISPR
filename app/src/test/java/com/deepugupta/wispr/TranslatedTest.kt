@@ -16,22 +16,20 @@ class TranslatedTest {
         assertEquals(null, why("I think people recognize it quickly. Lekin mujhe kal bank jaana hai aur wahan se doodh lana hai."))
 }
 
-/** Polish must never cut or change a word. */
-class KeepsEveryWordTest {
+/** Polish may clean up, never write its own text. */
+class CleanupGuardTest {
     private fun kept(raw: String, out: String) = TranscriptCore.applyPostProcessGuards(raw, out, "sys").rejectedReason == null
 
     @Test
-    fun punctuationAndScriptOnly() {
-        assertTrue(kept("um kal 5 baje nahi nahi 6 baje aana", "Kal 5 baje, nahi nahi 6 baje aana."))
+    fun cleanupIsKept() {
+        assertTrue(kept("um kal 5 baje nahi nahi 6 baje aana", "Kal 6 baje aana."))
         assertTrue(kept("कल मीटिंग है", "Kal meeting hai."))
-        assertTrue(kept("hello comma how are you", "Hello, how are you?"))
+        assertTrue(kept("is keybord ki speling sahi karo", "Is keyboard ki spelling sahi karo."))
     }
 
     @Test
-    fun cutOrChangedWordsAreRefused() {
-        assertFalse(kept("kal 5 baje nahi nahi 6 baje aana", "Kal 6 baje aana."))
-        assertFalse(kept("matlab mujhe wo wali file bhej do", "Mujhe wo file bhej do."))
-        assertFalse(kept("mujhe page dikhao", "Mujhe lock dikhao."))
-        assertFalse(kept("कल घर आना", "कल ऑफिस आना।"))
+    fun rewritingIsRefused() {
+        assertFalse(kept("kal ghar aana", "Please visit our office tomorrow morning."))
+        assertFalse(kept("mujhe wo wali file bhej do jo kal shaam ko banayi thi", "File bhejo."))
     }
 }

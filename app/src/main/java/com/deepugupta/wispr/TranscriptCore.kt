@@ -290,7 +290,7 @@ object TranscriptCore {
     /** Rough sound of each word, so "मीटिंग" / "miting" / "meeting" compare equal. */
     private fun sounds(text: String): List<String> =
         Translit.toRoman(text).lowercase().replace("ph", "f").replace("w", "v")
-            .split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
+            .split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { it.isNotEmpty() }
             .map { it.take(1) + it.drop(1).replace(Regex("[aeiouy]"), "").replace(Regex("(.)\\1+"), "$1") }
 
     private val CORRECTION = Regex("\\b(?:sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata|chhodo|chodo|rehne do|leave him)\\b|सॉरी|मतलब|नहीं नहीं|काट|हटा|छोड़ो|रहने दो", RegexOption.IGNORE_CASE)
@@ -302,6 +302,22 @@ object TranscriptCore {
     private fun translated(raw: String, out: String): Boolean {
         val said = hindiWords(raw.split(CORRECTION).last()) // taken-back words do not count
         return said >= 3 && !Translit.hasNonLatinIndic(out) && hindiWords(out) < said * 0.7
+    }
+
+    /**
+     * Cleanup may fix words and drop fillers or taken-back words, never write its own text: at least half
+     * must survive, and new words stay a small part. Across scripts sounds can't be compared, so only length holds.
+     */
+    private fun rewritten(raw: String, out: String): Boolean {
+        val said = sounds(stripFillers(raw))
+        val written = sounds(out.replace(Regex("(?m)^\\s*\\d+[.)] "), ""))
+        // a list drops the counting words, and a correction drops what was taken back
+        val shorter = CORRECTION.containsMatchIn(raw) || Regex("(?m)^\\s*\\d+[.)] ").containsMatchIn(out)
+        if (said.size >= 4 && written.size * (if (shorter) 4 else 2) < said.size) return true
+        if (Translit.hasNonLatinIndic(raw)) return false
+        val left = said.groupingBy { it }.eachCount().toMutableMap()
+        val added = written.count { w -> (left[w] ?: 0).let { n -> if (n > 0) left[w] = n - 1; n == 0 } }
+        return added > maxOf(1, written.size / 3)
     }
 
     private val SPOKEN_MARK = Regex("\\b(?:comma|full stop|question mark|new line|next line|new paragraph)\\b")
@@ -366,8 +382,12 @@ object TranscriptCore {
         if (!isTranslateMode && translated(rawTranscript, cleaned)) {
             return GuardedOutcome(rawTranscript, rejectedReason = "translated")
         }
-        if (!isTranslateMode && changedWhatWasSaid(rawTranscript, cleaned)) {
+        val typing = listOf(Prompts.FIX_ONLY, Prompts.ROMAN, Prompts.TO_DEVANAGARI).any { systemPrompt.startsWith(it) }
+        if (typing && changedWhatWasSaid(rawTranscript, cleaned)) {
             return GuardedOutcome(rawTranscript, rejectedReason = "changed_meaning")
+        }
+        if (!isTranslateMode && !typing && rewritten(rawTranscript, cleaned)) {
+            return GuardedOutcome(rawTranscript, rejectedReason = "rewritten")
         }
         return GuardedOutcome(cleaned)
     }

@@ -273,7 +273,7 @@ test("cleanup may not reply to the speaker or cut what was said", () => {
   assert.strictEqual(run(praise, "Are yaar, tumne bahut accha kiya."), "Are yaar, tumne bahut accha kiya.");
   assert.strictEqual(run("tum kahan ho?", "Main ghar par hoon."), "tum kahan ho?");
   assert.strictEqual(run("कल मीटिंग है", "Kal meeting hai."), "Kal meeting hai.");
-  assert.strictEqual(run("meet at five no actually eight", "Meet at 8."), "meet at five no actually eight");
+  assert.strictEqual(run("meet at five no actually eight", "Meet at 8."), "Meet at 8.");
   assert.strictEqual(run("अरे यार तुमने बहुत अच्छा किया", "Thank you!"), "अरे यार तुमने बहुत अच्छा किया");
   assert.strictEqual(run("क्वेश्चन नंबर फाइव", "Question number 5."), "Question number 5.");
   assert.strictEqual(run("आई एम गोइंग टू द ऑफिस", "I am going to the office."), "I am going to the office.");
@@ -282,15 +282,21 @@ test("cleanup may not reply to the speaker or cut what was said", () => {
   assert.strictEqual(run(long, "First we will check the build."), long);
 });
 
-test("only fillers may go; no word is cut or swapped", () => {
+test("fillers go; a small fix is kept, a rewrite is not", () => {
   const run = (raw, out) => TranscriptCore.applyPostProcessGuards(raw, out, "sys").text;
   assert.strictEqual(run("umm send uh the file", "umm send uh the file"), "send the file");
   assert.strictEqual(run("अं कल आना", "अं कल आना"), "कल आना");
   assert.strictEqual(run("hum umbrella lao", "Hum umbrella lao."), "Hum umbrella lao.");
   for (const same of ["Wir treffen uns um 8 Uhr.", "I work at HM.", "uh-huh"]) assert.strictEqual(run(same, same), same);
   assert.strictEqual(run("Is it ready, umm?", "Is it ready, umm?"), "Is it ready?");
-  assert.strictEqual(run("matlab wo wali file bhejo", "Wo file bhejo."), "matlab wo wali file bhejo");
-  assert.strictEqual(run("mujhe page dikhao", "Mujhe lock dikhao."), "mujhe page dikhao");
+  assert.strictEqual(run("matlab wo wali file bhejo", "Wo wali file bhejo."), "Wo wali file bhejo.");
+  assert.strictEqual(run("is keybord ki speling sahi karo", "Is keyboard ki spelling sahi karo."), "Is keyboard ki spelling sahi karo.");
+});
+
+test("lists and corrections may be much shorter", () => {
+  const run = (raw, out) => TranscriptCore.applyPostProcessGuards(raw, out, "sys").text;
+  for (const [raw, out] of [["pehli baat fees doosri baat time teesri baat jagah", "1. Fees\n2. Time\n3. Jagah"],
+    ["i will come at five no sorry i will come at six", "I will come at 6."]]) assert.strictEqual(run(raw, out), out);
 });
 
 test("a wrongly detected language is heard again in the chosen one", () => {

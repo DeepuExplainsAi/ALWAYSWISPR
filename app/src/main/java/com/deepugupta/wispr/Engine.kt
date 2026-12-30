@@ -246,7 +246,9 @@ object Engine {
         fun runGuarded(sys: String, input: String, translate: Boolean = false): String {
             val res = try {
                 if (translate) withRetry(app, onStatus) { chatAnyGuarded(st, key, sys, input, base, true, typed) }
-                else chatAnyGuarded(st, key, sys, input, base, false, typed)
+                else try { chatAnyGuarded(st, key, sys, input, base, false, typed) }
+                // a dropped first connection gets one more go instead of typing the raw words
+                catch (e: GroqError) { if (!e.retryable || e.code == 429) throw e; chatAnyGuarded(st, key, sys, input, base, false, typed) }
             } catch (e: GroqError) {
                 // The caller then types the words as heard: say why.
                 val why = if (e.code == 429) "Groq AI limit reached" else e.message.orEmpty().take(80).trimEnd('.')

@@ -2,6 +2,7 @@
 // Wispr by Deepu Gupta. SPDX-License-Identifier: Apache-2.0
 
 const Translit = require("./translit");
+const Prompts = require("./prompts.generated");
 
 const HALLUCINATION_NO_SPEECH_THRESHOLD = 0.1;
 const MIN_CHARS_TO_DISTRUST_EMPTY = 12;
@@ -246,7 +247,7 @@ function appearsToHaveExecutedInstruction(rawTranscript, cleanedTranscript, isTr
 
 /** Rough sound of each word, so "मीटिंग" / "miting" / "meeting" compare equal. */
 const sounds = (text) => Translit.toRoman(String(text || "")).toLowerCase().replace(/ph/g, "f").replace(/w/g, "v")
-  .split(/[^\p{L}]+/u).filter(Boolean).map((w) => w[0] + w.slice(1).replace(/[aeiouy]/g, "").replace(/(.)\1+/g, "$1"));
+  .split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).map((w) => w[0] + w.slice(1).replace(/[aeiouy]/g, "").replace(/(.)\1+/g, "$1"));
 
 const CORRECTION = /\b(?:sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata|chhodo|chodo|rehne do|leave him)\b|सॉरी|मतलब|नहीं नहीं|काट|हटा|छोड़ो|रहने दो/i;
 
@@ -257,6 +258,21 @@ const hindiWords = (t) => Translit.toRoman(t).toLowerCase().split(/[^a-z]+/).fil
 function translated(raw, out) {
   const said = hindiWords(raw.split(new RegExp(CORRECTION.source, "i")).pop()); // taken-back words do not count
   return said >= 3 && !Translit.hasNonLatinIndic(out) && hindiWords(out) < said * 0.4;
+}
+
+// Cleanup may fix words and drop fillers or taken-back words, never write its own text: at least half
+// must survive, and new words stay a small part. Across scripts sounds can't be compared, so only length holds.
+function rewritten(raw, out) {
+  const said = sounds(stripFillers(raw)), written = sounds(out.replace(/^\s*\d+[.)] /gm, ""));
+  // a list drops the counting words, and a correction drops what was taken back
+  const shorter = CORRECTION.test(raw) || /^\s*\d+[.)] /m.test(out);
+  if (said.length >= 4 && written.length * (shorter ? 4 : 2) < said.length) return true;
+  if (Translit.hasNonLatinIndic(raw)) return false;
+  const left = new Map();
+  for (const w of said) left.set(w, (left.get(w) || 0) + 1);
+  let added = 0;
+  for (const w of written) { const n = left.get(w) || 0; if (n) left.set(w, n - 1); else added++; }
+  return added > Math.max(1, Math.floor(written.length / 3));
 }
 
 const SPOKEN_MARK = /\b(?:comma|full stop|question mark|new line|next line|new paragraph)\b/g;
@@ -299,8 +315,12 @@ function guard(rawTranscript, llmOutput, systemPrompt, isTranslateMode = false) 
   if (!isTranslateMode && translated(rawTranscript, cleaned)) {
     return { text: rawTranscript, rejectedReason: "translated" };
   }
-  if (!isTranslateMode && changedWhatWasSaid(rawTranscript, cleaned)) {
+  const typing = [Prompts.FIX_ONLY, Prompts.ROMAN, Prompts.TO_DEVANAGARI].some((p) => systemPrompt.startsWith(p));
+  if (typing && changedWhatWasSaid(rawTranscript, cleaned)) {
     return { text: rawTranscript, isEmptyFiller: false, rejectedReason: "changed_meaning" };
+  }
+  if (!isTranslateMode && !typing && rewritten(rawTranscript, cleaned)) {
+    return { text: rawTranscript, isEmptyFiller: false, rejectedReason: "rewritten" };
   }
   return { text: cleaned, isEmptyFiller: false, rejectedReason: null };
 }
