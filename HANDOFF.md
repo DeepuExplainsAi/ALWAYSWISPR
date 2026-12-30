@@ -3,7 +3,19 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: 5.9.7 released as stable; owner: "writing is right, small slips now and then, fix later"
+## NOW: owner feedback on 5.9.7 (2026-12-30), then a new release page entry. Reply in Hinglish.
+Priority order:
+1. 30s dictation takes 2-3 min, sometimes half text / "Didn't catch that, Retry" (good network). Polish mode.
+2. English then Hindi came out all English (probe: large-v3 auto keeps both on a clean synthetic clip, so check the text stage).
+3. Use fewer Groq calls (limits run out).
+4. Backspace swipe deletes all text at once: must delete in steps by swipe distance.
+5. Glide typing wrong words: take ideas/code from a licence-compatible open-source keyboard.
+6. Undo/redo glitch.  7. M- as default height.
+8. AI: thinking indicator while working; smooth transition after voice AI question; every section opens/closes with smooth animation.
+9. Best OpenRouter free models (long limits) for chat/search.
+10. Confirm the three modes are separated (he asks if applied).
+
+## Before: 5.9.7 released as stable; owner: "writing is right, small slips now and then, fix later"
 Next: wait for examples of the slips (spoken words + what was typed). Device test skipped realGroq (daily limit).
 
 ## Before: 5.9.7 implemented, one stable release at the end (owner). Reply in Hinglish.
