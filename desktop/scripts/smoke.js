@@ -125,6 +125,7 @@ async function androidPages() {
 
   const main = await page("index.html");
   await main.reload(); await sleep(1500);
+  if (await main.isVisible("#speaksOk")) await main.click("#speaksOk"); // first launch asks which languages you speak
   const bubble = await page("bubble.html");
   await step("microphone opens", () => bubble.evaluate(() => Promise.resolve("")));
   await step("save key", async () => {
