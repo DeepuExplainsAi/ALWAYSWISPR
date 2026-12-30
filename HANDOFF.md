@@ -15,7 +15,9 @@ Priority order:
 9. Best OpenRouter free models (long limits) for chat/search.
 10. Confirm the three modes are separated (he asks if applied).
 
-### Done for v5.9.8-beta.1 (pre-release)
+### Done for v5.9.8-beta.1 (pre-release; device test 34+36 passed with realGroq skipped, PC 30/30)
+- Still all-English with "I speak: Hinglish" on his phone. Synthetic English+Hindi clip stays mixed on large-v3 and turbo
+  (auto and hi). Next: need his real audio of that sentence.
 - 1: Louder now uploads AAC (was WAV, ~1 MB per 30s), speech call timeout scales with size, retries stop after 45s, cut-off
   LLM reply is an error. Likely cause of the delay, NOT proven on his phone.
 - 4: swipe step 24 -> 48dp. 7: M- default. 8 (part): thinking dots.
