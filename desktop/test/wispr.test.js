@@ -299,6 +299,13 @@ test("lists and corrections may be much shorter", () => {
     ["i will come at five no sorry i will come at six", "I will come at 6."]]) assert.strictEqual(run(raw, out), out);
 });
 
+test("romanising may split or join words", () => {
+  const P = require("../main/prompts.generated");
+  const out = "Mere application ka size bahut chhota hai, OpenRouter ki language.";
+  const raw = "मेरे एप्लिकेशन का साइज बहुत छोटा है ओपन राउटर की लैंग्वेज";
+  assert.strictEqual(TranscriptCore.applyPostProcessGuards(raw, out, P.ROMAN).text, out);
+});
+
 test("a wrongly detected language is heard again in the chosen one", () => {
   const retry = (language, lang) => TranscriptCore.retryLanguage(JSON.stringify({ text: "x", language }), lang);
   assert.strictEqual(retry("korean", "hinglish"), "hi");

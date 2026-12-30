@@ -315,7 +315,8 @@ function guard(rawTranscript, llmOutput, systemPrompt, isTranslateMode = false) 
   if (!isTranslateMode && translated(rawTranscript, cleaned)) {
     return { text: rawTranscript, rejectedReason: "translated" };
   }
-  const typing = [Prompts.FIX_ONLY, Prompts.ROMAN, Prompts.TO_DEVANAGARI].some((p) => systemPrompt.startsWith(p));
+  // Romanising may split or join words, so a change of script is held by length only
+  const typing = !Translit.hasNonLatinIndic(rawTranscript) && [Prompts.FIX_ONLY, Prompts.ROMAN, Prompts.TO_DEVANAGARI].some((p) => systemPrompt.startsWith(p));
   if (typing && changedWhatWasSaid(rawTranscript, cleaned)) {
     return { text: rawTranscript, isEmptyFiller: false, rejectedReason: "changed_meaning" };
   }

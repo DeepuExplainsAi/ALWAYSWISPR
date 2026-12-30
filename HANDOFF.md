@@ -10,6 +10,7 @@ spelling (replaces 5.9.5 "punctuation only"); keep Polish/Translate apart; bette
 Changed: Ai.kt/ai.js (token URL, no OpenRouter OAuth, openrouter/free, max_tokens 4096, prompt=login), prompts
 (freeflow/Handy/OpenWhispr style; TRANSLATE_RULES), guard allows small fixes, Recorder warms the connection, one
 retry for a dropped cleanup call.
+Also: cross-script guard is length only (cause of "eplikeshan" text); shorter prompts and Whisper hints.
 Not verified: phone behaviour, ChatGPT sign-in with a real account, first-message cause (not reproduced).
 
 ## Before: 5.9.3-beta.1 (pre-release only; reply in Hinglish)

@@ -382,7 +382,8 @@ object TranscriptCore {
         if (!isTranslateMode && translated(rawTranscript, cleaned)) {
             return GuardedOutcome(rawTranscript, rejectedReason = "translated")
         }
-        val typing = listOf(Prompts.FIX_ONLY, Prompts.ROMAN, Prompts.TO_DEVANAGARI).any { systemPrompt.startsWith(it) }
+        // Romanising may split or join words, so a change of script is held by length only
+        val typing = !Translit.hasNonLatinIndic(rawTranscript) && listOf(Prompts.FIX_ONLY, Prompts.ROMAN, Prompts.TO_DEVANAGARI).any { systemPrompt.startsWith(it) }
         if (typing && changedWhatWasSaid(rawTranscript, cleaned)) {
             return GuardedOutcome(rawTranscript, rejectedReason = "changed_meaning")
         }

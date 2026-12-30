@@ -6,6 +6,7 @@
 - Translate has its own instructions, separate from Polish.
 
 ### Fixed
+- Hindi speech is no longer typed in broken spelling (like eplikeshan) when the AI writes it in Roman letters.
 - ChatGPT sign-in on Android failed with error 404.
 - OpenRouter asked for paid credits on a free account.
 - Disconnect is now a clear button; connecting ChatGPT again asks you to sign in, so you can switch accounts.
