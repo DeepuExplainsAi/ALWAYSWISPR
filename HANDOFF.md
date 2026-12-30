@@ -3,7 +3,8 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: 5.9.6 (reply in Hinglish)
+## NOW: 5.9.6 released as stable (Android + PC), CI green (reply in Hinglish)
+Next: owner tests on phone: Polish Hinglish text, first message, ChatGPT connect, OpenRouter.
 
 Asked: OpenRouter key only + free models; ChatGPT disconnect/reconnect and Android 404; Polish = clean up and fix
 spelling (replaces 5.9.5 "punctuation only"); keep Polish/Translate apart; better first message; stable release.
