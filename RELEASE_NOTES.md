@@ -1,6 +1,6 @@
 ## Wispr v5.9.8
 
-### Changed
+### Improved
 - Soft recordings upload much smaller (AAC instead of WAV), so text should arrive sooner on slow networks.
 - Speech upload gives up sooner on a dead connection, and Retry is offered instead of minutes of waiting.
 - Swipe on delete: one word per longer swipe.
