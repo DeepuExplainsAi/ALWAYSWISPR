@@ -530,3 +530,9 @@ Fixed CodeRabbit's findings on beta.3 (review PR #34, draft, never merge; base b
 - Verified on emulator: undo, redo, next word, glide 5/5, number pad. PC: 28 tests.
 - Open: ChatGPT/OpenRouter sign-in on a real account; fast-speech accuracy and 20-30 s delay (need his recording); no stable yet.
 - Emulator glide section failed once and passed on rerun.
+
+### 5.9.5 stable (owner asked in chat)
+- ChatGPT sign-in now uses the OpenAI Codex CLI's OAuth client (works on Free; unofficial, OpenAI can block it). The UI says only "ChatGPT".
+  Not yet tried with a real account.
+- Added: live model lists (free first, Refresh), theme font/bold/size, PC AI providers for Ask AI.
+- Open: 20-30 s delay after speaking; Hindi heard as English not checked with real audio.

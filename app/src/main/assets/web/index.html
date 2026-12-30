@@ -277,7 +277,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 .aistate.bad{color:#d4483b}
 #aiDlg label{display:block;font-size:.8125rem;color:var(--ink-2);margin-top:var(--space-md)}
 #aiDlg input{width:100%;min-width:0;min-height:44px;margin-top:6px;padding:0 12px;border:1px solid var(--ink-3);border-radius:var(--r-sm);background:transparent;color:var(--ink);font:inherit}
-.aifield{display:flex;gap:8px;align-items:flex-end}
+.aifield{display:flex;gap:8px;align-items:flex-end}#aiPick{flex:1;min-width:0;min-height:44px}
 #aiDlg .btn:not(.sm){width:100%;margin-top:var(--space-md)}
 #aiDlg details{margin:var(--space-md) 0;font-size:.8125rem}
 .news{margin:4px 0 10px;padding-left:18px;font-size:.8125rem;color:var(--ink-2)}
@@ -447,37 +447,35 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 <dialog class="sheet" id="newsDlg" aria-labelledby="newsTitle">
   <div class="sheet-in">
     <h2 id="newsTitle">What's new</h2>
-    <h3>New in this beta</h3>
+    <h3>New</h3>
     <ul class="news">
-      <li>Undo and Redo buttons on the keyboard (they work in apps that support undo).</li>
-      <li>Your keyboard remembers phrases you type often and suggests the next word.</li>
-      <li>New number pad with four even columns.</li>
-      <li>Polish only adds punctuation: it no longer removes, swaps or corrects your words.</li>
-      <li>Speech is no longer given app names to guess from, so they stop appearing in your text.</li>
-      <li>Photo theme is clearer: shaded top bar, pill space bar, bolder letters.</li>
-      <li>ChatGPT sign-in: the one-time code is sent only once; no more pasting addresses.</li>
-      <li>Theme screen: pick a photo, crop, set brightness, preview, key borders, Apply and you are back in your chat.</li>
-      <li>AI keyboard setup on this page: choose ChatGPT, OpenRouter, your own server or Groq, and test the connection.</li>
-      <li>AI chat has more room; delete keys hold to repeat and swipe to cut.</li>
-      <li>Fixed: blank icons in the keyboard menu on a photo theme.</li>
-      <li>Ask AI button on the keyboard: type the question on the keys, then Insert or Copy the answer.</li>
-      <li>AI accounts: sign in with ChatGPT, or add an OpenRouter key or another OpenAI-compatible server. Groq stays as the fallback.</li>
-      <li>Emoji row above the keys: switch it on in the keyboard menu.</li>
-      <li>Photo theme: see-through keys, brightness, key borders on or off.</li>
-      <li>Clipboard shows the latest copy first, text or picture.</li>
-      <li>Glide typing: a slow start no longer opens the long-press popup; many more Hinglish words.</li>
-      <li>One-tap OpenRouter connect, key page links and Paste buttons.</li>
+      <li>ChatGPT sign-in for Ask AI, on phone and PC.</li>
+      <li>Ask AI providers: ChatGPT, OpenRouter, your own server or Groq, with a Test connection button.</li>
+      <li>Live model list with a Refresh button for each provider; free models are listed first.</li>
+      <li>Theme screen: choose a font, bold letters, letter size and photo brightness.</li>
+      <li>Theme screen: pick a photo, crop, key borders, preview and Apply.</li>
+      <li>Undo and Redo buttons on the phone keyboard (they work in apps that support undo).</li>
+      <li>The phone keyboard remembers phrases you type often and suggests the next word.</li>
+      <li>Ask AI button on the keyboard types the answer into your text box.</li>
+      <li>Optional emoji row above the keys.</li>
     </ul>
-    <h3>Since the Advanced keyboard arrived</h3>
+    <h3>Improved</h3>
     <ul class="news">
-      <li>A full typing keyboard with voice typing built in; typing works offline.</li>
-      <li>Suggestions, autocorrect, auto capitals and glide typing (English and Hinglish).</li>
-      <li>Hindi typing as abc → हिन्दी, many more languages, number row and number pad.</li>
-      <li>Emoji, GIFs and stickers with search.</li>
-      <li>Clipboard history with pins and pictures; copied text and new screenshots offered above the keys.</li>
-      <li>Colour and gradient themes, your own photo, adjustable height, one-hand layout.</li>
-      <li>Write, Polish and Translate modes on the keyboard; Bhojpuri.</li>
-      <li>Cursor pad, AI edit, vibrate and key sound.</li>
+      <li>Number pad has four even columns.</li>
+      <li>Polish only adds punctuation: it does not remove, swap or correct your words.</li>
+      <li>Write mode types what was heard, without an extra AI step.</li>
+      <li>Photo theme: shaded top bar, pill space bar, quieter Shift and Delete, regular letters.</li>
+      <li>All emoji are in one scroll.</li>
+      <li>Clipboard shows the latest copy first.</li>
+      <li>Glide typing knows more Hinglish words.</li>
+      <li>Delete keys hold to repeat and swipe to cut.</li>
+      <li>Fewer calls to Groq, so your limit lasts longer.</li>
+    </ul>
+    <h3>Fixed</h3>
+    <ul class="news">
+      <li>Blank menu icons on a photo theme.</li>
+      <li>Settings flashing before emoji or AI chat.</li>
+      <li>The What's new card's Got it button stays visible.</li>
     </ul>
     <div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
   </div>
@@ -1046,13 +1044,15 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       $("aiPick").replaceChildren(new Option("Automatic", ""), ...all.map(m => new Option(m.endsWith(":free") ? m + " (free)" : m, m)));
       $("aiPick").value = now;
     };
+    let asked = false;
     const load = () => { fill([]); if (N.aiModels) N.aiModels(ai.provider); };
     window.WisprModelList = (id, list) => {
       if (id !== ai.provider) return;
       fill(list);
-      if (!list.length) show("No model list. Connect first, then Refresh.", false);
+      if (!list.length && asked) show("No model list. Connect first, then Refresh.", false);
+      asked = false;
     };
-    $("aiRefresh").onclick = e => { e.preventDefault(); show("Fetching models…"); load(); };
+    $("aiRefresh").onclick = e => { e.preventDefault(); asked = true; show("Fetching models…"); load(); };
     $("aiPick").onchange = e => { N.aiSave(ai.provider + "Model", e.target.value); show("Saved ✓"); };
     const open = () => { show(); load(); if (!$("aiDlg").open) $("aiDlg").showModal(); };
     window.WisprOpenAi = open;
