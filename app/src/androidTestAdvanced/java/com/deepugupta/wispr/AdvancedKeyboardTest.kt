@@ -45,6 +45,13 @@ class AdvancedKeyboardTest {
             see(By.text("English"))
             Thread.sleep(2000) // the word list loads in the background
             shot("1-letters")
+            // Undo must still be there for a second tap, not covered by suggestions
+            key("T"); key("h")
+            see(By.desc("Show tools")).click()
+            see(By.desc("Undo")).click(); Thread.sleep(800)
+            see(By.desc("Undo"))
+            box().text = ""
+            Thread.sleep(800)
             // a new sentence starts with a capital, and a slip is put right on space
             key("T"); key("e"); key("h"); key("English")
             typed("The ")

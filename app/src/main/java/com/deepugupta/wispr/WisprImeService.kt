@@ -246,8 +246,8 @@ class WisprImeService : InputMethodService() {
         pendingSearch = ""
         panelOpen = false
 
-        outer.addView(box, FrameLayout.LayoutParams(-1, -2))
-        outer.addView(panelBox, FrameLayout.LayoutParams(-1, panelHeight(300)))
+        outer.addView(box, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        outer.addView(panelBox, FrameLayout.LayoutParams(-1, panelHeight(300), Gravity.BOTTOM))
         return outer
     }
 
@@ -612,8 +612,8 @@ class WisprImeService : InputMethodService() {
                 web.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
                     override fun onComplete(requestId: Long) {
                         if (!panelOpen) return
-                        keyboardBox?.visibility = View.GONE
-                        box.popIn()
+                        // the keys stay under the rising panel: no blank flash between the two
+                        box.popIn { if (panelOpen) keyboardBox?.visibility = View.GONE }
                     }
                 })
             }
@@ -627,11 +627,10 @@ class WisprImeService : InputMethodService() {
     private fun closeMiniPanel() {
         panelOpen = false
         hideAd()
+        keyboardBox?.visibility = View.VISIBLE // already there as the panel fades away
         panelBox?.popOut {
             panelJs("window.WisprPanelTab&&WisprPanelTab('home')") // stops its mic; only once out of sight
             panelBox?.visibility = View.GONE
-            keyboardBox?.visibility = View.VISIBLE
-            keyboardBox?.popIn()
             showMode()
         }
     }

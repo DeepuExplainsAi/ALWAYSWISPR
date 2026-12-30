@@ -72,7 +72,7 @@ async function exec(path, init, customBase) {
   if (code === 401) throw new GroqError(`Provider didn't accept this key (401). ${apiMsg || "It may be deleted or mistyped."}`, false, { auth: true, code });
   if (code === 403) throw new GroqError(`Provider blocked the request (403). ${apiMsg || "Your account or network may be restricted."} Turn off VPN / try another network.`, false, { auth: true, code });
   if (code === 429 && dailyFlag)
-    throw new GroqError("Today's free limit for this model is used up. Switching to fallback model…", false, { code, retryAfterMs: wait, isDailyLimit: true });
+    throw new GroqError(`Daily free limit used up.${wait > 60000 ? ` Try again in ${Math.floor(wait / 3600000)}h ${Math.floor(wait / 60000) % 60}m.` : ""}`, false, { code, retryAfterMs: wait, isDailyLimit: true });
   if (code === 429) throw new GroqError("Free-plan rate limit hit, cooling down…", true, { code, retryAfterMs: wait, isDailyLimit: false });
   if (code === 413) throw new GroqError("Too big for provider. Try a shorter recording / smaller text.", false, { code });
   if (code === 408 || (code >= 500 && code <= 599)) throw new GroqError("Provider is busy right now.", true, { code });

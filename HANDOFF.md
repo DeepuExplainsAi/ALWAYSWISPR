@@ -3,7 +3,14 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: owner feedback on 5.9.7 (2026-12-30), then a new release page entry. Reply in Hinglish.
+## NOW: owner asked (2026-12-30) to finish and release 5.9.8 STABLE; why do limits run out? Reply in Hinglish.
+Changed: Undo/Redo no longer covered by suggestions; keyboard AI panel crossfade; daily-limit message gives retry time;
+device.yml uses GROQ_TEST_KEY only with the manual `groq` input (pushes never spend it). Stable notes written.
+Next: device test (34+36) green -> tag v5.9.8 and desktop-v5.9.8 -> verify release assets.
+Not done: English+Hindi -> all English (needs owner's real audio); glide typing accuracy (needs example words);
+fewer Groq calls in the app (unchanged); smooth animation for other sections; nothing checked on owner's phone.
+
+## Before: owner feedback on 5.9.7 (2026-12-30), then a new release page entry. Reply in Hinglish.
 Priority order:
 1. 30s dictation takes 2-3 min, sometimes half text / "Didn't catch that, Retry" (good network). Polish mode.
 2. English then Hindi came out all English (probe: large-v3 auto keeps both on a clean synthetic clip, so check the text stage).

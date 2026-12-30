@@ -90,6 +90,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     /** What autocorrect replaced, so one Delete brings it back. */
     private var fixed: Pair<String, String>? = null
     private var glided: String? = null
+    private var undoing = false // suggestions must not cover Undo/Redo between two taps
 
     private lateinit var keys: KeysView
     private lateinit var chips: List<TextView>
@@ -438,7 +439,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         }
         plain = secret || field.isNotEmpty() || type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0
         if (same) return update()
-        shift = 0; selecting = false; fixed = null; glided = null
+        shift = 0; selecting = false; fixed = null; glided = null; undoing = false
         show(if (numeric(cls)) Page.NUMBERS else Page.LETTERS)
         update()
     }
@@ -496,6 +497,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     }
 
     override fun delete(action: Int, x: Float) {
+        undoing = false
         val e = MotionEvent.obtain(0, SystemClock.uptimeMillis(), action, x, 0f, 0)
         // inside a search they work on the typed words, never on the app's text
         (if (query != null) queryDelete else deleteKey).onTouch(dummy, e)
@@ -514,6 +516,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     /** Ctrl+Z / Ctrl+Shift+Z: the app's own history, so typed, pasted and dictated text all come back. */
     private fun history(redo: Boolean) {
         fixed = null; glided = null
+        undoing = true
+        suggest(emptyList())
         val ctrl = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
         press(KeyEvent.KEYCODE_Z, if (redo) ctrl or KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else ctrl)
     }
@@ -528,6 +532,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         status.text = ""
         retry.visibility = View.GONE
         val id = key.id
+        if (id != ":undo" && id != ":redo") undoing = false
         if (query != null && key.action && id !in SEARCH_KEYS) endSearch()
         if (!key.action) return type(if (shift > 0 && page == Page.LETTERS && id.length == 1) id[0].uppercaseChar().toString() else id)
         fun flip(k: String) { store.put(k, !store.bool(k)); show(page) }
@@ -686,6 +691,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         val c = ic ?: return false
         val found = dict?.glide(trace, keys, keyWidth, 4).orEmpty()
         if (found.isEmpty()) return false
+        undoing = false
         val before = c.getTextBeforeCursor(1, 0)?.toString().orEmpty()
         val space = if (before.isEmpty() || before[0].isWhitespace() || before[0] in "([{\"'") "" else " "
         val word = found[0].let { if (shift == 2) it.uppercase() else if (shift == 1) it.replaceFirstChar(Char::uppercase) else it }
@@ -828,6 +834,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             val want = if (store.bool("kbCaps") && !plain && info != null && (ic?.getCursorCapsMode(info.inputType) ?: 0) != 0) 1 else 0
             if (want != shift && SystemClock.uptimeMillis() - shiftAt > 600) { shift = want; keys.shifted = want > 0 }
         }
+        if (undoing) return suggest(emptyList())
         glided?.let {
             if (ic?.getTextBeforeCursor(it.length, 0)?.toString() == it) return
             glided = null // the cursor moved away: those chips belong to another word

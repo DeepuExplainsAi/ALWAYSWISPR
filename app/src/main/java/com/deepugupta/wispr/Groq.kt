@@ -106,7 +106,8 @@ object Groq {
             code == 401 -> GroqError("Provider didn't accept this key (401). ${apiMsg ?: "It may be deleted or mistyped."}", false, auth = true, code = code)
             code == 403 -> GroqError("Provider blocked the request (403). ${apiMsg ?: "Your account or network may be restricted."} Turn off VPN / try mobile data.", false, auth = true, code = code)
             code == 429 && dailyFlag ->
-                GroqError("Today's free limit for this model is used up. Switching to fallback model…", false, code = code, retryAfterMs = waitMs, isDailyLimit = true)
+                // 60 s is the parser's "unknown", so no time is claimed then
+                GroqError("Daily free limit used up.${if (waitMs > 60_000) " Try again in ${waitMs / 3_600_000}h ${waitMs / 60_000 % 60}m." else ""}", false, code = code, retryAfterMs = waitMs, isDailyLimit = true)
             code == 429 -> GroqError("Free-plan rate limit hit, cooling down…", true, code = code, retryAfterMs = waitMs, isDailyLimit = false)
             code == 413 -> GroqError("Too big for provider. Try a shorter recording / smaller text.", false, code = code)
             code == 408 || code in 500..599 -> GroqError("Provider is busy right now.", true, code = code)
