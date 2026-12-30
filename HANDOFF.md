@@ -3,7 +3,7 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: releasing v5.9.14 = optional Google key (gemini-transcribe-1, free tier 30 RPM / 300 RPD) as last voice backup on 429. Not tried with a real Google key.
+## NOW: v5.9.14 stable released (backup key Save/Test/Remove, optional Google voice backup). Not tried with a real Google or second Groq key; owner to test on his phone.
 ## Earlier: v5.9.10 stable tagged (5.9.9 content + in-app What's new fixed). Verify assets of release v5.9.10.
 Rule: update the newsDlg list in web/index.html on every release, not only RELEASE_NOTES.md.
 Not verified: owner's "closes after update" (not reproduced); English+Hindi -> all English (no Groq key in vault, not fixed);
@@ -63,7 +63,7 @@ Not verified: phone behaviour, real speech with the language filter, Polish/Tran
 chat panel/dialog on screen. Owner still on 5.9.6 reports Hindi heard as Japanese/Vietnamese: the filter needs the
 first-launch question answered.
 
-## NOW: releasing v5.9.12 = shorter backup key note, risk line removed (owner). 5.9.11 cancelled, never published. Groq AUP still forbids a second account for limits.
+## NOW: v5.9.14 stable released (backup key Save/Test/Remove, optional Google voice backup). Not tried with a real Google or second Groq key; owner to test on his phone.
 Next: owner tests on phone: Polish Hinglish text, first message, ChatGPT connect, OpenRouter.
 
 Asked: OpenRouter key only + free models; ChatGPT disconnect/reconnect and Android 404; Polish = clean up and fix
@@ -84,7 +84,7 @@ Verified: CI unit tests + release build, emulator screenshots (emoji, toolbar, m
 OpenRouter sign-in, glide feel, emoji row, clipboard order. Not done: Gboard photo crop and theme sheet. Released: v5.9.3-beta.1.
 Next: owner's feedback on glide (ask for a word that came out wrong).
 
-## NOW: releasing v5.9.12 = shorter backup key note, risk line removed (owner). 5.9.11 cancelled, never published. Groq AUP still forbids a second account for limits.
+## NOW: v5.9.14 stable released (backup key Save/Test/Remove, optional Google voice backup). Not tried with a real Google or second Groq key; owner to test on his phone.
 
 Link: https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/tag/v5.9.2-beta.2 (3 APKs + SHA256SUMS; no PC installers).
 Branch `kb/beta5` (not merged to main). Reply to owner in Hinglish, end with a list of what was done.
@@ -261,7 +261,7 @@ Still open from before: Play Protect appeal (reminder 2027-01-01).
 - Gboard notes: our panel's search suggestions have no arrow icon; the sticker tab icon differs.
 - Basic (non-Advanced) voice keyboard keeps the orange orb: ask before changing the brand colour.
 
-## NOW: releasing v5.9.12 = shorter backup key note, risk line removed (owner). 5.9.11 cancelled, never published. Groq AUP still forbids a second account for limits.
+## NOW: v5.9.14 stable released (backup key Save/Test/Remove, optional Google voice backup). Not tried with a real Google or second Groq key; owner to test on his phone.
 Branch `kb/beta5`. Deliver as v5.9.0-beta.7 pre-release only. Nothing ticked until verified.
 Screenshots: todo attachments 1000105245-54. Screen recording = Gboard's Third Party Notices list (seen).
 - [ ] App screens: old (pre-5.9) look; keyboard stays Gboard-like.
