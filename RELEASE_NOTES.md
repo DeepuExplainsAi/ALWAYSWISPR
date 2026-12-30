@@ -1,6 +1,9 @@
 ## Wispr v5.9.5-beta.1
 
-- Photo theme closer to Gboard: shaded top bar, muted icons, pill space bar, medium letters, black navigation area.
+- Polish only tidies your words: no translating, no rewriting, no lists.
+- Faster typing after you speak: no waiting and retrying for Polish.
+- Bolder, shadowed letters on photo themes.
+- Photo theme is clearer: shaded top bar, muted icons, pill space bar, medium letters, black navigation area.
 - ChatGPT sign-in: the one-time code is exchanged once, Wispr stays awake while you are in the browser, no address pasting.
 - Main page: AI setup is a small button again, and the What's new card's Got it button stays visible.
 - Pre-release: ChatGPT sign-in is still not confirmed on a real account.
@@ -16,7 +19,7 @@ Installing one replaces the other; your key and settings stay. If Play Protect w
 
 ## Wispr v5.9.4
 
-- Theme screen like Gboard: photo, crop, brightness, preview, key borders, Apply, back to typing.
+- Theme screen: photo, crop, brightness, preview, key borders, Apply, back to typing.
 - Ask AI on the keyboard: ChatGPT, OpenRouter, any OpenAI-compatible server or Groq, with a Test connection button.
 - AI chat has more room on the keyboard; delete keys hold to repeat and swipe to cut.
 - Emoji in one scroll, optional emoji row, clipboard shows the latest copy first, more Hinglish words for glide.

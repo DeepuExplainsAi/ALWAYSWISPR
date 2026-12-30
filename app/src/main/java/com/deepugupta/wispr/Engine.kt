@@ -119,7 +119,7 @@ object Engine {
             val key = st.apiKey
             if (key.isBlank()) throw GroqError("Add your Groq / API key in the Wispr app first.", false, auth = true)
             val base = st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
-            if (base == Groq.DEFAULT_BASE) syncModels(key)
+            if (base == Groq.DEFAULT_BASE) pool.execute { syncModels(key) } // never hold up the words
             val item = st.item(id) ?: throw GroqError("That recording is gone.", false)
             st.patchItem(id) { it.put("status", "pending"); it.remove("err") }
             val mode = item.optString("mode").ifEmpty { st.str("mode") }
@@ -135,8 +135,7 @@ object Engine {
                 val r = raw
                 st.patchItem(id) { it.put("raw", r) }
             }
-            var shaped = shape(app, st, key, raw, mode, base, typed, onStatus)
-            if (mode == "polish") shaped = Parallel.layout(shaped)
+            val shaped = shape(app, st, key, raw, mode, base, typed, onStatus)
             if (shaped.isBlank()) throw NoSpeech()
             val text = st.applySpell(shaped)
             st.patchItem(id) { it.put("status", "ok"); it.put("text", text); it.remove("raw") }
@@ -223,7 +222,7 @@ object Engine {
 
         for (m in chain) {
             try {
-                val llmOut = Groq.chat(key, m, enrichedSystem, rawText, base)
+                val llmOut = Groq.chat(key, m, enrichedSystem, rawText, base, quick = !isTranslateMode)
                 val guarded = TranscriptCore.applyPostProcessGuards(rawText, llmOut, enrichedSystem, isTranslateMode)
                 return guarded
             } catch (e: GroqError) {
@@ -248,7 +247,8 @@ object Engine {
 
         fun runGuarded(sys: String, input: String, translate: Boolean = false): String {
             val res = try {
-                withRetry(app, onStatus) { chatAnyGuarded(st, key, sys, input, base, translate, typed) }
+                if (translate) withRetry(app, onStatus) { chatAnyGuarded(st, key, sys, input, base, true, typed) }
+                else chatAnyGuarded(st, key, sys, input, base, false, typed)
             } catch (e: GroqError) {
                 // The caller then types the words as heard: say why.
                 val why = if (e.code == 429) "Groq AI limit reached" else e.message.orEmpty().take(80).trimEnd('.')
@@ -318,7 +318,7 @@ object Engine {
     internal fun forceRoman(app: Context, st: Store, key: String, text: String, base: String = Groq.DEFAULT_BASE, onStatus: (String) -> Unit): String {
         if (!Translit.hasNonLatinIndic(text)) return text
         val second = try {
-            withRetry(app, onStatus) { chatAnyGuarded(st, key, Prompts.ROMAN, text, base).text }
+            chatAnyGuarded(st, key, Prompts.ROMAN, text, base).text
         } catch (e: GroqError) { text }
         return if (Translit.hasNonLatinIndic(second)) Translit.toRoman(second) else second
     }

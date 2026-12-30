@@ -150,7 +150,7 @@ class ThemeActivity : Activity() {
     /** Same proportions as the keyboard itself. */
     private val rowDp: Float get() {
         val m = resources.displayMetrics
-        val share = when (store.str("kbHeight")) { "XS" -> 0.10f; "S" -> 0.11f; "L" -> 0.133f; "Gboard" -> 0.14f; "XL" -> 0.145f; else -> 0.121f }
+        val share = when (store.str("kbHeight")) { "XS" -> 0.10f; "S" -> 0.11f; "L" -> 0.133f; "L+", "Gboard" -> 0.14f; "XL" -> 0.145f; else -> 0.121f }
         return (minOf(m.widthPixels, m.heightPixels) / m.density * share).coerceIn(32f, 68f)
     }
 

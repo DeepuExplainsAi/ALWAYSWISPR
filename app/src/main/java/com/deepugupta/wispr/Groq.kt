@@ -73,11 +73,11 @@ object Groq {
         return k.filter { it.code in 33..126 }
     }
 
-    private fun exec(req: Request): String {
+    private fun exec(req: Request, seconds: Long = 0): String {
         var waitMs = 0L
         var isDaily = false
         val (code, body) = try {
-            http.newCall(req).execute().use { r ->
+            http.newCall(req).apply { if (seconds > 0) timeout().timeout(seconds, TimeUnit.SECONDS) }.execute().use { r ->
                 if (r.code == 429) {
                     val rl = CooldownManager.parseRateLimit(
                         r.header("x-ratelimit-remaining-requests"),
@@ -120,8 +120,8 @@ object Groq {
     private fun get(key: String, path: String, baseUrl: String = DEFAULT_BASE): String =
         exec(Request.Builder().url(normalizeBase(baseUrl) + path).header("Authorization", "Bearer $key").get().build())
 
-    private fun postJson(key: String, path: String, body: JSONObject, baseUrl: String = DEFAULT_BASE): String =
-        exec(Request.Builder().url(normalizeBase(baseUrl) + path).header("Authorization", "Bearer $key").post(body.toString().toRequestBody(JSON_TYPE)).build())
+    private fun postJson(key: String, path: String, body: JSONObject, baseUrl: String = DEFAULT_BASE, seconds: Long = 0): String =
+        exec(Request.Builder().url(normalizeBase(baseUrl) + path).header("Authorization", "Bearer $key").post(body.toString().toRequestBody(JSON_TYPE)).build(), seconds)
 
     fun verify(key: String, baseUrl: String = DEFAULT_BASE) { get(key, "models", baseUrl) }
 
@@ -165,12 +165,14 @@ object Groq {
     }
 
     /** Dictation clean-up / translation: one system prompt + the dictated text. */
-    fun chat(key: String, model: String, system: String, text: String, baseUrl: String = DEFAULT_BASE): String {
+    fun chat(key: String, model: String, system: String, text: String, baseUrl: String = DEFAULT_BASE, quick: Boolean = false): String {
         val msgs = JSONArray()
             .put(JSONObject().put("role", "system").put("content", system))
             .put(JSONObject().put("role", "user").put("content", "<dictation>\n$text\n</dictation>"))
-        val maxOut = (text.length * 2 + 1536).coerceAtMost(4096)
-        return complete(key, model, msgs, 0.1, maxOut, baseUrl)
+        // a small ceiling: the free plan counts it against the per-minute limit
+        val maxOut = (text.length + 1024).coerceAtMost(4096)
+        val seconds = if (quick) (8 + text.length / 200L).coerceAtMost(20) else 0
+        return complete(key, model, msgs, 0.1, maxOut, baseUrl, seconds)
     }
 
     /** Edit Mode: transform selected text with a spoken voice command. */
@@ -186,10 +188,10 @@ object Groq {
     /**
      * Any chat/completions call. Sends optional reasoning params first and retries without them if refused.
      */
-    fun complete(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, baseUrl: String = DEFAULT_BASE): String = try {
-        completeOnce(key, model, messages, temperature, maxTokens, extras = true, baseUrl = baseUrl)
+    fun complete(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, baseUrl: String = DEFAULT_BASE, seconds: Long = 0): String = try {
+        completeOnce(key, model, messages, temperature, maxTokens, extras = true, baseUrl = baseUrl, seconds = seconds)
     } catch (e: GroqError) {
-        if (e.badParam) completeOnce(key, model, messages, temperature, maxTokens, extras = false, baseUrl = baseUrl) else throw e
+        if (e.badParam) completeOnce(key, model, messages, temperature, maxTokens, extras = false, baseUrl = baseUrl, seconds = seconds) else throw e
     }
 
     /** Chat on any OpenAI-compatible server: only the fields they all accept. */
@@ -210,14 +212,14 @@ object Groq {
         }
     }
 
-    private fun completeOnce(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, extras: Boolean, baseUrl: String): String {
+    private fun completeOnce(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, extras: Boolean, baseUrl: String, seconds: Long): String {
         val p = JSONObject().put("model", model).put("messages", messages)
             .put("temperature", temperature).put("max_completion_tokens", maxTokens)
         if (extras) {
-            if (model.startsWith("openai/gpt-oss")) p.put("reasoning_effort", if (model.endsWith("120b")) "medium" else "low")
+            if (model.startsWith("openai/gpt-oss")) p.put("reasoning_effort", "low")
             if (model.startsWith("qwen/")) p.put("reasoning_format", "hidden")
         }
-        return reply(postJson(key, "chat/completions", p, baseUrl))
+        return reply(postJson(key, "chat/completions", p, baseUrl, seconds))
     }
 
     private fun reply(body: String): String {

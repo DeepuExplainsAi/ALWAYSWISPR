@@ -70,7 +70,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
 
     private class Cell(val key: Key, val r: RectF)
     private var cells = emptyList<Cell>()
-    private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private val medium = Typeface.create("sans-serif-medium", Typeface.BOLD)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val trail = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val path = Path()
@@ -190,6 +190,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             paint.typeface = if (special && k.action) Typeface.DEFAULT_BOLD else if (photo) medium else Typeface.DEFAULT
             if (k.id == Layouts.SPACE) paint.color = colors.hint
             fit(label, s.r.width() - 4 * gapX)
+            if (photo) paint.setShadowLayer(2.5f * dp, 0f, dp, 0xB0000000.toInt())
             // drawn icons, not emoji, so they stay grey like Gboard's
             val drawn = when (k.id) { Layouts.SHIFT -> shiftIcon; Layouts.DEL -> delIcon; Layouts.ENTER -> if (searching) searchIcon else enterIcon; else -> null }
             if (drawn != null) {
@@ -197,10 +198,11 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
                 drawn.setTint(if (solid) colors.onAccent else colors.ink)
                 val half = (if (k.id == Layouts.SHIFT && shifted) 14f else 12f) * dp
                 drawn.setBounds((s.r.centerX() - half).toInt(), (s.r.centerY() - half).toInt(), (s.r.centerX() + half).toInt(), (s.r.centerY() + half).toInt())
-                drawn.alpha = if (photo && !solid) 200 else 255
+                drawn.alpha = 255
                 drawn.draw(c)
             } else if (k.id == ":lang") grey(c, ":langs", s.r.centerX(), s.r.centerY(), 11f * dp)
             else c.drawText(label, s.r.centerX(), s.r.centerY() - (paint.ascent() + paint.descent()) / 2, paint)
+            paint.clearShadowLayer()
             if (k.alt == Layouts.EMOJI) {
                 grey(c, ":emoji", s.r.centerX(), s.r.top + s.r.height() * 0.28f, 7f * dp)
             }

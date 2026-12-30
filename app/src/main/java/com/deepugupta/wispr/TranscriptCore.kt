@@ -304,7 +304,7 @@ object TranscriptCore {
     /** Spoken Hindi came back as English. */
     private fun translated(raw: String, out: String): Boolean {
         val said = hindiWords(raw.split(CORRECTION).last()) // taken-back words do not count
-        return said >= 3 && !Translit.hasNonLatinIndic(out) && hindiWords(out) < said * 0.4
+        return said >= 3 && !Translit.hasNonLatinIndic(out) && hindiWords(out) < said * 0.7
     }
 
     /** The model replied to the speaker, or dropped a big part of what was said. */
