@@ -415,7 +415,10 @@ class WisprImeService : InputMethodService() {
     private fun tintNavBar() {
         if (Build.VERSION.SDK_INT < 30) return
         val light = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-        window.window?.insetsController?.setSystemBarsAppearance(if (store.bool("kbDark")) 0 else light, light)
+        val photo = BuildConfig.ADVANCED && store.str("kbTheme") == Themes.PHOTO
+        @Suppress("DEPRECATION")
+        if (photo) window.window?.navigationBarColor = Color.BLACK // the picture ends above the bar
+        window.window?.insetsController?.setSystemBarsAppearance(if (photo || store.bool("kbDark")) 0 else light, light)
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {

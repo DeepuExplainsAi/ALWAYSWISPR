@@ -70,7 +70,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
 
     private class Cell(val key: Key, val r: RectF)
     private var cells = emptyList<Cell>()
-    private val medium = Typeface.create("sans-serif-medium", Typeface.BOLD)
+    private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val trail = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val path = Path()
@@ -186,11 +186,14 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             c.drawRoundRect(s.r.left + gapX, s.r.top + gapY, s.r.right - gapX, s.r.bottom - gapY, corner, corner, paint)
             paint.color = if (solid) colors.onAccent else colors.ink
             val label = shownLabel(k)
-            paint.textSize = if (k.action && label.length > 1) 15f * dp else rowHeight * (if (photo) 0.47f else 0.5f) * dp
+            paint.textSize = if (k.action && label.length > 1) 15f * dp else rowHeight * 0.5f * dp
             paint.typeface = if (special && k.action) Typeface.DEFAULT_BOLD else if (photo) medium else Typeface.DEFAULT
-            if (k.id == Layouts.SPACE) paint.color = colors.hint
+            if (k.id == Layouts.SPACE) {
+                paint.color = colors.hint
+                if (photo) { paint.textSize = rowHeight * 0.3f * dp; paint.typeface = medium }
+            }
             fit(label, s.r.width() - 4 * gapX)
-            if (photo) paint.setShadowLayer(2.5f * dp, 0f, dp, 0xB0000000.toInt())
+            if (photo) paint.setShadowLayer(1.5f * dp, 0f, 0.7f * dp, 0xD0000000.toInt())
             // drawn icons, not emoji, so they stay grey like Gboard's
             val drawn = when (k.id) { Layouts.SHIFT -> shiftIcon; Layouts.DEL -> delIcon; Layouts.ENTER -> if (searching) searchIcon else enterIcon; else -> null }
             if (drawn != null) {
@@ -198,7 +201,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
                 drawn.setTint(if (solid) colors.onAccent else colors.ink)
                 val half = (if (k.id == Layouts.SHIFT && shifted) 14f else 12f) * dp
                 drawn.setBounds((s.r.centerX() - half).toInt(), (s.r.centerY() - half).toInt(), (s.r.centerX() + half).toInt(), (s.r.centerY() + half).toInt())
-                drawn.alpha = 255
+                drawn.alpha = if (photo && !solid) 170 else 255
                 drawn.draw(c)
             } else if (k.id == ":lang") grey(c, ":langs", s.r.centerX(), s.r.centerY(), 11f * dp)
             else c.drawText(label, s.r.centerX(), s.r.centerY() - (paint.ascent() + paint.descent()) / 2, paint)
