@@ -461,6 +461,13 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     }
 
     private fun show(p: Page) {
+        // a new page rises in softly; redrawing the same one (Shift, a menu switch) stays still
+        if (p != page) {
+            keys.animate().cancel()
+            keys.alpha = 0.3f
+            keys.translationY = 10f * ime.resources.displayMetrics.density
+            keys.animate().alpha(1f).translationY(0f).setDuration(140).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        }
         page = p
         keys.glide = store.bool("kbGlide") && !secret && field.isEmpty() && (english || lang.code == "hi_abc") && query == null
         keys.slots = if (store.bool("kbNumRow") || secret) 5 else 4

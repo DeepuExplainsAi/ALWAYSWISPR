@@ -123,7 +123,8 @@ class Dict {
     }
 
     /**
-     * Glide typing: the words whose path over the keys is closest to the finger's.
+     * Glide typing, after the SHARK2 idea FlorisBoard (Apache-2.0) uses: a word is scored by how near the finger went to
+     * its keys (location), how alike the two drawings are wherever they sit (shape), and how common the word is.
      * [trace] is the finger path and [keys] the key centres, both in the same units; [keyWidth] scales the errors.
      */
     fun glide(trace: List<Pair<Float, Float>>, keys: Map<Char, Pair<Float, Float>>, keyWidth: Float, n: Int = 3): List<String> {
@@ -132,6 +133,7 @@ class Dict {
         val starts = near(trace.first())
         val ends = near(trace.last())
         val drawn = resample(trace)
+        val drawnShape = shape(drawn)
         val length = length(trace)
         val found = ArrayList<Pair<Float, String>>()
         for ((w, f) in freq) {
@@ -146,15 +148,42 @@ class Dict {
                 last = c
             }
             if (path.size < 2) continue
-            val ideal = length(path)
-            if (abs(ideal - length) > maxOf(length * 0.35f, keyWidth * 1.5f)) continue
-            val shape = resample(path)
+            if (abs(length(path) - length) > maxOf(length * 0.35f, keyWidth * 1.5f)) continue
+            val ideal = resample(path)
             var off = 0f
-            for (i in shape.indices) off += hypot(shape[i].first - drawn[i].first, shape[i].second - drawn[i].second)
-            off /= shape.size * keyWidth
-            if (off < 1.2f) found.add(off - ln(f + 1f) * 0.07f to w)
+            var weighted = 0f
+            var weights = 0f
+            for (i in ideal.indices) {
+                val d = distance(ideal[i], drawn[i])
+                val weight = if (i < ENDS || i >= ideal.size - ENDS) 3f else 1f // people aim at the first and last key
+                off += d
+                weighted += d * weight
+                weights += weight
+            }
+            if (off / ideal.size >= 1.2f * keyWidth) continue
+            val idealShape = shape(ideal)
+            var other = 0f
+            for (i in idealShape.indices) other += distance(idealShape[i], drawnShape[i])
+            val s = other / idealShape.size / SHAPE_STD
+            val l = weighted / weights / keyWidth / LOCATION_STD
+            found.add((s * s + l * l) / 2 - FREQUENCY * f / 255f to w)
         }
         return found.sortedBy { it.first }.take(n).map { cased(it.second, "") }
+    }
+
+    private fun distance(a: Pair<Float, Float>, b: Pair<Float, Float>) = hypot(a.first - b.first, a.second - b.second)
+
+    /** Centred on its own middle and scaled by its longer side, so only the drawing is left. */
+    private fun shape(p: List<Pair<Float, Float>>): List<Pair<Float, Float>> {
+        var x = 0f; var y = 0f
+        var left = p[0].first; var right = left; var top = p[0].second; var bottom = top
+        for ((px, py) in p) {
+            x += px; y += py
+            left = minOf(left, px); right = maxOf(right, px); top = minOf(top, py); bottom = maxOf(bottom, py)
+        }
+        x /= p.size; y /= p.size
+        val side = maxOf(right - left, bottom - top, 1f)
+        return p.map { (it.first - x) / side to (it.second - y) / side }
     }
 
     private fun length(p: List<Pair<Float, Float>>): Float {
@@ -189,7 +218,12 @@ class Dict {
     }
 
     private companion object {
-        const val SAMPLES = 32
+        const val SAMPLES = 64
+        /** Glide scoring, tuned on simulated swipes over these word lists. */
+        const val ENDS = 4
+        const val SHAPE_STD = 0.11f
+        const val LOCATION_STD = 0.35f
+        const val FREQUENCY = 6f
         const val COMMON = 90
         const val LEARNED = 140
         /** Hinglish as it is typed in a hurry, and the word meant: offered as a suggestion, never forced. */

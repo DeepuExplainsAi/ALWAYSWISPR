@@ -343,3 +343,13 @@ test("stutters and taken-back Hindi are not treated as translation", () => {
   assert.ok(!why("The men, men, men arrived at noon.", "The men, men, men arrived at noon."));
   assert.notEqual(why("mujhe bank jana hai nahi nahi send the file", "Send the file."), "translated");
 });
+
+test("the backup key gets its own turn and cooldown for each model", () => {
+  const Cooldown = require("../main/cooldown");
+  const st = (v) => ({ str: (k) => v[k] || "" });
+  assert.deepStrictEqual(Cooldown.routes(st({ key2: "b" }), "a", ["m"]).map((r) => r.slice(1)), [["m", "a"], ["m", "b"]]);
+  assert.strictEqual(Cooldown.routes(st({ key2: "b", baseUrl: "http://x" }), "a", ["m"]).length, 1);
+  Cooldown.setCooldown("m", 60000);
+  assert.deepStrictEqual(Cooldown.routes(st({ key2: "b" }), "a", ["m"]).map((r) => r[2]), ["b"]);
+  Cooldown.clear?.();
+});
