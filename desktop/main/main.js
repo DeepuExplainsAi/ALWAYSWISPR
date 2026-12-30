@@ -425,6 +425,7 @@ const aiBridge = {
   aiSave(key, value) {
     const v = String(value).trim();
     if (key === "groq") { if (v) st.apiKey = v; }
+    else if (key === "groq2") st.put("key2", v);
     else if (key === "orKey" || key === "cxKey") { if (v) st.put(key, v); }
     else if (key === "groqModel") { if (v) st.put("chatModel", v); }
     else if (["aiProvider", "gptModel", "orModel", "cxUrl", "cxModel"].includes(key)) st.put(key, v);
@@ -578,6 +579,7 @@ app.on("window-all-closed", () => {}); // lives in the tray
 if (gotLock) app.whenReady().then(() => {
   crypto.init(app.getPath("userData"), require("electron").safeStorage);
   st = new Store(app.getPath("userData"));
+  Groq.usage.on = (voice) => st.countUse(voice);
   clips = require("./clips").make(app.getPath("userData"), clipboard);
   setInterval(() => clips.poll(), 1000); // desktop systems have no "clipboard changed" event
   Engine.env.online = () => require("electron").net.isOnline();

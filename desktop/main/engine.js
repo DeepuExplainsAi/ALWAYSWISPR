@@ -48,15 +48,17 @@ async function transcribeAny(st, key, audio, lang, prompt, mime) {
   const chosen = st.str("stt");
   const baseUrl = st.str("baseUrl");
   let last = null;
-  let heardNothing = false;
-  for (const m of Cooldown.preferHealthy(Models.sttChain(chosen))) {
+  const blank = new Set();
+  for (const [id, m, k] of Cooldown.routes(st, key, Models.sttChain(chosen))) {
+    if (blank.has(m)) continue;
+    if (blank.size === 2) break; // silence: one second opinion, not the whole list
     try {
-      const t = await Groq.transcribe(key, audio, m, lang, prompt, mime, baseUrl, null, st.str("speaks"));
+      const t = await Groq.transcribe(k, audio, m, lang, prompt, mime, baseUrl, null, st.str("speaks"));
       if (t.trim()) return t;
-      heardNothing = true; // one model's blank is another's sentence
+      blank.add(m); // one model's blank is another's sentence
     } catch (e) {
       if (e instanceof GroqError && e.code === 429) {
-        Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+        Cooldown.setCooldown(id, e.retryAfterMs, e.isDailyLimit);
         last = e;
         continue;
       }
@@ -64,7 +66,7 @@ async function transcribeAny(st, key, audio, lang, prompt, mime) {
       last = e;
     }
   }
-  if (heardNothing) return "";
+  if (blank.size) return "";
   throw last || new GroqError("No speech model available.", false);
 }
 
@@ -84,14 +86,14 @@ async function chatAnyGuarded(st, key, system, rawText, isTranslateMode = false)
   const vocab = st.vocabulary().slice(0, 40).join(", ");
   const enrichedSystem = vocab ? `${system}\nCustom vocabulary (preserve exact spelling when spoken): ${vocab}` : system;
 
-  for (const m of Cooldown.preferHealthy(Models.textChain(chosen))) {
+  for (const [id, m, k] of Cooldown.routes(st, key, Models.textChain(chosen))) {
     try {
-      const llmOut = await Groq.chat(key, m, enrichedSystem, rawText, baseUrl);
+      const llmOut = await Groq.chat(k, m, enrichedSystem, rawText, baseUrl);
       const guarded = TranscriptCore.applyPostProcessGuards(rawText, llmOut, enrichedSystem, isTranslateMode);
       return guarded;
     } catch (e) {
       if (e instanceof GroqError && e.code === 429) {
-        Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+        Cooldown.setCooldown(id, e.retryAfterMs, e.isDailyLimit);
         last = e;
         continue;
       }
@@ -171,13 +173,13 @@ async function editText(st, selectedText, voiceCommand, onStatus = noop) {
     const baseUrl = st.str("baseUrl");
     const out = await withRetry(onStatus, async () => {
       let last = null;
-      for (const m of Cooldown.preferHealthy(Models.textChain(st.str("llm")))) {
+      for (const [id, m, k] of Cooldown.routes(st, key, Models.textChain(st.str("llm")))) {
         try {
-          const res = await Groq.commandTransform(key, m, selectedText, voiceCommand, P.COMMAND_MODE, baseUrl);
+          const res = await Groq.commandTransform(k, m, selectedText, voiceCommand, P.COMMAND_MODE, baseUrl);
           return TranscriptCore.sanitizePostProcessed(res, selectedText);
         } catch (e) {
           if (e instanceof GroqError && e.code === 429) {
-            Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+            Cooldown.setCooldown(id, e.retryAfterMs, e.isDailyLimit);
             last = e;
             continue;
           }

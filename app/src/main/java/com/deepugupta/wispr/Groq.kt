@@ -93,7 +93,11 @@ object Groq {
         } catch (e: IOException) {
             throw GroqError("Couldn't reach AI provider. Check your internet.", true)
         }
-        if (code in 200..299) return body
+        if (code in 200..299) {
+            val path = req.url.encodedPath
+            if (path.endsWith("/transcriptions")) onUse(true) else if (path.endsWith("/completions")) onUse(false)
+            return body
+        }
         val err = runCatching { JSONObject(body).getJSONObject("error") }.getOrNull()
         val apiMsg = err?.optString("message")?.takeIf { it.isNotBlank() }
         val apiCode = err?.optString("code").orEmpty()
@@ -123,6 +127,9 @@ object Groq {
 
     private fun postJson(key: String, path: String, body: JSONObject, baseUrl: String = DEFAULT_BASE, seconds: Long = 0): String =
         exec(Request.Builder().url(normalizeBase(baseUrl) + path).header("Authorization", "Bearer $key").post(body.toString().toRequestBody(JSON_TYPE)).build(), seconds)
+
+    /** Told about every answered request (true: voice), for the usage count. */
+    var onUse: (Boolean) -> Unit = {}
 
     fun verify(key: String, baseUrl: String = DEFAULT_BASE) { get(key, "models", baseUrl) }
 

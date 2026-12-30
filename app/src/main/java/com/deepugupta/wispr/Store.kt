@@ -155,6 +155,15 @@ class Store private constructor(private val app: Context) {
         get() = str("key")
         set(v) = put("key", v)
 
+    /** "day,voice,text": AI requests answered today, from this device only. */
+    fun countUse(voice: Boolean) = synchronized(lock) {
+        val day = java.time.LocalDate.now().toString()
+        val old = str("usage").split(",").takeIf { it.size == 3 && it[0] == day }
+        val v = (old?.get(1)?.toIntOrNull() ?: 0) + if (voice) 1 else 0
+        val t = (old?.get(2)?.toIntOrNull() ?: 0) + if (voice) 0 else 1
+        put("usage", "$day,$v,$t")
+    }
+
     fun isDark(): Boolean = synchronized(lock) {
         if (settings.has("dark")) settings.optBoolean("dark")
         else (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
@@ -164,11 +173,12 @@ class Store private constructor(private val app: Context) {
     fun publicJson(): String {
         val o = JSONObject()
         synchronized(lock) {
-            for ((k, v) in DEF) if (k != "key") o.put(k, if (settings.has(k)) settings.get(k) else v)
+            for ((k, v) in DEF) if (k != "key" && k != "key2") o.put(k, if (settings.has(k)) settings.get(k) else v)
         }
         o.put("dark", isDark())
         val key = apiKey
         o.put("hasKey", key.isNotBlank())
+        o.put("hasBackup", str("key2").isNotBlank())
         o.put("keyHint", if (key.length > 8) "gsk_…" + key.takeLast(4) else "")
         o.put("version", BuildConfig.VERSION_NAME)
         o.put("owner", Owner.NAME)
@@ -177,7 +187,7 @@ class Store private constructor(private val app: Context) {
 
     /** Whitelisted and type-checked. The UI can never write the key through this. */
     fun putFromUi(k: String, v: Any?): Boolean {
-        if (k == "key") return false
+        if (k == "key" || k == "key2" || k == "usage") return false
         val def = DEF[k] ?: return false
         return when {
             def is Boolean && v is Boolean -> { if (k == "kbDark") put("kbTheme", ""); put(k, v); true }
@@ -285,7 +295,7 @@ class Store private constructor(private val app: Context) {
     companion object {
         const val MAX = 40
         val DEF: Map<String, Any> = linkedMapOf<String, Any>(
-            "key" to "", "kbDark" to true, "kbTheme" to "", "mode" to "write", "lang" to "auto", "speaks" to "", "askedSpeaks" to false, "deva" to false, "target" to "en",
+            "key" to "", "key2" to "", "usage" to "", "kbDark" to true, "kbTheme" to "", "mode" to "write", "lang" to "auto", "speaks" to "", "askedSpeaks" to false, "deva" to false, "target" to "en",
             "stt" to Models.DEFAULT_STT, "llm" to Models.DEFAULT_LLM,
             "chatModel" to Models.DEFAULT_LLM,
             "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to false,
@@ -299,7 +309,7 @@ class Store private constructor(private val app: Context) {
 
         @Volatile private var inst: Store? = null
         fun get(ctx: Context): Store = inst ?: synchronized(this) {
-            inst ?: Store(ctx.applicationContext).also { inst = it }
+            inst ?: Store(ctx.applicationContext).also { inst = it; Groq.onUse = it::countUse }
         }
     }
 }

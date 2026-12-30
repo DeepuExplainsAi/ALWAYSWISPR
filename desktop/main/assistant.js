@@ -40,14 +40,14 @@ async function completeAny(st, key, pref, chain, msgs, maxTokens) {
   const baseUrl = st.str("baseUrl");
   let last = null;
   let gone = false; // only a removed model replaces the saved choice
-  for (const m of Cooldown.preferHealthy(chain)) {
+  for (const [id, m, k] of Cooldown.routes(st, key, chain)) {
     try {
-      const out = await Groq.complete(key, m, msgs, 0.4, maxTokens, baseUrl);
+      const out = await Groq.complete(k, m, msgs, 0.4, maxTokens, baseUrl);
       if (gone && m !== st.str(pref) && !baseUrl) st.put(pref, m);
       return out;
     } catch (e) {
       if (e instanceof GroqError && e.code === 429) {
-        Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+        Cooldown.setCooldown(id, e.retryAfterMs, e.isDailyLimit);
         last = e;
         continue;
       }
@@ -62,12 +62,12 @@ async function completeAny(st, key, pref, chain, msgs, maxTokens) {
 /** The Search button: only models that can really browse, so an answer from memory never passes as a search. */
 async function searchAny(st, key, msgs) {
   let last = null;
-  for (const m of Cooldown.preferHealthy(Models.SEARCH)) {
+  for (const [id, m, k] of Cooldown.routes(st, key, Models.SEARCH)) {
     try {
-      return await Groq.search(key, m, msgs, st.str("baseUrl"));
+      return await Groq.search(k, m, msgs, st.str("baseUrl"));
     } catch (e) {
       if (!(e instanceof GroqError)) throw e;
-      if (e.code === 429) Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+      if (e.code === 429) Cooldown.setCooldown(id, e.retryAfterMs, e.isDailyLimit);
       else if (!e.modelGone) throw e;
       last = e;
     }

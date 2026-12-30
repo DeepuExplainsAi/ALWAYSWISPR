@@ -1012,6 +1012,7 @@ class WisprImeService : InputMethodService() {
                 return@post
             }
             resetUi(text.ifBlank { "Didn't catch that. Try again." })
+            if (text.contains("limit", true)) offerPhoneVoice()
             if (id.isNotEmpty()) retryKey?.apply {
                 setOnClickListener { retryDictation(id) }
                 visibility = View.VISIBLE
@@ -1033,7 +1034,22 @@ class WisprImeService : InputMethodService() {
     private fun typedSoFar(): String =
         if (secretBox()) "" else currentInputConnection?.getTextBeforeCursor(400, 0)?.toString().orEmpty()
 
+    /** The AI limit is used up: the phone's own voice typing still works. */
+    private fun offerPhoneVoice() {
+        if (Build.VERSION.SDK_INT < 28) return
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        val (id, voice) = imm.enabledInputMethodList.firstNotNullOfOrNull { ime ->
+            imm.getEnabledInputMethodSubtypeList(ime, true).firstOrNull { it.mode == "voice" }?.let { ime.id to it }
+        } ?: return
+        statusView?.apply {
+            append(" Tap here for phone voice typing.")
+            setOnClickListener { setOnClickListener(null); isClickable = false; switchInputMethod(id, voice) }
+        }
+    }
+
     private fun resetUi(msg: String) {
+        statusView?.setOnClickListener(null)
+        statusView?.isClickable = false
         show(BubbleView.Mode.IDLE)
         statusView?.text = msg
     }

@@ -57,14 +57,14 @@ object Assistant {
         val base = st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
         var last: GroqError? = null
         var gone = false // only a removed model replaces the saved choice, never a busy one
-        for (m in CooldownManager.preferHealthy(chain)) {
+        for ((id, m, k) in Engine.routes(st, key, base, chain)) {
             try {
-                val out = Groq.complete(key, m, msgs, 0.4, maxTokens, base)
+                val out = Groq.complete(k, m, msgs, 0.4, maxTokens, base)
                 if (gone && m != st.str(pref) && base == Groq.DEFAULT_BASE) st.put(pref, m)
                 return out
             } catch (e: GroqError) {
                 if (e.code == 429) {
-                    CooldownManager.setCooldown(m, e.retryAfterMs, e.isDailyLimit)
+                    CooldownManager.setCooldown(id, e.retryAfterMs, e.isDailyLimit)
                     last = e
                     continue
                 }
@@ -80,11 +80,11 @@ object Assistant {
     private fun searchAny(st: Store, key: String, msgs: JSONArray): String {
         val base = st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
         var last: GroqError? = null
-        for (m in CooldownManager.preferHealthy(Models.SEARCH)) {
+        for ((id, m, k) in Engine.routes(st, key, base, Models.SEARCH)) {
             try {
-                return Groq.search(key, m, msgs, base)
+                return Groq.search(k, m, msgs, base)
             } catch (e: GroqError) {
-                if (e.code == 429) CooldownManager.setCooldown(m, e.retryAfterMs, e.isDailyLimit)
+                if (e.code == 429) CooldownManager.setCooldown(id, e.retryAfterMs, e.isDailyLimit)
                 else if (!e.modelGone) throw e
                 last = e
             }

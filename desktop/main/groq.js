@@ -43,6 +43,8 @@ function parseWait(v) {
   return Cooldown.parseDurationMs(v) || 0;
 }
 
+const usage = { on: () => {} }; // the app counts answered requests
+
 async function exec(path, init, customBase) {
   let res, body;
   try {
@@ -51,7 +53,10 @@ async function exec(path, init, customBase) {
   } catch {
     throw new GroqError("Couldn't reach AI provider. Check your internet.", true);
   }
-  if (res.ok) return body;
+  if (res.ok) {
+    if (path.endsWith("transcriptions")) usage.on(true); else if (path.endsWith("completions")) usage.on(false);
+    return body;
+  }
   const code = res.status;
   let wait = 0;
   let isDaily = false;
@@ -173,7 +178,7 @@ async function commandTransform(key, model, selectedText, voiceCommand, commandP
   return complete(key, model, msgs, 0.2, maxOut, customBase);
 }
 
-module.exports = { search,
+module.exports = { usage, search,
   DEFAULT_BASE,
   resolveBase,
   GroqError,

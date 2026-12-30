@@ -405,6 +405,7 @@ class MainActivity : Activity() {
             val v = value.trim()
             when (key) {
                 "groq" -> if (v.isNotEmpty()) store.apiKey = v
+                "groq2" -> store.put("key2", v)
                 "orKey", "cxKey" -> if (v.isNotEmpty()) store.put(key, v)
                 "groqModel" -> if (v.isNotEmpty()) store.put("chatModel", v)
                 "aiProvider", "gptModel", "orModel", "cxUrl", "cxModel" -> store.put(key, v)

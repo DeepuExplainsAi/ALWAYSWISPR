@@ -492,6 +492,11 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       <p class="legal" style="margin-top:-8px">Free key: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></p>
       <p class="legal" style="margin-top:-8px">Saved only on this phone. Audio and text go only to Groq, with your key. GIF and sticker searches, where offered, go to KLIPY, which may show ads there.</p>
       <button class="link" id="removeKey" style="justify-self:start;color:var(--err)">Remove key from this device</button>
+      <span class="eyebrow">Backup Groq key (optional)</span>
+      <input class="field" id="key2" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false" aria-label="Backup Groq API key">
+      <p class="legal" style="margin-top:-8px">Used when the first key reaches its limit. Please use a key from a different Groq account: keys from the same account share one limit, so they don't help.</p>
+      <p class="status" id="key2Status" style="margin:-8px 0 0"></p>
+      <p class="legal" id="usage" style="margin-top:-8px"></p>
       <div class="row"><label for="sttModel">Speech engine<small>Large v3 is most accurate for fast speech</small></label>
         <select class="sel" id="sttModel"></select></div>
       <div class="row"><label for="llmModel">Polish &amp; translate<small>Groq text model</small></label>
@@ -936,9 +941,26 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     $("hindiSw").checked = !!S.deva; writesIn();
     renderPerms();
     fillKey();
+    showBackup();
     dlg.showModal();
   };
   // One box: the saved key sits in it (dots), pasting over it saves the new one.
+  const showBackup = () => {
+    S = JSON.parse(N.getSettings());
+    const [day, v, t] = (S.usage || "").split(",");
+    const today = day === new Date().toLocaleDateString("en-CA");
+    $("usage").textContent = `Used today on this device: ${today ? v : 0} voice and ${today ? t : 0} text requests.`;
+    $("key2").value = "";
+    $("key2").placeholder = S.hasBackup ? "Saved. Paste a new key, or clear to remove" : "gsk_…";
+    $("key2Status").textContent = "";
+  };
+  $("key2").onchange = e => {
+    const v = e.target.value.trim();
+    const ok = !v || (v.startsWith("gsk_") && v !== N.revealKey());
+    if (ok) { N.aiSave("groq2", v); showBackup(); }
+    $("key2Status").className = "status " + (ok ? "ok" : "err");
+    $("key2Status").textContent = ok ? (v ? "Backup key saved ✓" : "Backup key removed") : "Paste a different Groq key, starting with gsk_";
+  };
   const peekKey = on => { $("keyEdit").type = on ? "text" : "password"; $("keyShow").textContent = on ? "Hide" : "Show"; };
   const fillKey = () => { $("keyEdit").value = S.hasKey ? N.revealKey() : ""; peekKey(false); };
   $("keyShow").onclick = () => peekKey($("keyEdit").type === "password");

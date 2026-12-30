@@ -86,15 +86,14 @@ object Engine {
                 if (key.isBlank()) throw GroqError("Add your API key in the Wispr app first.", false, auth = true)
                 val base = st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
                 val out = withRetry(app, onStatus) {
-                    val chain = CooldownManager.preferHealthy(Models.textChain(st.str("llm")))
                     var last: GroqError? = null
-                    for (m in chain) {
+                    for ((id, m, k) in routes(st, key, base, Models.textChain(st.str("llm")))) {
                         try {
-                            val res = Groq.commandTransform(key, m, selectedText, voiceCommand, base)
+                            val res = Groq.commandTransform(k, m, selectedText, voiceCommand, base)
                             return@withRetry TranscriptCore.sanitizePostProcessed(res, selectedText)
                         } catch (e: GroqError) {
                             if (e.code == 429) {
-                                CooldownManager.setCooldown(m, e.retryAfterMs, e.isDailyLimit)
+                                CooldownManager.setCooldown(id, e.retryAfterMs, e.isDailyLimit)
                                 last = e
                                 continue
                             }
@@ -167,20 +166,28 @@ object Engine {
         try { Models.setLive(Groq.listModels(key)); syncedAt = System.currentTimeMillis() } catch (e: Exception) { }
     }
 
+    /** (cooldown id, model, key): each model on the main key, then on the backup one, which has its own limit if it is another account. */
+    internal fun routes(st: Store, key: String, base: String, models: List<String>): List<Triple<String, String, String>> {
+        val backup = st.str("key2").takeIf { it.isNotBlank() && it != key && base == Groq.DEFAULT_BASE }
+        val all = models.flatMap { m -> listOfNotNull(Triple(m, m, key), backup?.let { Triple("$m#backup", m, it) }) }.associateBy { it.first }
+        return CooldownManager.preferHealthy(all.keys.toList()).map { all.getValue(it) }
+    }
+
     /** Speech model with cooldown skipping and automatic fallback. */
     internal fun transcribeAny(st: Store, key: String, audio: ByteArray, lang: String, prompt: String?, base: String = Groq.DEFAULT_BASE): String {
         val chosen = st.str("stt")
         var last: GroqError? = null
-        var heardNothing = false
-        val chain = CooldownManager.preferHealthy(Models.sttChain(chosen))
-        for (m in chain) {
+        val blank = HashSet<String>()
+        for ((id, m, k) in routes(st, key, base, Models.sttChain(chosen))) {
+            if (m in blank) continue
+            if (blank.size == 2) break // silence: one second opinion, not the whole list
             try {
-                val t = Groq.transcribe(key, audio, m, lang, prompt, base, speaks = st.str("speaks"))
+                val t = Groq.transcribe(k, audio, m, lang, prompt, base, speaks = st.str("speaks"))
                 if (t.isNotBlank()) return t
-                heardNothing = true // one model's blank is another's sentence
+                blank.add(m) // one model's blank is another's sentence
             } catch (e: GroqError) {
                 if (e.code == 429) {
-                    CooldownManager.setCooldown(m, e.retryAfterMs, e.isDailyLimit)
+                    CooldownManager.setCooldown(id, e.retryAfterMs, e.isDailyLimit)
                     last = e
                     continue
                 }
@@ -188,7 +195,7 @@ object Engine {
                 last = e
             }
         }
-        if (heardNothing) return ""
+        if (blank.isNotEmpty()) return ""
         throw last ?: GroqError("No speech model available.", false)
     }
 
@@ -217,18 +224,17 @@ object Engine {
     ): TranscriptCore.GuardedOutcome {
         val chosen = st.str("llm")
         var last: GroqError? = null
-        val chain = CooldownManager.preferHealthy(Models.textChain(chosen))
         val vocabHint = st.vocabulary().take(40).joinToString(", ")
         var enrichedSystem = if (vocabHint.isNotBlank()) "$system\nCustom vocabulary (preserve exact spelling when spoken): $vocabHint" else system
 
-        for (m in chain) {
+        for ((id, m, k) in routes(st, key, base, Models.textChain(chosen))) {
             try {
-                val llmOut = Groq.chat(key, m, enrichedSystem, rawText, base, quick = !isTranslateMode)
+                val llmOut = Groq.chat(k, m, enrichedSystem, rawText, base, quick = !isTranslateMode)
                 val guarded = TranscriptCore.applyPostProcessGuards(rawText, llmOut, enrichedSystem, isTranslateMode)
                 return guarded
             } catch (e: GroqError) {
                 if (e.code == 429) {
-                    CooldownManager.setCooldown(m, e.retryAfterMs, e.isDailyLimit)
+                    CooldownManager.setCooldown(id, e.retryAfterMs, e.isDailyLimit)
                     last = e
                     continue
                 }
