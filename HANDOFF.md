@@ -3,7 +3,10 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: 5.9.7 implemented, one stable release at the end (owner). Reply in Hinglish.
+## NOW: 5.9.7 released as stable; owner: "writing is right, small slips now and then, fix later"
+Next: wait for examples of the slips (spoken words + what was typed). Device test skipped realGroq (daily limit).
+
+## Before: 5.9.7 implemented, one stable release at the end (owner). Reply in Hinglish.
 Asked: the six items (keyboard AI in keyboard chat, web on by default, live date, models per provider, languages
 question, Auto/Translate behaviour), plus Hindi typed as Vietnamese, plus a keyboard height just under M; also all languages.
 Changed: "speaks" setting + first-launch dialog; retryLanguage re-asks when Auto hears another language;
