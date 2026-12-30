@@ -3,6 +3,15 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
+## NEXT: 5.9.7 (asked after 5.9.6; no code yet; reply in Hinglish)
+Asked: Auto stays default and must tell languages apart (English speech -> English; Hindi -> Hinglish, Devanagari with toggle;
+mix stays as spoken); first-launch language question (re-confirm against Auto default); language setting in Write/Polish;
+Translate -> chosen language; keyboard Ask AI (typed/voice) answers in the keyboard chat, not the app's box; web search on
+by default; live date; models grouped by provider; then test and release stable.
+Found: synthetic clips, no prompt hint: language detected right on clean/noisy, some 1.6 s clips wrong. AUTO_HINT still
+unchanged (chat wrongly said examples were removed). itsskofficial/LiveWhisper (MIT): detect only among the user's
+languages, word-based second check (Hindi/Marathi). Next: probe with AUTO_HINT, then implement.
+
 ## NOW: 5.9.6 released as stable (Android + PC), CI green (reply in Hinglish)
 Next: owner tests on phone: Polish Hinglish text, first message, ChatGPT connect, OpenRouter.
 
