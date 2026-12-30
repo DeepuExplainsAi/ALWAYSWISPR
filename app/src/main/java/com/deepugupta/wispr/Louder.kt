@@ -2,6 +2,8 @@
 package com.deepugupta.wispr
 
 import android.media.MediaCodec
+import android.media.MediaCodecInfo
+import android.media.MediaMuxer
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import java.io.ByteArrayOutputStream
@@ -26,12 +28,17 @@ object Louder {
     /** Off only in device tests: an emulator mic hears nothing but noise. */
     @Volatile var checkVoice = true
 
-    /** A cleaned 16 kHz WAV next to [src], or [src] itself when nothing needs doing or anything goes wrong. */
+    /** A louder copy next to [src] (AAC, a WAV only if the phone cannot encode), or [src] itself when nothing needs doing. */
     fun boost(src: File, noVoice: () -> Unit = {}): File = runCatching {
         val (pcm, rate) = decode(src) ?: return src
         if (checkVoice && !hasVoice(pcm, rate)) { noVoice(); return src }
         val out = amplify(pcm, rate) ?: return src
-        File(src.path + ".wav").apply { writeBytes(out) }
+        // a WAV is five times the upload of AAC: minutes on a slow uplink
+        val small = File(src.path + ".loud.m4a")
+        if (runCatching { encode(out, small) }.isSuccess) small else {
+            small.delete()
+            File(src.path + ".wav").apply { writeBytes(out) }
+        }
     }.getOrDefault(src)
 
     /**
@@ -77,6 +84,53 @@ object Louder {
             wav.putShort((sum / step * gain).roundToInt().coerceIn(-32768, 32767).toShort())
         }
         return wav.array()
+    }
+
+    /** [wav] as made by [amplify] (44 byte header, mono 16-bit) to AAC in an MP4 file. */
+    internal fun encode(wav: ByteArray, out: File) {
+        val rate = ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN).getInt(24)
+        val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, 1).apply {
+            setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+            setInteger(MediaFormat.KEY_BIT_RATE, 48_000)
+        }
+        val c = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+        var muxer: MediaMuxer? = null
+        try {
+            c.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            c.start()
+            val m = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4).also { muxer = it }
+            val info = MediaCodec.BufferInfo()
+            var at = 44
+            var fed = false
+            var track = -1
+            var idle = 0
+            while (idle < 500) {
+                if (!fed) {
+                    val i = c.dequeueInputBuffer(10_000)
+                    if (i >= 0) {
+                        val buf = c.getInputBuffer(i)!!
+                        val n = minOf(buf.capacity(), wav.size - at) and 1.inv()
+                        buf.clear()
+                        buf.put(wav, at, n)
+                        fed = n == 0
+                        c.queueInputBuffer(i, 0, n, (at - 44) / 2 * 1_000_000L / rate, if (fed) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
+                        at += n
+                    }
+                }
+                val o = c.dequeueOutputBuffer(info, 10_000)
+                if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { track = m.addTrack(c.outputFormat); m.start() }
+                else if (o >= 0) {
+                    idle = 0
+                    if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) m.writeSampleData(track, c.getOutputBuffer(o)!!, info)
+                    c.releaseOutputBuffer(o, false)
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) { m.stop(); return }
+                } else idle++
+            }
+            error("encoder stalled")
+        } finally {
+            muxer?.release()
+            c.release()
+        }
     }
 
     private fun decode(src: File): Pair<ShortArray, Int>? {

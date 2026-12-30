@@ -154,7 +154,7 @@ object Groq {
         if (!prompt.isNullOrBlank()) b.addFormDataPart("prompt", prompt)
         val req = Request.Builder().url(normalizeBase(baseUrl) + "audio/transcriptions")
             .header("Authorization", "Bearer $key").post(b.build()).build()
-        val body = exec(req)
+        val body = exec(req, minOf(180L, 20 + audio.size / 8000L)) // allows an 8 KB/s uplink, not 3 minutes of silence
         val again = if (force == null) TranscriptCore.retryLanguage(body, lang, speaks) else null
         if (again != null) return transcribe(key, audio, model, lang, prompt, baseUrl, again)
         return try {
@@ -172,7 +172,7 @@ object Groq {
         // a small ceiling: the free plan counts it against the per-minute limit
         val maxOut = (text.length + 1024).coerceAtMost(4096)
         val seconds = if (quick) (12 + text.length / 200L).coerceAtMost(25) else 0
-        return complete(key, model, msgs, 0.0, maxOut, baseUrl, seconds)
+        return complete(key, model, msgs, 0.0, maxOut, baseUrl, seconds, whole = true)
     }
 
     /** Edit Mode: transform selected text with a spoken voice command. */
@@ -182,16 +182,16 @@ object Groq {
             .put(JSONObject().put("role", "system").put("content", Prompts.COMMAND_MODE))
             .put(JSONObject().put("role", "user").put("content", userMsg))
         val maxOut = (selectedText.length * 2 + 768).coerceIn(512, 4096)
-        return complete(key, model, msgs, 0.2, maxOut, baseUrl)
+        return complete(key, model, msgs, 0.2, maxOut, baseUrl, whole = true)
     }
 
     /**
      * Any chat/completions call. Sends optional reasoning params first and retries without them if refused.
      */
-    fun complete(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, baseUrl: String = DEFAULT_BASE, seconds: Long = 0): String = try {
-        completeOnce(key, model, messages, temperature, maxTokens, extras = true, baseUrl = baseUrl, seconds = seconds)
+    fun complete(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, baseUrl: String = DEFAULT_BASE, seconds: Long = 0, whole: Boolean = false): String = try {
+        completeOnce(key, model, messages, temperature, maxTokens, extras = true, baseUrl = baseUrl, seconds = seconds, whole = whole)
     } catch (e: GroqError) {
-        if (e.badParam) completeOnce(key, model, messages, temperature, maxTokens, extras = false, baseUrl = baseUrl, seconds = seconds) else throw e
+        if (e.badParam) completeOnce(key, model, messages, temperature, maxTokens, extras = false, baseUrl = baseUrl, seconds = seconds, whole = whole) else throw e
     }
 
     /** Chat on any OpenAI-compatible server: only the fields they all accept. */
@@ -215,20 +215,22 @@ object Groq {
         }
     }
 
-    private fun completeOnce(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, extras: Boolean, baseUrl: String, seconds: Long): String {
+    private fun completeOnce(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, extras: Boolean, baseUrl: String, seconds: Long, whole: Boolean): String {
         val p = JSONObject().put("model", model).put("messages", messages)
             .put("temperature", temperature).put("max_completion_tokens", maxTokens)
         if (extras) {
             if (model.startsWith("openai/gpt-oss")) p.put("reasoning_effort", "low")
             if (model.startsWith("qwen/")) p.put("reasoning_format", "hidden")
         }
-        return reply(postJson(key, "chat/completions", p, baseUrl, seconds))
+        return reply(postJson(key, "chat/completions", p, baseUrl, seconds), whole)
     }
 
-    private fun reply(body: String): String {
-        val out = try {
-            JSONObject(body).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content")
-        } catch (e: Exception) { throw GroqError("Provider sent a bad reply.", true) }
+    /** [whole]: a reply cut at the token limit is an error, never half a dictation. */
+    private fun reply(body: String, whole: Boolean = false): String {
+        val choice = try { JSONObject(body).getJSONArray("choices").getJSONObject(0) }
+        catch (e: Exception) { throw GroqError("Provider sent a bad reply.", true) }
+        if (whole && choice.optString("finish_reason") == "length") throw GroqError("The AI reply was cut off.", false)
+        val out = choice.optJSONObject("message")?.optString("content") ?: throw GroqError("Provider sent a bad reply.", true)
         val clean = out.replace(Regex("<think>[\\s\\S]*?</think>"), "").trim()
         if (clean.isEmpty()) throw GroqError("Provider sent an empty reply.", true)
         return clean

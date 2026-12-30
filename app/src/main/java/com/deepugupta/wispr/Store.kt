@@ -294,7 +294,7 @@ class Store private constructor(private val app: Context) {
             "updates" to "auto",
             // Advanced keyboard
             "kbNumRow" to true, "kbGlide" to true, "kbCorrect" to true, "kbSound" to false, "kbVibrate" to true, "kbCaps" to true, "kbSuggest" to true, "kbShots" to true, "kbEmojiRow" to false, "aiProvider" to "gpt", "kbBorders" to true, "kbBright" to "60", "kbFont" to "", "kbBold" to false, "kbSize" to "100",
-            "kbLangs" to "en,hi_abc", "kbLang" to "en", "kbHeight" to "M", "kbPill" to "S", "kbHand" to "Off"
+            "kbLangs" to "en,hi_abc", "kbLang" to "en", "kbHeight" to "M-", "kbPill" to "S", "kbHand" to "Off"
         )
 
         @Volatile private var inst: Store? = null

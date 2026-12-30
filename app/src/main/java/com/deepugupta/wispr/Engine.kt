@@ -327,11 +327,13 @@ object Engine {
     }
 
     internal fun <T> withRetry(app: Context, onStatus: (String) -> Unit, block: () -> T): T {
+        val start = SystemClock.elapsedRealtime()
         for (i in DELAYS.indices) {
             try {
                 return block()
             } catch (e: GroqError) {
-                if (!e.retryable) throw e
+                // past this the user has given up: keep the audio and offer Retry
+                if (!e.retryable || SystemClock.elapsedRealtime() - start > 45_000) throw e
                 val n = i + 1
                 val wait = maxOf(DELAYS[i], minOf(e.retryAfterMs, 20_000L))
                 val msg = if (e.code == 429) "Rate limit, waiting ${wait / 1000}s ($n/${DELAYS.size})…"

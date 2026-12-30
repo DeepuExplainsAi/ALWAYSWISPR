@@ -162,6 +162,8 @@ body.emo .card{border:0;border-radius:0}
 .chip:nth-child(n+4),.clip:nth-child(n+4),#t-home>:nth-child(n+4){animation-delay:120ms}
 .m:last-child,.result{animation:rise .34s var(--ease) backwards}
 .chip[aria-pressed="true"],#webBtn[aria-pressed="true"]{animation:pop .3s var(--ease)}
+#thinking:not(.busy)::after{content:"…";display:inline-block;width:1.2em;overflow:hidden;vertical-align:bottom;animation:dots 1.2s steps(4) infinite}
+@keyframes dots{from{width:0}to{width:1.6em}}
 @keyframes rise{from{opacity:0;transform:translateY(8px) scale(.97)}}
 @keyframes pop{50%{transform:scale(1.07)}}
 @keyframes tabIn{from{opacity:0;transform:translateY(10px)}}
@@ -434,9 +436,9 @@ button:active{transform:scale(.95)}
     const text = q.value.trim(); if (!text || chatBusy) return;
     chatBusy = true; q.value = ""; syncSend();
     chat.push({role:"user", text});
-    renderChat(`<div class="m w" id="thinking">${web ? "Searching the web…" : "Thinking…"}</div>`);
+    renderChat(`<div class="m w" id="thinking">${web ? "Searching the web" : "Thinking"}</div>`);
     try {
-      const a = await call(id => web ? N.searchChat(text, id) : N.chat(text, id), m => { const t = $("thinking"); if (t) t.textContent = m; });
+      const a = await call(id => web ? N.searchChat(text, id) : N.chat(text, id), m => { const t = $("thinking"); if (t) { t.textContent = m; t.classList.add("busy"); } });
       chat.push({role:"assistant", text:a});
       renderChat();
     } catch (e) {

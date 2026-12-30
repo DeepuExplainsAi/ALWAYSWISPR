@@ -89,6 +89,14 @@ class DictationTest {
     }
 
     @Test
+    fun quietAudioIsUploadedSmall() {
+        val wav = Louder.amplify(ShortArray(32000) { (3000 * kotlin.math.sin(it / 5.0)).toInt().toShort() }, 16000)!!
+        val out = java.io.File(app.cacheDir, "small.m4a")
+        Louder.encode(wav, out)
+        assertEquals(true, out.length() in 1000L..wav.size / 3L)
+    }
+
+    @Test
     fun wrongCustomUrlSaysSo() {
         setUp()
         Store.get(app).put("baseUrl", "api.groq.com/openai/v1")

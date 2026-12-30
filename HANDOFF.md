@@ -15,6 +15,14 @@ Priority order:
 9. Best OpenRouter free models (long limits) for chat/search.
 10. Confirm the three modes are separated (he asks if applied).
 
+### Done for v5.9.8-beta.1 (pre-release)
+- 1: Louder now uploads AAC (was WAV, ~1 MB per 30s), speech call timeout scales with size, retries stop after 45s, cut-off
+  LLM reply is an error. Likely cause of the delay, NOT proven on his phone.
+- 4: swipe step 24 -> 48dp. 7: M- default. 8 (part): thinking dots.
+- NOT done: 2 (Whisper probe fine on synthetic; ask him to try "I speak: Hinglish"), 3 (no change), 5 glide (need example
+  words; FlorisBoard's classifier is Apache-2.0), 6 (need what the glitch looks like), 8 smooth transitions.
+- 9: openrouter/free stays default; 50 req/day, 1000 after buying $10 credits. 10: modes are separate paths in Engine.shape.
+
 ## Before: 5.9.7 released as stable; owner: "writing is right, small slips now and then, fix later"
 Next: wait for examples of the slips (spoken words + what was typed). Device test skipped realGroq (daily limit).
 
