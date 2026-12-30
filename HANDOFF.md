@@ -3,9 +3,8 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: releasing v5.9.9 stable (device run 52770309233, then tags v5.9.9 + desktop-v5.9.9)
-Done: Gboard colours (default dark), backup Groq key, usage count, phone voice typing at limit, max 2 tries on silence,
-glide shape+location+frequency (simulation only), page animation, dead-WebView reload, smoke test fixed (all green).
+## NOW: v5.9.10 stable tagged (5.9.9 content + in-app What's new fixed). Verify assets of release v5.9.10.
+Rule: update the newsDlg list in web/index.html on every release, not only RELEASE_NOTES.md.
 Not verified: owner's "closes after update" (not reproduced); English+Hindi -> all English (no Groq key in vault, not fixed);
 glide and backup key on a real phone. Groq's AUP forbids extra accounts to get round limits: don't advise it.
 Possibly open: Gravity.BOTTOM in the sizePreset path (WisprImeService).
