@@ -36,7 +36,10 @@ object Engine {
     fun io(block: () -> Unit) { pool.execute { block() } }
     internal fun post(r: () -> Unit) { main.post { r() } }
 
-    fun submit(ctx: Context, raw: File, typed: String, onStatus: (String) -> Unit, onDone: (Boolean, String, String) -> Unit, asMode: String? = null) {
+    fun submit(ctx: Context, raw: File, typed: String, onStatus: (String) -> Unit, onDone: (Boolean, String, String) -> Unit) = submit(ctx, raw, typed, null, onStatus, onDone)
+
+    /** [asMode] overrides the chosen mode: a question for the AI is typed as said. */
+    fun submit(ctx: Context, raw: File, typed: String, asMode: String?, onStatus: (String) -> Unit, onDone: (Boolean, String, String) -> Unit) {
         val app = ctx.applicationContext
         // Locked at the stop tap: switching modes while this one is processed must not change it.
         val mode = asMode ?: Store.get(app).str("mode")

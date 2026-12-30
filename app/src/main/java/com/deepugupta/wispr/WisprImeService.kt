@@ -974,9 +974,9 @@ class WisprImeService : InputMethodService() {
             applicationContext,
             file,
             if (asking || left || currentInputEditorInfo?.packageName != spokeIn) "" else typedSoFar(),
+            asMode = "write".takeIf { asking },
             onStatus = { msg -> h.post { statusView?.text = msg } },
-            onDone = ::finishDictation,
-            asMode = "write".takeIf { asking }
+            onDone = ::finishDictation
         )
     }
 
