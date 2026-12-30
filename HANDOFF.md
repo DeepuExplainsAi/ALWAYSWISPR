@@ -6,7 +6,7 @@ task, after each step, and before ending your turn (asked, changed, verified, no
 ## NOW: owner asked (2026-12-30) to finish and release 5.9.8 STABLE; why do limits run out? Reply in Hinglish.
 Changed: Undo/Redo no longer covered by suggestions; keyboard AI panel crossfade; daily-limit message gives retry time;
 device.yml uses GROQ_TEST_KEY only with the manual `groq` input (pushes never spend it). Stable notes written.
-Device test 34+36 green (run 52745290388, realGroq skipped); tags v5.9.8 + desktop-v5.9.8 pushed. Next: verify release assets.
+Device test 34+36 green (run 52745290388, realGroq skipped); tags v5.9.8 + desktop-v5.9.8 pushed. Released: v5.9.8 is Latest, APKs + PC files + SHA256SUMS verified present. Ask owner: is GROQ_TEST_KEY from the same Groq account as the phone key?
 Limits: per dictation 1 speech call (+1 if language is re-asked) and 0-2 text calls; CI/compare-llm spend GROQ_TEST_KEY (account unknown).
 Not done: English+Hindi -> all English (needs owner's real audio); glide typing accuracy (needs example words);
 fewer Groq calls in the app (unchanged); smooth animation for other sections; nothing checked on owner's phone.
