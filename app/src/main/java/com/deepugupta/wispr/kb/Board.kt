@@ -468,7 +468,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
                 store.str("kbHeight").replace("Gboard", "L+"), store.str("kbPill"), store.str("kbHand")
             )
         }
-        keys.round = p == Page.NUMBERS
+        keys.numpad = p == Page.NUMBERS
         keys.shifted = shift > 0 && p == Page.LETTERS && capitals
         keys.caps = shift == 2
     }

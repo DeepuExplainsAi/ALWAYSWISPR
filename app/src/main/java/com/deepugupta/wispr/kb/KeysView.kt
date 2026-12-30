@@ -64,7 +64,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
     /** On a photo: Gboard's pill space bar, medium letters and quieter Shift and Delete. */
     var photo = false
     /** The number pad: every key a pill, everything that is not a digit a shade lighter. */
-    var round = false
+    var numpad = false
     var searching = false
         set(v) { field = v; invalidate() }
     private val searchIcon = context.getDrawable(R.drawable.kb_search)!!.mutate()
@@ -156,7 +156,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         paint.textAlign = Paint.Align.CENTER
         for (s in cells) {
             val k = s.key
-            val special = round && k.id != Layouts.ENTER && !(k.id.length == 1 && k.id[0].isDigit()) || k.action && k.id != Layouts.SPACE || k.alt == Layouts.EMOJI || k.alt.startsWith(".,")
+            val special = numpad && k.id != Layouts.ENTER && !(k.id.length == 1 && k.id[0].isDigit()) || k.action && k.id != Layouts.SPACE || k.alt == Layouts.EMOJI || k.alt.startsWith(".,")
             val accent = k.on || (k.id == Layouts.SHIFT && caps)
             val pressed = s === cell && !gliding
             val icon = icons[k.id]
@@ -183,7 +183,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             paint.color = when { solid -> colors.accent; special -> colors.special; else -> colors.key }
             val bare = !borders && !solid && !pressed && k.id != Layouts.SPACE && k.id != ":sym" && k.id != ":abc"
             paint.alpha = if (bare) 0 else Color.alpha(paint.color) * (if (pressed) 150 else 255) / 255
-            val pill = round || k.id == Layouts.ENTER || (photo && k.id == Layouts.SPACE) || k.id == ":sym" || k.id == ":abc"
+            val pill = numpad || k.id == Layouts.ENTER || (photo && k.id == Layouts.SPACE) || k.id == ":sym" || k.id == ":abc"
             val corner = if (pill) s.r.height() / 2 else round
             c.drawRoundRect(s.r.left + gapX, s.r.top + gapY, s.r.right - gapX, s.r.bottom - gapY, corner, corner, paint)
             paint.color = if (solid) colors.onAccent else colors.ink
