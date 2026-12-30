@@ -77,6 +77,11 @@ async function androidPages() {
       await p.goto(pathToFileURL(path.join(dir, "../app/src/main/assets/web", file)).href);
       for (const c of clicks) await p.click(c, { timeout: 3000 });
       await shot(p, `android-${file.split(".")[0]}`);
+      if (file === "index.html") for (const width of [320, 411]) { // the settings sheet on small phones
+        await p.setViewportSize({ width, height: 760 });
+        await p.locator("#key2").scrollIntoViewIfNeeded();
+        await shot(p, `android-settings-${width}`);
+      }
       if (bad.length) throw new Error(bad.join("; "));
     });
   }
