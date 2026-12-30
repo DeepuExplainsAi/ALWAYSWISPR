@@ -6,6 +6,7 @@ const crypto = require("./crypto");
 const Models = require("./models");
 
 const MAX = 40;
+const SECRET = ["key", "gpt", "orKey", "cxKey"]; // never sent to a page
 const IS_MAC = process.platform === "darwin";
 
 const DEF = {
@@ -18,6 +19,7 @@ const DEF = {
   hotkey: IS_MAC ? "Command+Shift+Space" : "Control+Shift+Space",
   panelKey: IS_MAC ? "Command+Shift+W" : "Control+Shift+W",
   pillPos: "", // where the user left the orb
+  aiProvider: "gpt", gpt: "", gptModel: "", orKey: "", orModel: "", cxUrl: "", cxKey: "", cxModel: "",
   autostart: true, // a dictation tool must be there after every restart
 };
 
@@ -90,7 +92,7 @@ class Store {
   /** What the UI may see. The API key itself is never included. */
   publicJson(extra = {}) {
     const o = {};
-    for (const k of Object.keys(DEF)) if (k !== "key") o[k] = this.get(k);
+    for (const k of Object.keys(DEF)) if (!SECRET.includes(k)) o[k] = this.get(k);
     const key = this.apiKey;
     o.hasKey = !!key;
     o.keyHint = key.length > 8 ? "gsk_…" + key.slice(-4) : "";
@@ -99,7 +101,7 @@ class Store {
 
   /** Whitelisted and type-checked. The UI can never write the key through this. */
   putFromUi(k, v) {
-    if (k === "key" || !(k in DEF)) return false;
+    if (SECRET.includes(k) || !(k in DEF)) return false;
     const def = DEF[k];
     if (typeof def === "boolean" && typeof v === "boolean") { this.put(k, v); return true; }
     if (typeof def === "string" && typeof v === "string" && v.length <= 20000) { this.put(k, v); return true; }

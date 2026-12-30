@@ -5,6 +5,7 @@ const { GroqError } = Groq;
 const Models = require("./models");
 const P = require("./prompts");
 const Engine = require("./engine");
+const Ai = require("./ai");
 const Cooldown = require("./cooldown");
 
 const MAX_CHARS = 9000;
@@ -83,9 +84,9 @@ async function chat(st, userText, onStatus, search = false) {
       ...trimmed().map((t) => ({ role: t.role, content: t.text })),
       { role: "user", content: q },
     ];
-    const answer = await Engine.withRetry(onStatus, () => search
+    const answer = await Ai.chat(st, msgs, search, () => Engine.withRetry(onStatus, () => search
       ? searchAny(st, key, msgs)
-      : completeAny(st, key, "chatModel", Models.textChain(st.str("chatModel")), msgs, 2048));
+      : completeAny(st, key, "chatModel", Models.textChain(st.str("chatModel")), msgs, 2048)));
     turns.push({ role: "user", text: q }, { role: "assistant", text: answer });
     while (turns.length > MAX_TURNS) turns.shift();
     return answer;

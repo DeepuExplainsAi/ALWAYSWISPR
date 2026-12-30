@@ -429,6 +429,12 @@ class MainActivity : Activity() {
                 } finally { stopService(awake) }
             }
         }
+        @JavascriptInterface fun aiModels(id: String) {
+            Thread {
+                val list = runCatching { Ai.models(store, id) }.getOrDefault(emptyList())
+                js("window.WisprModelList&&WisprModelList(${JSONObject.quote(id)},${org.json.JSONArray(list)})")
+            }.start()
+        }
         @JavascriptInterface fun aiTest(id: String) { aiJob("Working ✓ the model replied") { Ai.test(store, id) } }
         @JavascriptInterface fun aiLink(url: String) { runOnUiThread { if (url.startsWith("https://")) safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
         @JavascriptInterface fun aiPaste(): String = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString().orEmpty()

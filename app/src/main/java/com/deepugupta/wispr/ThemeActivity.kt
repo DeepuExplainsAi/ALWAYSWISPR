@@ -154,7 +154,11 @@ class ThemeActivity : Activity() {
         return (minOf(m.widthPixels, m.heightPixels) / m.density * share).coerceIn(32f, 68f)
     }
 
-    private fun preview(id: String, picture: File, bright: Int, borders: Boolean): FrameLayout {
+    private val fonts = listOf("" to "Default", "sans-serif-light" to "Light", "sans-serif-medium" to "Medium",
+        "sans-serif-condensed" to "Condensed", "serif" to "Serif", "monospace" to "Mono", "casual" to "Casual", "cursive" to "Cursive")
+
+    private fun preview(id: String, picture: File, bright: Int, borders: Boolean, font: String = store.str("kbFont"),
+        bold: Boolean = store.bool("kbBold"), size: Int = store.str("kbSize").toIntOrNull() ?: 100): FrameLayout {
         val theme = Themes.all(this).find { it.id == id }
         val dark = theme?.dark ?: if (id == "auto") systemDark else (id == Themes.PHOTO || store.bool("kbDark"))
         val keys = KeysView(this, object : KeysView.Listener {
@@ -167,6 +171,7 @@ class ThemeActivity : Activity() {
         }).apply {
             colors = Themes.colors(context, id, dark)
             this.borders = borders
+            look(font, bold, size)
             photo = id == Themes.PHOTO
             rowHeight = rowDp
             slots = if (store.bool("kbNumRow")) 5 else 4
@@ -200,9 +205,13 @@ class ThemeActivity : Activity() {
     private fun sheet(id: String, picture: File, bright: Int = store.str("kbBright").toIntOrNull() ?: 60) {
         val dialog = Dialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar)
         var borders = store.bool("kbBorders")
+        var font = store.str("kbFont")
+        var bold = store.bool("kbBold")
+        var size = store.str("kbSize").toIntOrNull() ?: 100
+        var light = bright
         val body = column().apply { background = round(page, 24) }
         val holder = FrameLayout(this)
-        fun draw() { holder.removeAllViews(); holder.addView(preview(id, picture, bright, borders), -1, -2) }
+        fun draw() { holder.removeAllViews(); holder.addView(preview(id, picture, light, borders, font, bold, size), -1, -2) }
         if (id == Themes.PHOTO && picture == Themes.photo(this)) body.addView(LinearLayout(this).apply {
             gravity = Gravity.END
             addView(action(R.drawable.kb_edit, "Edit") { dialog.dismiss(); picture.copyTo(draft, true); brightness() })
@@ -221,9 +230,43 @@ class ThemeActivity : Activity() {
             setPadding(0, dp(16), 0, dp(16))
             setOnCheckedChangeListener { _, on -> borders = on; draw() }
         }, -1, -2)
-        body.addView(row(button("Cancel", false) { dialog.dismiss() }, button("Apply", true) { dialog.dismiss(); apply(id, picture, bright, borders) }))
+        body.addView(Switch(this).apply {
+            text = "Bold letters"
+            setTextColor(ink)
+            textSize = 16f
+            isChecked = bold
+            setPadding(0, 0, 0, dp(16))
+            setOnCheckedChangeListener { _, on -> bold = on; draw() }
+        }, -1, -2)
+        fun fontName() = "Font: " + (fonts.find { it.first == font } ?: fonts[0]).second + "  ›"
+        body.addView(text(fontName(), 16f).apply {
+            setPadding(0, 0, 0, dp(16))
+            setOnClickListener { font = fonts[(fonts.indexOfFirst { it.first == font } + 1) % fonts.size].first; text = fontName(); draw() }
+        }, -1, -2)
+        fun slider(name: String, from: Int, to: Int, now: Int, set: (Int) -> Unit) {
+            val label = text("$name $now%", 14f)
+            body.addView(label, -1, -2)
+            body.addView(SeekBar(this).apply {
+                max = to - from
+                progress = now - from
+                contentDescription = name
+                setPadding(dp(16), dp(8), dp(16), dp(16))
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(s: SeekBar, value: Int, user: Boolean) { label.text = "$name ${from + value}%"; set(from + value); draw() }
+                    override fun onStartTrackingTouch(s: SeekBar) {}
+                    override fun onStopTrackingTouch(s: SeekBar) {}
+                })
+            }, -1, -2)
+        }
+        slider("Letter size", 70, 130, size) { size = it }
+        if (id == Themes.PHOTO) slider("Brightness", 0, 100, light) { light = it }
+        body.addView(row(button("Cancel", false) { dialog.dismiss() }, button("Apply", true) {
+            dialog.dismiss()
+            store.put("kbFont", font); store.put("kbBold", bold); store.put("kbSize", size.toString())
+            apply(id, picture, light, borders)
+        }))
         draw()
-        dialog.setContentView(body)
+        dialog.setContentView(ScrollView(this).apply { addView(body) })
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             setGravity(Gravity.BOTTOM)

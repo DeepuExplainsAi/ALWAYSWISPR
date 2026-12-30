@@ -61,8 +61,16 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
     var caps = false
     /** Off: letters sit straight on the picture; only the space bar, ?123 and Enter keep a shape. */
     var borders = true
-    /** On a photo: Gboard's pill space bar, medium letters and quieter Shift and Delete. */
+    /** On a photo: Gboard's pill space bar, quieter Shift and Delete. */
     var photo = false
+    private var face = Typeface.DEFAULT
+    private var scale = 1f
+    /** The person's font, boldness and letter size (percent). */
+    fun look(font: String, bold: Boolean, size: Int) {
+        face = Typeface.create(font.ifEmpty { "sans-serif" }, if (bold) Typeface.BOLD else Typeface.NORMAL)
+        scale = size.coerceIn(70, 130) / 100f
+        invalidate()
+    }
     /** The number pad: every key a pill, everything that is not a digit a shade lighter. */
     var numpad = false
     var searching = false
@@ -72,7 +80,6 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
 
     private class Cell(val key: Key, val r: RectF)
     private var cells = emptyList<Cell>()
-    private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val trail = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val path = Path()
@@ -188,11 +195,11 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             c.drawRoundRect(s.r.left + gapX, s.r.top + gapY, s.r.right - gapX, s.r.bottom - gapY, corner, corner, paint)
             paint.color = if (solid) colors.onAccent else colors.ink
             val label = shownLabel(k)
-            paint.textSize = if (k.action && label.length > 1) 15f * dp else rowHeight * 0.5f * dp
-            paint.typeface = if (special && k.action) Typeface.DEFAULT_BOLD else if (photo) medium else Typeface.DEFAULT
+            paint.textSize = if (k.action && label.length > 1) 15f * dp else rowHeight * 0.5f * dp * scale
+            paint.typeface = if (special && k.action) Typeface.DEFAULT_BOLD else face
             if (k.id == Layouts.SPACE) {
                 paint.color = colors.hint
-                if (photo) { paint.textSize = rowHeight * 0.3f * dp; paint.typeface = medium }
+                if (photo) { paint.textSize = rowHeight * 0.3f * dp }
             }
             fit(label, s.r.width() - 4 * gapX)
             if (photo) paint.setShadowLayer(1.5f * dp, 0f, 0.7f * dp, 0xD0000000.toInt())

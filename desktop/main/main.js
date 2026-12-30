@@ -9,6 +9,7 @@ const crypto = require("./crypto");
 const { Store } = require("./store");
 const Engine = require("./engine");
 const Assistant = require("./assistant");
+const Ai = require("./ai");
 const Groq = require("./groq");
 const { GroqError } = Groq;
 const Models = require("./models");
@@ -406,10 +407,41 @@ const common = {
   copy(text) { clipboard.writeText(String(text)); return true; },
 };
 
+const aiState = (note, ok) => JSON.stringify({
+  provider: st.str("aiProvider"), gpt: Ai.signedIn(st), or: !!st.str("orKey"), cx: !!st.str("cxUrl"), groq: !!st.apiKey,
+  gptModel: st.str("gptModel"), orModel: st.str("orModel"), cxUrl: st.str("cxUrl"), cxModel: st.str("cxModel"), note, ok,
+});
+const toPage = (wc, code) => { if (!wc.isDestroyed()) wc.send("js", code); };
+const aiJob = async (wc, done, work) => {
+  let note = done, ok = true;
+  try { await work(); } catch (e) { note = e.message || "Failed"; ok = false; }
+  toPage(wc, `window.WisprAi&&WisprAi(${JSON.stringify(aiState(note, ok))})`);
+};
+const aiBridge = {
+  aiState: () => aiState(),
+  aiWanted: () => false,
+  aiPaste: () => clipboard.readText(),
+  aiLink: (url) => { if (String(url).startsWith("https://")) shell.openExternal(url); },
+  aiSave(key, value) {
+    const v = String(value).trim();
+    if (key === "groq") { if (v) st.apiKey = v; }
+    else if (key === "orKey" || key === "cxKey") { if (v) st.put(key, v); }
+    else if (["aiProvider", "gptModel", "orModel", "cxUrl", "cxModel"].includes(key)) st.put(key, v);
+  },
+  aiForget(id) { for (const k of { gpt: ["gpt"], or: ["orKey"], cx: ["cxUrl", "cxKey", "cxModel"] }[id] || []) st.put(k, ""); },
+  aiConnect: (id, wc) => aiJob(wc, "Connected ✓", () => Ai.signIn(st, id, (url) => shell.openExternal(url))),
+  aiTest: (id, wc) => aiJob(wc, "Working ✓ the model replied", () => Ai.test(st, id)),
+  async aiModels(id, wc) {
+    const list = await Ai.models(st, id).catch(() => []);
+    toPage(wc, `window.WisprModelList&&WisprModelList(${JSON.stringify(id)},${JSON.stringify(list)})`);
+  },
+};
+
 let clips;
 const bridge = {
   main: {
     ...common,
+    ...aiBridge,
     perms: () => JSON.stringify(perms()),
     requestPerm: requestPerm,
     notice: () => NOTICE,

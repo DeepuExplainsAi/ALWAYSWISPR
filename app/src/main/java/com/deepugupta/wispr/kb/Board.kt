@@ -245,6 +245,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             colors = this@Board.colors
             borders = store.bool("kbBorders")
             photo = store.str("kbTheme") == Themes.PHOTO
+            look(store.str("kbFont"), store.bool("kbBold"), store.str("kbSize").toIntOrNull() ?: 100)
             // Gboard's proportions: a row follows the screen's width, so keys keep their shape on every phone
             val m = ime.resources.displayMetrics
             val wide = minOf(m.widthPixels, m.heightPixels) / m.density

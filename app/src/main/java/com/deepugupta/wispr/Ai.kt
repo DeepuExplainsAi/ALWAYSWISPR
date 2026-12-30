@@ -21,19 +21,20 @@ import java.util.concurrent.TimeUnit
 
 /**
  * AI chat providers, tried in order: ChatGPT plan, OpenRouter, any OpenAI-compatible server, then Groq.
- * ChatGPT uses OpenAI's "Sign in with ChatGPT" flow for open-source apps:
- * https://developers.openai.com/siwc/token-sharing-open-source
+ * ChatGPT signs in the way OpenAI's open-source Codex CLI does, which works on every plan, Free included.
+ * (OpenAI's newer "Sign in with ChatGPT" for apps refuses many accounts.) Unofficial for other apps.
  */
 object Ai {
-    private const val AUTH = "https://auth.openai.com/api/accounts/"
-    private const val API = "https://api.openai.com/v1"
+    private const val AUTH = "https://auth.openai.com/oauth/"
+    private const val CODEX = "https://chatgpt.com/backend-api/codex/"
+    private const val CLIENT = "app_EMoamEEZ73f0CkXaXp7hrann"
+    private const val PORT = 1455 // the only return address OpenAI accepts for this client
     private const val OPENROUTER = "https://openrouter.ai/api/v1/"
-    const val GPT_MODEL = "gpt-6-luna"
     const val ROUTER_MODEL = "openrouter/auto"
 
     private val http = OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(120, TimeUnit.SECONDS).build()
 
-    fun signedIn(st: Store) = st.str("gpt").isNotEmpty()
+    fun signedIn(st: Store) = "\"account\"" in st.str("gpt")
     fun signOut(st: Store) = st.put("gpt", "")
 
     /** One provider's request, or null when it is not set up. */
@@ -76,34 +77,42 @@ object Ai {
         return (call ?: throw GroqError("Not connected yet.", false))()
     }
 
+    /** What the provider offers right now, for the model picker. */
+    fun models(st: Store, id: String): List<String> {
+        fun get(url: String, key: String) = JSONObject(send(Request.Builder().url(url)
+            .apply { if (key.isNotEmpty()) header("Authorization", "Bearer $key") }.build()))
+        fun ids(o: JSONObject) = o.getJSONArray("data").let { a -> List(a.length()) { a.getJSONObject(it).getString("id") } }.sorted()
+        return when {
+            id == "gpt" && signedIn(st) -> {
+                val a = JSONObject(send(codex(st, "models?client_version=0.180.0").build())).getJSONArray("models")
+                List(a.length()) { a.getJSONObject(it) }.filter { it.optString("visibility") == "list" }.map { it.getString("slug") }
+            }
+            id == "or" -> ids(get(OPENROUTER + "models", ""))
+            id == "cx" && st.str("cxUrl").isNotEmpty() -> ids(get(st.str("cxUrl").trimEnd('/') + "/models", st.str("cxKey")))
+            else -> emptyList()
+        }
+    }
+
     private fun random() = b64(ByteArray(32).also { SecureRandom().nextBytes(it) })
     private fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
-    /**
-     * Opens the provider's sign-in page and waits (5 minutes at most) for the browser to come back to this phone.
-         */
+    /** Opens the provider's sign-in page and waits (5 minutes at most) for the browser to come back to this phone. */
     fun signIn(st: Store, id: String, pkg: String, open: (String) -> Unit) {
-        val state = random(); val nonce = random(); val verifier = random()
-        ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).use { server ->
+        val state = random(); val verifier = random()
+        ServerSocket(if (id == "or") 0 else PORT, 4, InetAddress.getByName("127.0.0.1")).use { server ->
             server.soTimeout = 300_000
-            val pending = JSONObject().put("id", id).put("state", state).put("nonce", nonce).put("verifier", verifier)
+            val pending = JSONObject().put("id", id).put("state", state).put("verifier", verifier)
             val url = if (id == "or") {
                 val back = "http://localhost:${server.localPort}/auth/callback/$state"
                 "https://openrouter.ai/auth?callback_url=${enc(back)}&code_challenge=${challenge(verifier)}&code_challenge_method=S256"
             } else {
-                val redirect = "http://127.0.0.1:${server.localPort}/auth/callback"
-                val known = st.str("gptClient")
-                pending.put("redirect", redirect)
-                val host = st.str("gptHost").ifEmpty { "urn:uuid:${UUID.randomUUID()}".also { st.put("gptHost", it) } }
                 val query = linkedMapOf(
-                    "client_id" to known.ifEmpty { "dynamic_agent_client" }, "ext_agent_host_id" to host,
-                    "response_type" to "code", "redirect_uri" to redirect,
-                    "scope" to "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct",
-                    "resource" to API, "state" to state, "nonce" to nonce, "code_challenge_method" to "S256",
-                    "code_challenge" to challenge(verifier)
+                    "response_type" to "code", "client_id" to CLIENT, "redirect_uri" to "http://localhost:$PORT/auth/callback",
+                    "scope" to "openid profile email offline_access", "code_challenge" to challenge(verifier),
+                    "code_challenge_method" to "S256", "state" to state, "id_token_add_organizations" to "true",
+                    "codex_cli_simplified_flow" to "true", "originator" to "wispr"
                 )
-                if (known.isEmpty()) query["agent_name_hint"] = "Wispr"
                 AUTH + "authorize?" + query.entries.joinToString("&") { "${it.key}=${enc(it.value)}" }
             }
             st.put("aiPending", pending.toString())
@@ -136,24 +145,15 @@ object Ai {
             st.put("aiProvider", "or")
         } else {
             if (got["state"] != state) throw GroqError("This address is not from this sign-in.", false)
-            val client = st.str("gptClient").ifEmpty { got["client_id"].orEmpty() }
-            if (code == null || client.isEmpty()) throw GroqError("ChatGPT said: ${got["error"] ?: "sign-in not allowed"}", false)
-            st.put("gptClient", client)
+            if (code == null) throw GroqError("ChatGPT said: ${got["error"] ?: "sign-in not allowed"}", false)
             awaitNetwork(AUTH)
-            val token = try { token(mapOf("grant_type" to "authorization_code", "client_id" to client, "code" to code,
-                "code_verifier" to p.getString("verifier"), "redirect_uri" to p.getString("redirect"), "resource" to API))
-            } catch (e: GroqError) {
-                if ("invalid_grant" !in e.message.orEmpty()) throw e
-                st.put("aiPending", "") // a refused code can never be used again
-                throw GroqError("ChatGPT refused that sign-in. Tap Continue with ChatGPT once more.", false)
-            }
-            // the ID token comes straight from OpenAI over TLS; check it was made for this sign-in
-            val id = JSONObject(String(Base64.decode(token.getString("id_token").split('.')[1], Base64.URL_SAFE)))
-            if (id.optString("nonce") != p.getString("nonce") || id.optString("iss") != "https://auth.openai.com" || !id.optString("aud").contains(client))
-                throw GroqError("ChatGPT sign-in could not be verified.", false)
-            if ("chatgpt.tokens.use.direct" !in token.optString("scope"))
-                throw GroqError("ChatGPT did not allow plan use for Wispr. Use OpenRouter instead.", false)
-            save(st, token)
+            val token = token(mapOf("grant_type" to "authorization_code", "client_id" to CLIENT, "code" to code,
+                "code_verifier" to p.getString("verifier"), "redirect_uri" to "http://localhost:$PORT/auth/callback"))
+            // the ID token comes straight from OpenAI over TLS
+            val claims = JSONObject(String(Base64.decode(token.getString("id_token").split('.')[1], Base64.URL_SAFE)))
+            val account = claims.optJSONObject("https://api.openai.com/auth")?.optString("chatgpt_account_id").orEmpty()
+            if (account.isEmpty()) throw GroqError("ChatGPT did not return an account. Try again.", false)
+            save(st, token, account)
             st.put("aiProvider", "gpt")
         }
         st.put("aiPending", "")
@@ -196,30 +196,42 @@ object Ai {
         return JSONObject(send(Request.Builder().url(AUTH + "oauth/token").post(body).build()))
     }
 
-    private fun save(st: Store, token: JSONObject, refresh: String = "") = st.put("gpt", JSONObject()
+    private fun save(st: Store, token: JSONObject, account: String, refresh: String = "") = st.put("gpt", JSONObject()
         .put("access", token.getString("access_token"))
         .put("refresh", token.optString("refresh_token", refresh))
+        .put("account", account)
         .put("until", System.currentTimeMillis() + (token.optLong("expires_in", 3600) - 60) * 1000).toString())
 
     /** Refresh tokens rotate, so only one refresh at a time. */
-    @Synchronized private fun access(st: Store): String {
+    @Synchronized private fun session(st: Store): JSONObject {
         val t = JSONObject(st.str("gpt"))
-        if (System.currentTimeMillis() < t.getLong("until")) return t.getString("access")
-        val new = token(mapOf("grant_type" to "refresh_token", "client_id" to st.str("gptClient"),
-            "refresh_token" to t.getString("refresh"), "resource" to API))
-        save(st, new, t.getString("refresh"))
-        return new.getString("access_token")
+        if (System.currentTimeMillis() < t.getLong("until")) return t
+        save(st, token(mapOf("grant_type" to "refresh_token", "client_id" to CLIENT, "refresh_token" to t.getString("refresh"))),
+            t.getString("account"), t.getString("refresh"))
+        return JSONObject(st.str("gpt"))
+    }
+
+    private fun codex(st: Store, path: String) = session(st).let { s ->
+        Request.Builder().url(CODEX + path).header("Authorization", "Bearer ${s.getString("access")}")
+            .header("chatgpt-account-id", s.getString("account")).header("originator", "wispr")
+            .header("OpenAI-Beta", "responses=experimental")
     }
 
     private fun chatGpt(st: Store, msgs: JSONArray, search: Boolean): String {
         val all = List(msgs.length()) { msgs.getJSONObject(it) }
-        val body = JSONObject().put("model", st.str("gptModel").ifBlank { GPT_MODEL })
-            .put("instructions", all.filter { it.getString("role") == "system" }.joinToString("\n") { it.getString("content") })
-            .put("input", JSONArray(all.filter { it.getString("role") != "system" }))
-            .put("store", false).put("stream", true)
-        if (search) body.put("tools", JSONArray().put(JSONObject().put("type", "web_search"))).put("tool_choice", "required")
-        return read(send(Request.Builder().url("$API/responses").header("Authorization", "Bearer ${access(st)}")
-            .post(body.toString().toRequestBody("application/json".toMediaType())).build()))
+        val input = all.filter { it.getString("role") != "system" }.map {
+            val type = if (it.getString("role") == "assistant") "output_text" else "input_text"
+            JSONObject().put("type", "message").put("role", it.getString("role"))
+                .put("content", JSONArray().put(JSONObject().put("type", type).put("text", it.getString("content"))))
+        }
+        // no pick: the first model this account is offered
+        val model = st.str("gptModel").ifBlank { models(st, "gpt").firstOrNull() ?: throw GroqError("ChatGPT offers this account no model.", false) }
+        val body = JSONObject().put("model", model)
+            .put("instructions", all.filter { it.getString("role") == "system" }.joinToString("\n") { it.getString("content") }
+                .ifBlank { "You are a helpful assistant." })
+            .put("input", JSONArray(input)).put("store", false).put("stream", true)
+        if (search) body.put("tools", JSONArray().put(JSONObject().put("type", "web_search")))
+        return read(send(codex(st, "responses").post(body.toString().toRequestBody("application/json".toMediaType())).build()))
     }
 
     /** The text of a finished response stream. A stream that did not complete is a failure. */

@@ -423,7 +423,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     <p class="aistate" id="aiStatus" role="status"></p>
     <div data-pane="gpt">
       <button class="btn accent" data-connect="gpt">Continue with ChatGPT</button>
-      <label>Model<input data-key="gptModel" placeholder="gpt-6-luna" autocomplete="off"></label>
+      <label>Model<input data-key="gptModel" placeholder="Automatic" autocomplete="off"></label>
     </div>
     <div data-pane="or">
       <button class="btn accent" data-connect="or">Connect OpenRouter</button>
@@ -438,6 +438,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     <div data-pane="groq">
       <label>Groq key (also used for voice) <button class="link" data-url="https://console.groq.com/keys">Get free key ↗</button><span class="aifield"><input data-key="groq" type="password" placeholder="gsk_…" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
     </div>
+    <label id="aiPickRow" hidden>Models available now<select id="aiPick"></select></label>
     <button class="btn" id="aiTest">Test connection</button>
     <button class="link" id="aiForget">Disconnect</button>
   </div>
@@ -1039,15 +1040,24 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       el.classList.toggle("bad", ok === false);
       $("aiForget").hidden = !ai[id] || id === "groq";
     };
-    const open = () => { show(); if (!$("aiDlg").open) $("aiDlg").showModal(); };
+    const load = () => { $("aiPickRow").hidden = true; if (N.aiModels) N.aiModels(ai.provider); };
+    window.WisprModelList = (id, list) => {
+      if (id !== ai.provider || !list.length) return;
+      const now = ai[id + "Model"] || "";
+      $("aiPick").replaceChildren(new Option("Automatic", ""), ...list.map(m => new Option(m, m)));
+      $("aiPick").value = now;
+      $("aiPickRow").hidden = false;
+    };
+    $("aiPick").onchange = e => { N.aiSave(ai.provider + "Model", e.target.value); show("Saved ✓"); };
+    const open = () => { show(); load(); if (!$("aiDlg").open) $("aiDlg").showModal(); };
     window.WisprOpenAi = open;
-    window.WisprAi = json => { const s = JSON.parse(json); show(s.note, s.ok); };
+    window.WisprAi = json => { const s = JSON.parse(json); show(s.note, s.ok); if (s.note && s.ok) load(); };
     $("aiCard").classList.remove("hidden");
     $("aiCard").onclick = open;
     $("aiSet").classList.remove("hidden");
     $("aiSet").onclick = () => { $("settings").close(); open(); };
     $("aiClose").onclick = () => $("aiDlg").close();
-    $("aiTabs").onclick = e => { const b = e.target.closest("button"); if (b) { N.aiSave("aiProvider", b.dataset.ai); show(); } };
+    $("aiTabs").onclick = e => { const b = e.target.closest("button"); if (b) { N.aiSave("aiProvider", b.dataset.ai); show(); load(); } };
     $("aiDlg").addEventListener("change", e => { const k = e.target.dataset.key; if (k) { N.aiSave(k, e.target.value); e.target.blur(); show("Saved ✓"); } });
     $("aiDlg").addEventListener("click", e => {
       const d = e.target.dataset;
