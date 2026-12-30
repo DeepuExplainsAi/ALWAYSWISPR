@@ -438,7 +438,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     <div data-pane="groq">
       <label>Groq key (also used for voice) <button class="link" data-url="https://console.groq.com/keys">Get free key ↗</button><span class="aifield"><input data-key="groq" type="password" placeholder="gsk_…" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
     </div>
-    <label id="aiPickRow" hidden>Models available now<select id="aiPick"></select></label>
+    <label id="aiPickRow">Models available now<span class="aifield"><select id="aiPick"></select><button class="btn sm" type="button" id="aiRefresh">↻ Refresh</button></span></label>
     <button class="btn" id="aiTest">Test connection</button>
     <button class="link" id="aiForget">Disconnect</button>
   </div>
@@ -1040,14 +1040,19 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       el.classList.toggle("bad", ok === false);
       $("aiForget").hidden = !ai[id] || id === "groq";
     };
-    const load = () => { $("aiPickRow").hidden = true; if (N.aiModels) N.aiModels(ai.provider); };
-    window.WisprModelList = (id, list) => {
-      if (id !== ai.provider || !list.length) return;
-      const now = ai[id + "Model"] || "";
-      $("aiPick").replaceChildren(new Option("Automatic", ""), ...list.map(m => new Option(m, m)));
+    const fill = list => {
+      const now = ai[ai.provider + "Model"] || "";
+      const all = now && !list.includes(now) ? [now, ...list] : list;
+      $("aiPick").replaceChildren(new Option("Automatic", ""), ...all.map(m => new Option(m.endsWith(":free") ? m + " (free)" : m, m)));
       $("aiPick").value = now;
-      $("aiPickRow").hidden = false;
     };
+    const load = () => { fill([]); if (N.aiModels) N.aiModels(ai.provider); };
+    window.WisprModelList = (id, list) => {
+      if (id !== ai.provider) return;
+      fill(list);
+      if (!list.length) show("No model list. Connect first, then Refresh.", false);
+    };
+    $("aiRefresh").onclick = e => { e.preventDefault(); show("Fetching models…"); load(); };
     $("aiPick").onchange = e => { N.aiSave(ai.provider + "Model", e.target.value); show("Saved ✓"); };
     const open = () => { show(); load(); if (!$("aiDlg").open) $("aiDlg").showModal(); };
     window.WisprOpenAi = open;

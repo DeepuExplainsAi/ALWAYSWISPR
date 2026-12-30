@@ -87,8 +87,12 @@ object Ai {
                 val a = JSONObject(send(codex(st, "models?client_version=0.180.0").build())).getJSONArray("models")
                 List(a.length()) { a.getJSONObject(it) }.filter { it.optString("visibility") == "list" }.map { it.getString("slug") }
             }
-            id == "or" -> ids(get(OPENROUTER + "models", ""))
-            id == "cx" && st.str("cxUrl").isNotEmpty() -> ids(get(st.str("cxUrl").trimEnd('/') + "/models", st.str("cxKey")))
+            id == "or" -> get(OPENROUTER + "models", "").getJSONArray("data").let { a -> List(a.length()) { a.getJSONObject(it) } }
+                // free ones first
+                .sortedWith(compareBy({ m -> m.optJSONObject("pricing")?.let { it.optString("prompt") != "0" || it.optString("completion") != "0" } ?: true }, { it.getString("id") }))
+                .map { it.getString("id") }
+            id == "cx" && st.str("cxUrl").isNotEmpty() -> ids(get(st.str("cxUrl").trimEnd('/') + "/models", st.str("cxKey"))).sortedBy { !it.endsWith(":free") }
+            id == "groq" && st.apiKey.isNotBlank() -> ids(get(Groq.DEFAULT_BASE.trimEnd('/') + "/models", st.apiKey)).filter { "whisper" !in it && "tts" !in it && "guard" !in it }
             else -> emptyList()
         }
     }

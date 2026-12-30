@@ -48,11 +48,14 @@ async function codex(st, path, init = {}) {
 }
 
 async function models(st, id) {
-  if (!ready(st, id) && id !== "or") return [];
+  if (id === "groq" ? !st.apiKey : !ready(st, id) && id !== "or") return [];
   if (id === "gpt") return JSON.parse(await codex(st, "models?client_version=0.180.0")).models.filter((m) => m.visibility === "list").map((m) => m.slug);
+  if (id === "groq") return [...await Groq.listModels(st.apiKey, st.str("baseUrl"))].filter((m) => !/whisper|tts|guard/.test(m)).sort();
   const url = id === "or" ? OPENROUTER + "models" : st.str("cxUrl").replace(/\/+$/, "") + "/models";
   const key = id === "cx" ? st.str("cxKey") : "";
-  return JSON.parse(await send(url, { headers: key ? { Authorization: `Bearer ${key}` } : {} })).data.map((m) => m.id).sort();
+  const all = JSON.parse(await send(url, { headers: key ? { Authorization: `Bearer ${key}` } : {} })).data;
+  const paid = (m) => (id === "or" ? !(m.pricing?.prompt === "0" && m.pricing?.completion === "0") : !m.id.endsWith(":free"));
+  return all.sort((a, b) => paid(a) - paid(b) || a.id.localeCompare(b.id)).map((m) => m.id); // free ones first
 }
 
 /** The text of a finished response stream. A stream that did not complete is a failure. */

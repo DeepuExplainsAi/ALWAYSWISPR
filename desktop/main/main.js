@@ -409,7 +409,7 @@ const common = {
 
 const aiState = (note, ok) => JSON.stringify({
   provider: st.str("aiProvider"), gpt: Ai.signedIn(st), or: !!st.str("orKey"), cx: !!st.str("cxUrl"), groq: !!st.apiKey,
-  gptModel: st.str("gptModel"), orModel: st.str("orModel"), cxUrl: st.str("cxUrl"), cxModel: st.str("cxModel"), note, ok,
+  groqModel: st.str("chatModel"), gptModel: st.str("gptModel"), orModel: st.str("orModel"), cxUrl: st.str("cxUrl"), cxModel: st.str("cxModel"), note, ok,
 });
 const toPage = (wc, code) => { if (!wc.isDestroyed()) wc.send("js", code); };
 const aiJob = async (wc, done, work) => {
@@ -426,6 +426,7 @@ const aiBridge = {
     const v = String(value).trim();
     if (key === "groq") { if (v) st.apiKey = v; }
     else if (key === "orKey" || key === "cxKey") { if (v) st.put(key, v); }
+    else if (key === "groqModel") { if (v) st.put("chatModel", v); }
     else if (["aiProvider", "gptModel", "orModel", "cxUrl", "cxModel"].includes(key)) st.put(key, v);
   },
   aiForget(id) { for (const k of { gpt: ["gpt"], or: ["orKey"], cx: ["cxUrl", "cxKey", "cxModel"] }[id] || []) st.put(k, ""); },

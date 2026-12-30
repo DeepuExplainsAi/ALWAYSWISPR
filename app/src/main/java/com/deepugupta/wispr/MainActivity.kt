@@ -167,7 +167,7 @@ class MainActivity : Activity() {
         .put("provider", store.str("aiProvider")).put("gpt", Ai.signedIn(store))
         .put("or", store.str("orKey").isNotEmpty()).put("cx", store.str("cxUrl").isNotEmpty())
         .put("groq", store.apiKey.isNotEmpty())
-        .put("gptModel", store.str("gptModel")).put("orModel", store.str("orModel"))
+        .put("groqModel", store.str("chatModel")).put("gptModel", store.str("gptModel")).put("orModel", store.str("orModel"))
         .put("cxUrl", store.str("cxUrl")).put("cxModel", store.str("cxModel"))
         .apply { if (note != null) put("note", note).put("ok", ok) }.toString()
 
@@ -406,6 +406,7 @@ class MainActivity : Activity() {
             when (key) {
                 "groq" -> if (v.isNotEmpty()) store.apiKey = v
                 "orKey", "cxKey" -> if (v.isNotEmpty()) store.put(key, v)
+                "groqModel" -> if (v.isNotEmpty()) store.put("chatModel", v)
                 "aiProvider", "gptModel", "orModel", "cxUrl", "cxModel" -> store.put(key, v)
             }
         }
