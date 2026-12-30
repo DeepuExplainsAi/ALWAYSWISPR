@@ -558,7 +558,22 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     ["bho","भोजपुरी Bhojpuri"],["mr","मराठी Marathi"],["gu","ગુજરાતી Gujarati"],["kn","ಕನ್ನಡ Kannada"],["ml","മലയാളം Malayalam"],["pa","ਪੰਜਾਬੀ Punjabi"],
     ["or","ଓଡ଼ିଆ Odia"],["as","অসমীয়া Assamese"],["ur","اردو Urdu"],["ne","नेपाली Nepali"],["sd","سنڌي Sindhi"],["si","සිංහල Sinhala"],
     ["ar","العربية Arabic"],["es","Español"],["fr","Français"],["de","Deutsch"],["pt","Português"],["ru","Русский"],
-    ["zh","中文 Chinese"],["ja","日本語 Japanese"],["ko","한국어 Korean"],["id","Bahasa Indonesia"]
+    ["zh","中文 Chinese"],["ja","日本語 Japanese"],["ko","한국어 Korean"],["id","Bahasa Indonesia"],
+    ["af","Afrikaans"], ["sq","Shqip Albanian"], ["am","አማርኛ Amharic"], ["hy","Հայերեն Armenian"], ["az","Azərbaycan Azerbaijani"],
+    ["ba","Башҡорт Bashkir"], ["eu","Euskara Basque"], ["be","Беларуская Belarusian"], ["bs","Bosanski Bosnian"], ["br","Brezhoneg Breton"],
+    ["bg","Български Bulgarian"], ["my","မြန်မာ Burmese"], ["yue","粵語 Cantonese"], ["ca","Català Catalan"], ["hr","Hrvatski Croatian"],
+    ["cs","Čeština Czech"], ["da","Dansk Danish"], ["nl","Nederlands Dutch"], ["et","Eesti Estonian"], ["fo","Føroyskt Faroese"],
+    ["tl","Filipino"], ["fi","Suomi Finnish"], ["gl","Galego Galician"], ["ka","Ქართული Georgian"], ["el","Ελληνικά Greek"],
+    ["ht","Haitian Creole"], ["ha","Hausa"], ["haw","ʻŌlelo Hawaiʻi Hawaiian"], ["he","עברית Hebrew"], ["hu","Magyar Hungarian"],
+    ["is","Íslenska Icelandic"], ["it","Italiano Italian"], ["jv","Jawa Javanese"], ["kk","Қазақ тілі Kazakh"], ["km","ខ្មែរ Khmer"],
+    ["lo","ລາວ Lao"], ["la","Latin"], ["lv","Latviešu Latvian"], ["ln","Lingála Lingala"], ["lt","Lietuvių Lithuanian"],
+    ["lb","Lëtzebuergesch Luxembourgish"], ["mk","Македонски Macedonian"], ["mg","Malagasy"], ["ms","Melayu Malay"], ["mt","Malti Maltese"],
+    ["mi","Māori"], ["mn","Монгол Mongolian"], ["no","Norsk Norwegian"], ["nn","Norsk nynorsk Norwegian Nynorsk"], ["oc","Occitan"],
+    ["ps","پښتو Pashto"], ["fa","فارسی Persian"], ["pl","Polski Polish"], ["ro","Română Romanian"], ["sa","संस्कृत भाषा Sanskrit"],
+    ["sr","Српски Serbian"], ["sn","ChiShona Shona"], ["sk","Slovenčina Slovak"], ["sl","Slovenščina Slovenian"], ["so","Soomaali Somali"],
+    ["su","Basa Sunda Sundanese"], ["sw","Kiswahili Swahili"], ["sv","Svenska Swedish"], ["tg","Тоҷикӣ Tajik"], ["tt","Татар Tatar"],
+    ["th","ไทย Thai"], ["bo","བོད་སྐད་ Tibetan"], ["tr","Türkçe Turkish"], ["tk","Türkmen dili Turkmen"], ["uk","Українська Ukrainian"],
+    ["uz","O‘zbek Uzbek"], ["vi","Tiếng Việt Vietnamese"], ["cy","Cymraeg Welsh"], ["yi","ייִדיש Yiddish"], ["yo","Èdè Yorùbá Yoruba"]
   ];
   const TARGETS = [["hinglish","Hinglish (Roman Hindi)"], ["hi","हिन्दी Hindi (Devanagari)"], ...LANGS.filter(l => l[0] !== "auto").map(([c,n]) => [c, c === "en" ? "English" : n])];
   const langName = c => c === "hinglish" ? "Hinglish" : c === "hi" ? "Hindi" : (LANGS.find(l => l[0] === c) || [,"English"])[1].replace(/^\S+\s(?=[A-Z])/,"").replace(" only","").replace(/\s*\(.*\)$/,"");

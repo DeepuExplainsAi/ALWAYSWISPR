@@ -9,6 +9,17 @@ const NAMES = {
   as: "Assamese", ur: "Urdu", ne: "Nepali", sd: "Sindhi", si: "Sinhala", ar: "Arabic",
   es: "Spanish", fr: "French", de: "German", pt: "Portuguese", ru: "Russian", zh: "Chinese",
   ja: "Japanese", ko: "Korean", id: "Indonesian",
+  af: "Afrikaans", sq: "Albanian", am: "Amharic", hy: "Armenian", az: "Azerbaijani", ba: "Bashkir", eu: "Basque",
+  be: "Belarusian", bs: "Bosnian", br: "Breton", bg: "Bulgarian", my: "Burmese", yue: "Cantonese", ca: "Catalan",
+  hr: "Croatian", cs: "Czech", da: "Danish", nl: "Dutch", et: "Estonian", fo: "Faroese", tl: "Filipino",
+  fi: "Finnish", gl: "Galician", ka: "Georgian", el: "Greek", ht: "Haitian Creole", ha: "Hausa", haw: "Hawaiian",
+  he: "Hebrew", hu: "Hungarian", is: "Icelandic", it: "Italian", jv: "Javanese", kk: "Kazakh", km: "Khmer",
+  lo: "Lao", la: "Latin", lv: "Latvian", ln: "Lingala", lt: "Lithuanian", lb: "Luxembourgish", mk: "Macedonian",
+  mg: "Malagasy", ms: "Malay", mt: "Maltese", mi: "Māori", mn: "Mongolian", no: "Norwegian", nn: "Norwegian Nynorsk",
+  oc: "Occitan", ps: "Pashto", fa: "Persian", pl: "Polish", ro: "Romanian", sa: "Sanskrit", sr: "Serbian",
+  sn: "Shona", sk: "Slovak", sl: "Slovenian", so: "Somali", su: "Sundanese", sw: "Swahili", sv: "Swedish",
+  tg: "Tajik", tt: "Tatar", th: "Thai", bo: "Tibetan", tr: "Turkish", tk: "Turkmen", uk: "Ukrainian",
+  uz: "Uzbek", vi: "Vietnamese", cy: "Welsh", yi: "Yiddish", yo: "Yoruba",
 };
 const langName = (code) => NAMES[code] || "English";
 
