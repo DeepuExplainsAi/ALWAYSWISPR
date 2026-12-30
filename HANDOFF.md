@@ -12,6 +12,11 @@ Found: synthetic clips, no prompt hint: language detected right on clean/noisy, 
 unchanged (chat wrongly said examples were removed). itsskofficial/LiveWhisper (MIT): detect only among the user's
 languages, word-based second check (Hindi/Marathi). Next: probe with AUTO_HINT, then implement.
 
+Done (on kb/beta5, unreleased): all Groq Whisper languages added (speech, translate). AUTO_HINT shortened: with the old
+one turbo returned "I'l send it to you tonight, theek hai?" for Hindi "aaj kya tareekh hai" (synthetic 1.6 s clip).
+New hint only partly probed (English + one Hindi; mixed clips hit the CI daily limit): re-probe. A Devanagari hint
+turns English into gibberish on turbo: don't use one.
+
 ## NOW: 5.9.6 released as stable (Android + PC), CI green (reply in Hinglish)
 Next: owner tests on phone: Polish Hinglish text, first message, ChatGPT connect, OpenRouter.
 

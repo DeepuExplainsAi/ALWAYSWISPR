@@ -38,7 +38,7 @@ const TO_DEVANAGARI = "Rewrite the dictated text in Devanagari script (Hindi). D
 const HINGLISH_HINT = "Haan, theek hai. Main abhi aata hoon, phir baat karte hain."
 const HI_HINT = "हाँ, ठीक है। मैं अभी आता हूँ, फिर बात करते हैं।"
 /** Auto-detect: a mixed English + Hinglish example so Whisper writes each part as spoken instead of translating it all to English. */
-const AUTO_HINT = "Okay, so kal ki meeting ke liye presentation ready hai. I'll send it to you tonight, theek hai? Haan, no problem."
+const AUTO_HINT = "Haan, okay, theek hai."
 
 /** Write mode (no rewording) still gets a light, meaning-safe fix for fast speech when the user wants it. */
 const FIX_ONLY = "You are a typist. Rules for the dictated text: 1. Type the speaker's own words, in the same language and script. 2. Never add, drop, reorder, replace, translate or rephrase a word. 3. Leave every word exactly as given, even if it sounds odd. 4. Add only basic punctuation and keep line breaks." + GUARD
