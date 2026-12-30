@@ -3,7 +3,15 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: owner asked (2026-12-30) to finish and release 5.9.8 STABLE; why do limits run out? Reply in Hinglish.
+## NOW: owner wants problems + plan BEFORE coding (2026-12-30), then all parts and a stable release. Reply in Hinglish.
+Reported: app glitches and closes on opening after updating to 5.9.8. Probe (5.9.7 -> 5.9.8 APK, Android 34+36
+emulator): not reproduced, no crash log. Asked owner where it closes; waiting for answer. No app code changed.
+Plan: 1 crash; 2 fewer Groq calls (blank result -> extra model, verify cached tokens, usage count);
+3 glide: port FlorisBoard shape+location+frequency (Apache-2.0; disabled in their main; HeliBoard is GPL, not usable);
+4 animations for keyboard pages/menu; 5 English+Hindi (needs owner audio); 6 test, combined notes, stable.
+Ideas offered: usage meter, offline fallback when limit ends, backup key/provider.
+
+## Before: owner asked (2026-12-30) to finish and release 5.9.8 STABLE; why do limits run out? Reply in Hinglish.
 Changed: Undo/Redo no longer covered by suggestions; keyboard AI panel crossfade; daily-limit message gives retry time;
 device.yml uses GROQ_TEST_KEY only with the manual `groq` input (pushes never spend it). Stable notes written.
 Device test 34+36 green (run 52745290388, realGroq skipped); tags v5.9.8 + desktop-v5.9.8 pushed. Released: v5.9.8 is Latest, APKs + PC files + SHA256SUMS verified present. Ask owner: is GROQ_TEST_KEY from the same Groq account as the phone key?
