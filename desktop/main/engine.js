@@ -135,7 +135,8 @@ async function shape(st, key, raw, mode, onStatus, heard = false) {
   const deva = st.bool("deva");
   const fix = st.bool("fixWrite") || heard;
   const fixPrompt = heard ? P.REPAIR_HEARD : P.FIX_ONLY;
-  const call = async (system, text, isTranslate = false) => {
+  const call = async (prompt, text, isTranslate = false) => {
+    const system = heard && !prompt.startsWith(P.REPAIR_HEARD) ? prompt + P.HEARD_NOTE : prompt;
     const ask = () => chatAnyGuarded(st, key, system, text, isTranslate);
     const began = Date.now();
     // translate must succeed; polish gets one more go only for a dropped connection, then types the words

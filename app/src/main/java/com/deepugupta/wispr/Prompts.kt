@@ -54,6 +54,9 @@ object Prompts {
     /** Write mode over ASR text: the on-device recogniser slips more than Whisper, so plain mistakes are repaired. */
     const val REPAIR_HEARD = "The text comes from an on-device speech recogniser. Fix only words it plainly misheard, merged or split, judging by the whole sentence, and add punctuation and capitals. Never add ideas, drop words, rephrase or translate; keep the language and script. If unsure, leave the word as given. Keep line breaks." + GUARD
 
+    /** Added to every other step (Polish, Translate, script change) when the words came from ASR. */
+    const val HEARD_NOTE = " The text comes from an on-device speech recogniser: also correct words it plainly misheard, merged or split, judging by the whole sentence; if unsure, keep the word."
+
     /** Added for the Search button, after today's date. */
     const val SEARCH_NOTE = " Your own memory is out of date. For anything that can change, search for the newest information, open the official source, compare dates, and answer with the most recent result and its date."
 

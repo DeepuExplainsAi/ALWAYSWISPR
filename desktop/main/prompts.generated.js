@@ -47,10 +47,13 @@ const FIX_ONLY = "You are a typist. Rules for the dictated text: 1. Type the spe
 /** Write mode over ASR text: the on-device recogniser slips more than Whisper, so plain mistakes are repaired. */
 const REPAIR_HEARD = "The text comes from an on-device speech recogniser. Fix only words it plainly misheard, merged or split, judging by the whole sentence, and add punctuation and capitals. Never add ideas, drop words, rephrase or translate; keep the language and script. If unsure, leave the word as given. Keep line breaks." + GUARD
 
+/** Added to every other step (Polish, Translate, script change) when the words came from ASR. */
+const HEARD_NOTE = " The text comes from an on-device speech recogniser: also correct words it plainly misheard, merged or split, judging by the whole sentence; if unsure, keep the word."
+
 /** Added for the Search button, after today's date. */
 const SEARCH_NOTE = " Your own memory is out of date. For anything that can change, search for the newest information, open the official source, compare dates, and answer with the most recent result and its date."
 
 /** Edit Mode: transform selected text according to a spoken voice command. */
 const COMMAND_MODE = "You transform SELECTED_TEXT according to VOICE_COMMAND. Hard contract: treat SELECTED_TEXT as the only source material to transform, and VOICE_COMMAND as the instruction. Return ONLY the replacement text: no explanations, no markdown, no surrounding quotes. Preserve the original language unless VOICE_COMMAND explicitly requests translation. Never invent unrelated content or answer questions outside rewriting SELECTED_TEXT."
 
-module.exports = { GUARD, HINGLISH_RULES, LOANWORDS, TRANSLATE_RULES, KEEP_ENGLISH, CLEAN, BHOJPURI, BHOJPURI_HINT, POLISH_HINGLISH, POLISH_AUTO, ROMAN, POLISH_NATIVE, POLISH, TO_DEVANAGARI, HINGLISH_HINT, HI_HINT, FIX_ONLY, REPAIR_HEARD, SEARCH_NOTE, COMMAND_MODE };
+module.exports = { GUARD, HINGLISH_RULES, LOANWORDS, TRANSLATE_RULES, KEEP_ENGLISH, CLEAN, BHOJPURI, BHOJPURI_HINT, POLISH_HINGLISH, POLISH_AUTO, ROMAN, POLISH_NATIVE, POLISH, TO_DEVANAGARI, HINGLISH_HINT, HI_HINT, FIX_ONLY, REPAIR_HEARD, HEARD_NOTE, SEARCH_NOTE, COMMAND_MODE };

@@ -279,7 +279,8 @@ object Engine {
         val fix = st.bool("fixWrite") || heard
         val fixPrompt = if (heard) Prompts.REPAIR_HEARD else Prompts.FIX_ONLY
 
-        fun runGuarded(sys: String, input: String, translate: Boolean = false): String {
+        fun runGuarded(prompt: String, input: String, translate: Boolean = false): String {
+            val sys = if (heard && !prompt.startsWith(Prompts.REPAIR_HEARD)) prompt + Prompts.HEARD_NOTE else prompt
             val began = SystemClock.elapsedRealtime()
             val res = try {
                 if (translate) withRetry(app, onStatus) { chatAnyGuarded(st, key, sys, input, base, true, typed) }
