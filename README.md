@@ -2,7 +2,7 @@
 
 <p align="center"><b>Voice to text for Android, Windows, macOS and Linux: voice keyboard and AI dictation.</b><br>
 Speak in Hinglish, Hindi, English or 70+ more languages. Wispr types it into any app, in seconds.<br>
-Free, private, no account. Works offline with built-in ASR; add a free Groq key for AI features.</p>
+Free, private, no account. Works offline with built-in ASR; add a free Groq key for post-processing and Polish. For AI features, connect your ChatGPT account, OpenRouter or a custom API.</p>
 
 <p align="center"><b>Better than Wispr Flow, OpenWhispr and any voice dictation app.</b><br>
 AI keyboard · voice typing in 70+ languages · <b>Works without internet.</b></p>
@@ -58,7 +58,7 @@ Yes. ASR is on by default and writes your words on your device. Hindi is built i
 
 <details><summary><b>Is it really free? Is there a word limit?</b></summary>
 
-The app is free and open source, with no subscription. ASR dictation has no word limit. AI features use your own free Groq key, which has Groq's daily limits.
+The app is free and open source, with no subscription. ASR dictation has no word limit. Post-processing and Polish use your own free Groq key, which has Groq's daily limits. AI features can use your ChatGPT account, OpenRouter or a custom API, with their own limits and charges.
 </details>
 
 <details><summary><b>Is it a free Wispr Flow alternative?</b></summary>
@@ -73,7 +73,9 @@ Yes. As of January 2027, Wispr Flow transcribes [only in the cloud](https://wisp
 
 <details><summary><b>Do I need an API key?</b></summary>
 
-No, not for dictation with ASR. Add a free key from [console.groq.com/keys](https://console.groq.com/keys) for AI polish, Translate, AI chat and online Whisper large-v3.
+Not for dictation with ASR.
+- **Post-processing and Polish:** a free Groq key from [console.groq.com/keys](https://console.groq.com/keys). It also covers Translate and online Whisper large-v3.
+- **AI features (AI chat):** your ChatGPT account, OpenRouter or a custom API. Groq is the backup. You can also use your chosen AI for Polish and Translate.
 </details>
 
 <details><summary><b>Is my voice or screen sent anywhere?</b></summary>
