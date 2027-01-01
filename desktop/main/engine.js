@@ -222,7 +222,7 @@ async function work(st, id, onStatus = noop) {
   try {
     const key = st.apiKey;
     const lang = st.str("lang");
-    const local = st.bool("asr") && Asr.available() && Asr.LANGS.includes(lang);
+    const local = st.bool("asr") && Asr.available() && Asr.supports(lang);
     const google = st.bool("aiAll") && st.str("aiProvider") === "google" && !!st.str("gkey");
     if (!key && !local && !google) throw new GroqError("Add your Groq / API key in the Wispr app first.", false, { auth: true });
     const item = st.item(id);
@@ -245,12 +245,12 @@ async function work(st, id, onStatus = noop) {
       };
       // the ASR switch: on this computer, online only if that fails. Off: online, this computer when that cannot be reached
       if (local) {
-        raw = await Asr.transcribe(audio);
-        if (!raw?.trim()) { onStatus("ASR couldn't do this one: using online…"); raw = await online(); }
+        raw = await Asr.transcribe(audio, lang);
+        if (!raw?.trim()) { onStatus("ASR isn't ready for this one: using online…"); raw = await online(); }
       } else {
         try { raw = await online(); } catch (e) {
-          if ((!e.retryable && e.code !== 429) || !Asr.LANGS.includes(lang)) throw e;
-          raw = await Asr.transcribe(audio);
+          if ((!e.retryable && e.code !== 429) || !Asr.supports(lang)) throw e;
+          raw = await Asr.transcribe(audio, lang);
           if (!raw?.trim()) throw e;
         }
       }

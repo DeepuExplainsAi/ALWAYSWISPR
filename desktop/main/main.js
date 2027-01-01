@@ -371,7 +371,7 @@ async function checkUpdate(manual, atLaunch) {
     if (!manual && !mainWin?.isVisible()) new Notification({ title: "Wispr", body: `Version ${r.version} is ready. Open Wispr to update.` }).on("click", showMain).show();
     if (!manual && st.str("updates") === "auto" && canSelfUpdate()) await downloadUpdate();
     // Just opened and not dictating: install now, once per version. Otherwise it waits for the card button or the next quit.
-    if (atLaunch && upd.state === "ready" && phase === "idle" && process.uptime() < 120 && st.str("autoUpdateTried") !== upd.latest) {
+    if (atLaunch && upd.state === "ready" && phase === "idle" && process.uptime() < 120 && !process.argv.includes("--hidden") && st.str("skippedUpdate") !== upd.latest && st.str("autoUpdateTried") !== upd.latest) {
       st.put("autoUpdateTried", upd.latest);
       installUpdate();
     }
@@ -407,7 +407,7 @@ const common = {
     try { value = JSON.parse(v); } catch { return false; }
     if (k === "hotkey" || k === "panelKey") return typeof value === "string" && setShortcut(k, value);
     const ok = st.putFromUi(k, value);
-    if (ok && k === "asr" && value) Asr.warm();
+    if (ok && (k === "asr" || k === "lang") && st.bool("asr")) Asr.warm(st.str("lang"));
     if (ok && k === "autostart") applyAutostart(!!value);
     return ok;
   },
@@ -595,7 +595,8 @@ if (gotLock) app.whenReady().then(() => {
   st = new Store(app.getPath("userData"));
   Groq.usage.on = (voice) => st.countUse(voice);
   Groq.usage.left = (voice, left) => st.put(voice ? "qVoice" : "qText", left);
-  if (st.bool("asr")) Asr.warm();
+  Asr.init(app.getPath("userData"));
+  if (st.bool("asr")) Asr.warm(st.str("lang"));
   clips = require("./clips").make(app.getPath("userData"), clipboard);
   setInterval(() => clips.poll(), 1000); // desktop systems have no "clipboard changed" event
   Engine.env.online = () => require("electron").net.isOnline();

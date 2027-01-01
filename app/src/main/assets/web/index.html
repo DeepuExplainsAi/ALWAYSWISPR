@@ -467,6 +467,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     <ul class="news">
       <li>Opening the app now installs a newer version by itself (Auto update mode). Android may ask you to confirm.</li>
       <li>The update card is at the top of the main screen.</li>
+      <li>ASR now covers 70+ languages, with a switch in Settings. No internet? Turn ASR on.</li>
     </ul>
     <div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
   </div>
@@ -528,6 +529,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 
     <div class="group">
       <span class="eyebrow">Text</span>
+      <div class="row" id="asrRow"><label for="asrSw">ASR<small>No internet? Turn ASR on to keep dictating, right on your device. Good for Hindi and Indian languages; for English and other languages keep it on or off as you like. 70+ languages: pick yours in “I speak” (a new one downloads about 35 MB once, so do that while online).</small></label><input type="checkbox" class="switch" id="asrSw"></div>
       <div class="row"><label for="hindiSw">Hindi script (हिन्दी)<small>Off = Hinglish, always: “kal meeting hai”. On = Devanagari: “कल मीटिंग है”.</small></label><input type="checkbox" class="switch" id="hindiSw"></div>
       <div class="row"><label>Writes in<small id="writesIn">Hinglish</small></label></div>
       <div class="row"><label for="fixWrite">Fix misheard words<small>Write mode: repairs words the mic got wrong when you speak fast. Never rewords.</small></label><input type="checkbox" class="switch" id="fixWrite"></div>
@@ -585,7 +587,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     ["cs","Čeština Czech"], ["da","Dansk Danish"], ["nl","Nederlands Dutch"], ["et","Eesti Estonian"], ["fo","Føroyskt Faroese"],
     ["tl","Filipino"], ["fi","Suomi Finnish"], ["gl","Galego Galician"], ["ka","Ქართული Georgian"], ["el","Ελληνικά Greek"],
     ["ht","Haitian Creole"], ["ha","Hausa"], ["haw","ʻŌlelo Hawaiʻi Hawaiian"], ["he","עברית Hebrew"], ["hu","Magyar Hungarian"],
-    ["is","Íslenska Icelandic"], ["it","Italiano Italian"], ["jv","Jawa Javanese"], ["kk","Қазақ тілі Kazakh"], ["km","ខ្មែរ Khmer"],
+    ["is","Íslenska Icelandic"], ["it","Italiano Italian"], ["jv","Jawa Javanese"], ["kk","Қазақ тілі Kazakh"], ["ky","Кыргызча Kyrgyz"],["ku","Kurdî Kurdish"], ["km","ខ្មែរ Khmer"],
     ["lo","ລາວ Lao"], ["la","Latin"], ["lv","Latviešu Latvian"], ["ln","Lingála Lingala"], ["lt","Lietuvių Lithuanian"],
     ["lb","Lëtzebuergesch Luxembourgish"], ["mk","Македонски Macedonian"], ["mg","Malagasy"], ["ms","Melayu Malay"], ["mt","Malti Maltese"],
     ["mi","Māori"], ["mn","Монгол Mongolian"], ["no","Norsk Norwegian"], ["nn","Norsk nynorsk Norwegian Nynorsk"], ["oc","Occitan"],
@@ -942,7 +944,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     $("holdSel").value = S.hold || "panel"; $("fixWrite").checked = S.fixWrite !== false;
     $("autoCopy").checked = S.autoCopy; $("keepHist").checked = S.keepHist; $("sounds").checked = S.sounds; $("spell").value = S.spell;
     $("bubbleSw").checked = S.bubble; $("payPauseSw").checked = S.payPause !== false; $("darkSw").checked = !!S.dark; $("ver").textContent = S.version;
-    $("hindiSw").checked = !!S.deva; writesIn();
+    $("hindiSw").checked = !!S.deva; writesIn(); $("asrRow").hidden = !S.asrOk; $("asrSw").checked = !!S.asr;
     renderPerms();
     fillKey();
     showBackup();
@@ -1055,6 +1057,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   $("autoCopy").onchange = e => set("autoCopy", e.target.checked);
   $("keepHist").onchange = e => { set("keepHist", e.target.checked); renderH(); };
   $("sounds").onchange = e => set("sounds", e.target.checked);
+  $("asrSw").onchange = e => { set("asr", e.target.checked); toast(e.target.checked ? "ASR on" : "ASR off"); };
   $("hindiSw").onchange = e => {
     const on = e.target.checked; set("deva", on);
     writesIn(); toast(on ? "Hindi in Devanagari" : "Hindi in Hinglish (Roman)");

@@ -187,7 +187,7 @@ object Updater {
         val app = ctx.applicationContext
         if (!configured() || mode(app) == "off") return
         val due = due(app, background)
-        if (!due && (background || autoRelease(app) == null)) return
+        if (!due && background) return
         Engine.io {
             if (due) check(app, force = false, background = background)
             if (!background) autoInstall(app)
@@ -202,7 +202,7 @@ object Updater {
 
     /** The app was opened: install the newer release straight away. */
     private fun autoInstall(ctx: Context) {
-        if (!MainActivity.visible) return
+        if (!MainActivity.visible || busy.get()) return // busy: leave the attempt for the next open
         val rel = autoRelease(ctx) ?: return
         sp(ctx).edit().putString("autoTried", rel.version).apply()
         start(ctx)

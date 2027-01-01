@@ -28,6 +28,8 @@ Free, private, no account. Bring your own free Groq key.</p>
   </tr>
 </table>
 
+<p align="center"><b>⭐ <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR">Like the project? Give it a star!</a></b></p>
+
 <p align="center">
   <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest">Latest release</a> ·
   <a href="#download">Which file do I need?</a> ·
@@ -137,6 +139,15 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 
 Speak instead of typing WhatsApp messages, emails or notes. Wispr writes Hinglish in Roman letters, or Devanagari with the Hindi switch on. On PC, Hindi voice typing works in Word or the browser with one shortcut.
 
+## Offline dictation (ASR)
+
+**No internet? Turn ASR on** and keep dictating, right on your device.
+
+- Covers 70+ languages. Pick yours in **I speak**.
+- Great to have for Hindi and Indian languages. For English and other languages, keep it on or off as you like; online recognition is often more accurate.
+- Hindi is built in. Every other language downloads about 35 MB once.
+- **Auto detect** and **Hinglish** use the Hindi model.
+
 ## Why Wispr
 
 Why we think Wispr is the better pick over Wispr Flow, OpenWhispr and other dictation apps, especially if you speak Hinglish:
@@ -144,7 +155,7 @@ Why we think Wispr is the better pick over Wispr Flow, OpenWhispr and other dict
 - **Hinglish first.** Mixed Hindi and English stays in Roman letters; switch on Hindi for Devanagari.
 - **Free and open source.** No subscription, no Wispr account, no Wispr server. You bring your own free Groq key (Groq's daily limits apply).
 - **A real Android keyboard too,** plus a floating orb, plus Windows, macOS and Linux.
-- **Works without internet for Hindi and Hinglish** with the ASR switch (off by default).
+- **No internet? Turn ASR on** and keep dictating, right on your device. 70+ languages.
 - **More than dictation:** Write / Polish / Translate, AI chat, edit by voice, history with retry.
 
 | | Wispr (this project) | [Wispr Flow](https://wisprflow.ai/pricing) | [OpenWhispr](https://github.com/OpenWhispr/openwhispr) |
@@ -154,7 +165,7 @@ Why we think Wispr is the better pick over Wispr Flow, OpenWhispr and other dict
 | Windows, macOS, Linux | Yes | Yes | Yes |
 | Android | Yes, free | Yes | Mobile app in paid cloud plans |
 | iPhone / iPad | No | Yes | See their site |
-| Offline | Hindi / Hinglish only | No | Yes, several local models |
+| Offline | Yes, 70+ languages (ASR) | No | Yes, several local models |
 
 <sub>Competitor details as published by them, checked January 2027. No side-by-side accuracy benchmark has been run. Not affiliated with Wispr Flow or OpenWhispr.</sub>
 
@@ -165,7 +176,7 @@ Yes. You use your own free Groq API key. There is no subscription and no Wispr a
 </details>
 
 <details><summary><b>Does it work offline?</b></summary>
-Partly. Turn on the ASR switch to recognise Hindi and Hinglish on your own device. Other languages and the AI features need internet; recordings are saved encrypted and retried when it is back.
+Yes, dictation does. Turn ASR on. Hindi is built in; other languages download once (about 35 MB) while you are online. Polish, Translate and AI chat still need internet.
 </details>
 
 <details><summary><b>Is my voice or screen sent anywhere?</b></summary>

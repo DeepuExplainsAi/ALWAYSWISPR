@@ -120,7 +120,7 @@ object Engine {
         try {
             val key = st.apiKey
             val lang = st.str("lang")
-            val local = st.bool("asr") && Asr.available && lang in Asr.LANGS
+            val local = st.bool("asr") && Asr.available && Asr.supports(lang)
             val google = st.googleFirst()
             if (key.isBlank() && !local && !google) throw GroqError("Add your Groq / API key in the Wispr app first.", false, auth = true)
             val base = st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
@@ -141,11 +141,11 @@ object Engine {
                 }
                 // the ASR switch: on the phone, online only if that fails. Off: online, the phone when that cannot be reached
                 raw = if (local) {
-                    Asr.transcribe(app, audio)?.takeIf { it.isNotBlank() }
-                        ?: online().also { post { Toast.makeText(app, "ASR couldn't do this one: used online.", Toast.LENGTH_SHORT).show() } }
+                    Asr.transcribe(app, audio, lang)?.takeIf { it.isNotBlank() }
+                        ?: online().also { post { Toast.makeText(app, "ASR isn't ready for this one (language pack may be downloading): used online.", Toast.LENGTH_SHORT).show() } }
                 } else try { online() } catch (e: GroqError) {
-                    if (!e.retryable && e.code != 429 || lang !in Asr.LANGS) throw e
-                    Asr.transcribe(app, audio)?.takeIf { it.isNotBlank() } ?: throw e
+                    if (!e.retryable && e.code != 429 || !Asr.supports(lang)) throw e
+                    Asr.transcribe(app, audio, lang)?.takeIf { it.isNotBlank() } ?: throw e
                 }
                 if (raw.isBlank()) throw NoSpeech()
                 val r = raw

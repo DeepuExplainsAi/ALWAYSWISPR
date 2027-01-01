@@ -3,6 +3,7 @@
 ### New
 - Opening the app now installs a newer version by itself (Auto update mode). Android may ask you to confirm.
 - The update card is at the top of the main screen.
+- ASR now covers 70+ languages, with a switch in Settings. No internet? Turn ASR on.
 
 ### Android: install any ONE
 | APK | What you get |

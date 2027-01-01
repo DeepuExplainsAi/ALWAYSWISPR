@@ -375,6 +375,7 @@ class MainActivity : Activity() {
             val ok = store.putFromUi(k, value)
             if (ok && k == "dark") runOnUiThread { applyBars() }
             if (ok && k == "bubble") BubbleService.instance?.refresh()
+            if (ok && (k == "asr" || k == "lang") && store.bool("asr")) Asr.warm(this@MainActivity)
             return ok
         }
 
