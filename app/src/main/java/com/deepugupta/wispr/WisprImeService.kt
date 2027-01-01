@@ -1134,7 +1134,7 @@ class WisprImeService : InputMethodService() {
 
     companion object {
         /** Off at the owner's wish (test ads); true brings the one GIF-tab ad back. */
-        const val ADS = false
+        const val ADS = true
         private const val AD_DP = 50
         private const val KEEP_LISTENING_MS = 8000L
         private const val STOP_WAITING_MS = 5000L
