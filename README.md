@@ -8,10 +8,18 @@ Free, private, no account. Works offline with built-in ASR; add a free Groq key 
 AI keyboard · voice typing in 70+ languages · <b>Works without internet.</b></p>
 
 <p align="center">
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Advanced-Whisper-Keyboard.apk"><img src="https://img.shields.io/badge/ANDROID%20APK%20(Recommended)-34A853?style=for-the-badge&logo=android&logoColor=white" alt="ANDROID APK (Recommended)"></a>
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Keyboard-Wispr.apk"><img src="https://img.shields.io/badge/ANDROID%20APK%20Keyboard-2E7D32?style=for-the-badge&logo=android&logoColor=white" alt="ANDROID APK Keyboard"></a>
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Wispr-Orb.apk"><img src="https://img.shields.io/badge/ANDROID%20APK%20Floating%20Orb-E95420?style=for-the-badge&logo=android&logoColor=white" alt="ANDROID APK Floating Orb"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Advanced-Whisper-Keyboard.apk"><img src="https://img.shields.io/badge/ADVANCED%20KEYBOARD%20APK%20(Recommended)-34A853?style=for-the-badge&logo=android&logoColor=white" alt="Advanced Whisper Keyboard APK (Recommended)"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Keyboard-Wispr.apk"><img src="https://img.shields.io/badge/VOICE%20KEYBOARD%20APK-2E7D32?style=for-the-badge&logo=android&logoColor=white" alt="Voice Keyboard APK"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Wispr-Orb.apk"><img src="https://img.shields.io/badge/FLOATING%20ORB%20APK-E95420?style=for-the-badge&logo=android&logoColor=white" alt="Floating Orb APK"></a>
 </p>
+
+<table align="center">
+  <tr>
+    <td align="center"><b>Advanced Whisper Keyboard</b><br>⭐ Recommended<br>Full AI keyboard + voice<br><b>Without Accessibility</b></td>
+    <td align="center"><b>Voice Keyboard</b><br>Voice typing only<br><b>Without Accessibility</b></td>
+    <td align="center"><b>Floating Orb</b><br>Orange button over your own keyboard<br><b>With Accessibility</b></td>
+  </tr>
+</table>
 
 <p align="center">
   <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Wispr-win-x64.exe"><img src="https://img.shields.io/badge/WINDOWS-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="WINDOWS"></a>
