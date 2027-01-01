@@ -16,7 +16,7 @@
 | APK | What you get |
 | --- | --- |
 | **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.10.1.apk` | Full keyboard with voice, AI, emoji and clipboard. |
-| **Voice keyboard**<br>`Keyboard-Wispr-v5.10.1.apk` | Voice only, WITHOUT Accessibility. |
+| **Voice Keyboard**<br>`Keyboard-Wispr-v5.10.1.apk` | Voice only, WITHOUT Accessibility. |
 | **Orb**<br>`Wispr-Orb-v5.10.1.apk` | WITH Accessibility: an orange orb over your own keyboard. |
 
 Installing one replaces the other; your key and settings stay. If Play Protect warns: More details, then Install anyway.
