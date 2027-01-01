@@ -10,6 +10,10 @@ Cause found in code: each keyboard opening built a new Board that registered a s
 Fix: `board?.close()` in onCreateInputView, branch exp/shot-tap (f3963b0), test ShotTapTest.
 Runs: 53193774143 (without fix, should fail), 53193818288 (with fix, should pass). NOT verified yet; not on his phone.
 Next: if proven, bring only the fix (+ test) to main (not the screens.yml change), release 5.10.2.
+His video (2 Jan): keyboard area blank (keys invisible) after screenshots. Also keyboard no longer fades in from
+transparent, so a stalled animation cannot hide keys (exp/shot-tap). "cannot record ... Recorder is recording" in that
+video is Android's message while his screen recorder holds the mic.
+Owner rule: in FAQ and README never name only Hindi/English: say all languages (full list in the FAQ).
 Owner rule: the app works online AND offline, always write both. In README text call it "Always Wispr"
 ("Wispr Flow" is another company's app). Owner wants this file updated before starting work.
 Not verified for 5.10.1: real phone/PC/mic, auto-update on open, non-Hindi ASR, old versions' notification.
