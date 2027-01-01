@@ -33,6 +33,8 @@ class ShotTapTest {
         Thread.sleep(800)
         shot("$step-typed")
         assertEquals("keys dead after $step", "hi", box().text.lowercase())
+        box().text = "" // with words typed the menu key turns into "Show tools"
+        Thread.sleep(800)
         see(By.desc("Keyboard menu")).click()
         see(By.text("Clipboard"))
         see(By.desc("Keyboard menu")).click()
@@ -70,5 +72,13 @@ class ShotTapTest {
         see(By.text("Clipboard")).click()
         see(By.desc("Copied picture")).click()
         stillTypes("clipboard-page")
+        // leave the app with the keyboard open and come back
+        repeat(5) { i ->
+            device.pressHome()
+            Thread.sleep(700)
+            sh("am start -W -n $pkg/com.deepugupta.wispr.TypeActivity")
+            box().click()
+            stillTypes("switch-$i")
+        }
     }
 }
