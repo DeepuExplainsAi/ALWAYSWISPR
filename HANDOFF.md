@@ -12,7 +12,7 @@ Asked (1 Jan 2027), checklist:
 - [x] Polish layout (bullets / numbered / *highlight*) in Prompts.CLEAN. Modes are locked per recording.
 - [x] Gemini in Ask AI + "Use for Polish & Translate too" (off by default; Groq backup), live model list.
 - [x] Quota text + refresh (Groq headers, OpenRouter /key; Google/ChatGPT report nothing).
-- [ ] CI green, screenshots to owner, tags v5.10.0 and desktop-v5.10.0.
+- [x] CI green (device 34+36, screenshots, Windows smoke + packaged ASR). Tags v5.10.0 and desktop-v5.10.0.
 Live Gemini Write/Polish/Translate checked through the PC engine on one Hindi clip. Not verified: real phone, real mic, mixed-language speech with ASR (Hindi model only).
 
 ## NOW: v5.10.0-beta.2 (branch fix/keyboard-stuck): keyboard-stuck fixes + ASR switch
