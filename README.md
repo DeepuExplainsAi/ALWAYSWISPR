@@ -61,7 +61,7 @@ https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 <details><summary><b>Does it work without internet?</b></summary>
 
-Yes. ASR is on by default and writes your words on your device. Hindi is built in. For another language, Wispr downloads it by itself the first time you use it (once). Polish, Translate and AI chat need internet.
+Yes. ASR is on by default and writes your words on your device. Hindi is built in. For another language, Always Wispr downloads it by itself the first time you use it (once). Polish, Translate and AI chat need internet.
 </details>
 
 <details><summary><b>Is it really free? Is there a word limit?</b></summary>
@@ -71,12 +71,12 @@ The app is free and open source, with no subscription. ASR dictation has no word
 
 <details><summary><b>Is it a free Wispr Flow alternative?</b></summary>
 
-Yes. As of January 2027, Wispr Flow transcribes [only in the cloud](https://wisprflow.ai/data-controls), its free plan has a [weekly word limit](https://wisprflow.ai/pricing), and Pro costs $12 to $15 a month. Wispr works offline, is free and is open source.
+Yes. As of January 2027, Wispr Flow transcribes [only in the cloud](https://wisprflow.ai/data-controls), its free plan has a [weekly word limit](https://wisprflow.ai/pricing), and Pro costs $12 to $15 a month. Always Wispr works offline, is free and is open source.
 </details>
 
 <details><summary><b>How is it different from OpenWhispr?</b></summary>
 
-[OpenWhispr](https://github.com/OpenWhispr/openwhispr) is also open source and works offline, mainly on computers. Wispr gives you a free Android voice keyboard, AI keyboard and floating orb as well as the PC app, made with Hindi and Hinglish in mind.
+[OpenWhispr](https://github.com/OpenWhispr/openwhispr) is also open source and works offline, mainly on computers. Always Wispr gives you a free Android voice keyboard, AI keyboard and floating orb as well as the PC app, made with Hindi and Hinglish in mind.
 </details>
 
 <details><summary><b>Do I need an API key?</b></summary>
@@ -88,7 +88,7 @@ Not for dictation with ASR.
 
 <details><summary><b>Is my voice or screen sent anywhere?</b></summary>
 
-Wispr takes no screenshots to read your screen. With ASR on, speech is recognised on your device. With a key, the text (and, on Android, up to 400 characters already in the box, never passwords) goes to your AI provider. With ASR off, or while a language is still downloading, the audio goes there too.
+Always Wispr takes no screenshots to read your screen. With ASR on, speech is recognised on your device. With a key, the text (and, on Android, up to 400 characters already in the box, never passwords) goes to your AI provider. With ASR off, or while a language is still downloading, the audio goes there too.
 </details>
 
 <details><summary><b>Does it understand Hindi and Hinglish?</b></summary>
@@ -108,7 +108,7 @@ Yes. In Polish mode, say several points and it arranges them as numbered steps, 
 
 <details><summary><b>Is there an iPhone app?</b></summary>
 
-No. Wispr runs on Android, Windows, macOS and Linux.
+No. Always Wispr runs on Android, Windows, macOS and Linux.
 </details>
 
 <details><summary><b>Android or Windows shows a warning when installing.</b></summary>
@@ -133,27 +133,27 @@ Allow Microphone and Accessibility (to paste into other apps) in System Settings
 
 <details><summary><b>Which is the best free AI dictation app?</b></summary>
 
-It depends on your needs. Pick Wispr if you want one free, open-source app for Android and computers, dictation that works offline, Hindi and Hinglish, and AI polish with your own key.
+It depends on your needs. Pick Always Wispr if you want one free, open-source app for Android and computers, dictation that works offline, Hindi and Hinglish, and AI polish with your own key.
 </details>
 
 <details><summary><b>Why not just use Windows voice typing?</b></summary>
 
-Windows voice typing (`Win`+`H`) [needs an internet connection](https://support.microsoft.com/en-us/windows/use-voice-typing-to-talk-instead-of-type-on-your-pc-fec94565-c4bd-329d-e59a-af033fa5689f). Wispr's ASR works offline, and with a key AI cleans up your sentences and arranges notes.
+Windows voice typing (`Win`+`H`) [needs an internet connection](https://support.microsoft.com/en-us/windows/use-voice-typing-to-talk-instead-of-type-on-your-pc-fec94565-c4bd-329d-e59a-af033fa5689f). Always Wispr's ASR works offline, and with a key AI cleans up your sentences and arranges notes.
 </details>
 
 <details><summary><b>How is it different from Gboard or my phone's voice typing?</b></summary>
 
-Wispr adds AI on top of speech-to-text: Polish, Translate, Hinglish in Roman letters, notes with bullets and AI chat. It is open source, and you choose the AI provider.
+Always Wispr adds AI on top of speech-to-text: Polish, Translate, Hinglish in Roman letters, notes with bullets and AI chat. It is open source, and you choose the AI provider.
 </details>
 
 <details><summary><b>What about Superwhisper and other paid dictation apps?</b></summary>
 
-Several are good. Wispr's difference: the whole app is free and open source, with no paid plan.
+Several are good. Always Wispr's difference: the whole app is free and open source, with no paid plan.
 </details>
 
-<details><summary><b>Does Wispr use Whisper? What is the difference between Whisper and ASR?</b></summary>
+<details><summary><b>Does Always Wispr use Whisper? What is the difference between Whisper and ASR?</b></summary>
 
-[Whisper](https://github.com/openai/whisper) is OpenAI's open speech-to-text model. Wispr uses Whisper large-v3 online (through Groq) when ASR is off, and its built-in ASR on your device when ASR is on. Wispr is not made by OpenAI or Wispr Flow.
+[Whisper](https://github.com/openai/whisper) is OpenAI's open speech-to-text model. Always Wispr uses Whisper large-v3 online (through Groq) when ASR is off, and its built-in ASR on your device when ASR is on. Always Wispr is not made by OpenAI or Wispr Flow.
 </details>
 
 <details><summary><b>Which AI models can I use?</b></summary>
@@ -163,7 +163,7 @@ Groq by default with your free key. You can also make Gemini the default, or con
 
 <details><summary><b>Is the AI keyboard safe? Does it record what I type?</b></summary>
 
-Typing, clipboard history and dictation history stay on your phone. Wispr has no server and no analytics. Text goes out only when you use an AI feature (or GIF and sticker search).
+Typing, clipboard history and dictation history stay on your phone. Always Wispr has no server and no analytics. Text goes out only when you use an AI feature (or GIF and sticker search).
 </details>
 
 <details><summary><b>What can the AI keyboard do?</b></summary>
