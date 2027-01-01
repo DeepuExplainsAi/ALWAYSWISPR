@@ -298,6 +298,7 @@ class WisprImeService : InputMethodService() {
                 return true
             }
         })
+        board?.close() // or every opening leaves one more keyboard watching for screenshots
         board = b
         deleteKey = null
         modeButtons = emptyList()
