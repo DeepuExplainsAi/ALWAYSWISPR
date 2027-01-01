@@ -7,6 +7,7 @@
 - Windows, macOS, Linux: choose the pill size (50% to 300%) in Settings. Fixed: the pill could grow while being dragged.
 - ASR covers 70+ languages and is on by default: without internet, dictation keeps working. You can switch it off in Settings.
 - Dictation works without a Groq key. With a key, AI also fixes words ASR misheard.
+- Polish arranges longer talk into notes: headings, numbered steps, bullets.
 
 ### Fixed
 - Much shorter waits on a slow network: if AI does not answer, your words are typed as heard.
