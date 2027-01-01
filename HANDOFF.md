@@ -3,6 +3,12 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
+## NOW: 5.10.1 (branch fix/update-on-open), asked 1 Jan 2027
+Asked: README/description (comparison with Wispr Flow/OpenWhispr, all downloads on top), auto-update on app open (Android + PC), update card on main screen, stable release.
+Changed: Updater.autoInstall, main.js checkUpdate(atLaunch), updCard moved up, version-less release assets, README.
+Next: CI (device + smoke) green, tags v5.10.1 + desktop-v5.10.1, check assets, merge PR to main, set repo description.
+Not verified: auto-update on open on a real phone/PC (can only be seen when 5.10.2 exists).
+
 ## 5.10.0 released; owner then asked for the code on main (fast-forwarded). Push main only when he asks.
 
 ## NOW: 5.10.0 STABLE (owner approved) from fix/keyboard-stuck

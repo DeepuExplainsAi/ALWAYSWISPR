@@ -357,13 +357,6 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 
     <!-- workspace -->
     <section id="work" class="hidden" style="display:flex;flex-direction:column;flex:1">
-      <button class="hidden" id="aiCard">✨ AI keyboard setup</button>
-      <section class="hidden" id="newsCard" aria-label="What's new">
-        <h2>✨ <span id="newsCardTitle">What's new</span></h2>
-        <p style="font-size:.8125rem;color:var(--ink-2)">Scroll inside this card to read everything.</p>
-        <div id="newsBody"></div>
-        <button class="btn accent" id="newsCardOk">Got it</button>
-      </section>
       <section class="upd hidden" id="updCard" aria-label="App update" aria-live="polite">
         <h2><span class="tag">New</span><span id="updTitle">Update available</span></h2>
         <p class="notes" id="updNotes"></p>
@@ -374,6 +367,13 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
           <button class="link" id="updMore">What's new</button>
           <button class="link" id="updLater" style="margin-left:auto">Later</button>
         </div>
+      </section>
+      <button class="hidden" id="aiCard">✨ AI keyboard setup</button>
+      <section class="hidden" id="newsCard" aria-label="What's new">
+        <h2>✨ <span id="newsCardTitle">What's new</span></h2>
+        <p style="font-size:.8125rem;color:var(--ink-2)">Scroll inside this card to read everything.</p>
+        <div id="newsBody"></div>
+        <button class="btn accent" id="newsCardOk">Got it</button>
       </section>
       <section class="perms hidden" id="perms" aria-label="Finish setup">
         <h2>Finish setup</h2>
@@ -465,20 +465,8 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     <h2 id="newsTitle">What's new</h2>
     <h3>New</h3>
     <ul class="news">
-      <li>ASR switch: speech is recognised on your own device (Hindi and Hinglish), also without internet. Off by default.</li>
-      <li>Gemini can be your default AI, also for Polish, Translate and speech.</li>
-      <li>Quota in Settings: requests used today and in 7 days, what Groq says is left, and a refresh button.</li>
-      <li>Polish writes bullet points, numbered points or highlights when you ask, or when what you say calls for it.</li>
-    </ul>
-    <h3>Improved</h3>
-    <ul class="news">
-      <li>Without internet, common English words stay English in Hinglish, and spoken points become a numbered list in Polish.</li>
-      <li data-phone>Typing and opening the keyboard: words and copied text are now saved in the background.</li>
-      <li data-phone>A new sentence starts with a capital letter in more apps.</li>
-      <li data-phone>After picking a suggestion, punctuation joins the word, without a space before it.</li>
-      <li data-phone>Tapping the mic while it is still writing frees it; late text is copied to the clipboard.</li>
-      <li data-phone>A slow dictation no longer holds up the next one.</li>
-      <li data-phone>A mini window that does not load no longer stays over the keys.</li>
+      <li>Opening the app now installs a newer version by itself (Auto update mode). Android may ask you to confirm.</li>
+      <li>The update card is at the top of the main screen.</li>
     </ul>
     <div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
   </div>

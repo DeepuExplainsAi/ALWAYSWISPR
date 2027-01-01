@@ -186,8 +186,26 @@ object Updater {
     fun maybeCheck(ctx: Context, background: Boolean) {
         val app = ctx.applicationContext
         if (!configured() || mode(app) == "off") return
-        if (!due(app, background)) return
-        Engine.io { check(app, force = false, background = background) }
+        val due = due(app, background)
+        if (!due && (background || autoRelease(app) == null)) return
+        Engine.io {
+            if (due) check(app, force = false, background = background)
+            if (!background) autoInstall(app)
+        }
+    }
+
+    /** A release Auto mode may install by itself: tried once per version, so a cancel or failure isn't nagged. */
+    private fun autoRelease(ctx: Context): Release? = cached(ctx)?.takeIf {
+        mode(ctx) == "auto" && canInstall(ctx) && hasUpdate(ctx, it) &&
+            it.version != sp(ctx).getString("skip", "") && it.version != sp(ctx).getString("autoTried", "")
+    }
+
+    /** The app was opened: install the newer release straight away. */
+    private fun autoInstall(ctx: Context) {
+        if (!MainActivity.visible) return
+        val rel = autoRelease(ctx) ?: return
+        sp(ctx).edit().putString("autoTried", rel.version).apply()
+        start(ctx)
     }
 
     /** A check is due when the normal gap has passed and we're not backing off after a failure. */

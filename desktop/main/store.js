@@ -15,7 +15,7 @@ const DEF = {
   stt: Models.DEFAULT_STT, llm: Models.DEFAULT_LLM, chatModel: Models.BACKUP_LLM, baseUrl: "",
   hold: "panel", explainIn: "hinglish", fixWrite: false,
   autoCopy: true, keepHist: true, sounds: false, spell: "",
-  dark: false, bubble: true, updates: "auto",
+  dark: false, bubble: true, updates: "auto", autoUpdateTried: "",
   // desktop only
   hotkey: IS_MAC ? "Command+Shift+Space" : "Control+Shift+Space",
   panelKey: IS_MAC ? "Command+Shift+W" : "Control+Shift+W",

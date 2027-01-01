@@ -359,7 +359,7 @@ function startUpdate() {
   else downloadUpdate();
 }
 
-async function checkUpdate(manual) {
+async function checkUpdate(manual, atLaunch) {
   if (!manual && st.str("updates") === "off") return;
   if (["downloading", "ready", "installing"].includes(upd.state)) return pushUpdate();
   setUpd({ state: "checking" });
@@ -369,7 +369,12 @@ async function checkUpdate(manual) {
     upd = { state: "available", latest: r.version, tag: r.tag, notes: r.notes, page: r.page, size: r.size, lastCheck: Date.now() };
     pushUpdate();
     if (!manual && !mainWin?.isVisible()) new Notification({ title: "Wispr", body: `Version ${r.version} is ready. Open Wispr to update.` }).on("click", showMain).show();
-    if (!manual && st.str("updates") === "auto" && canSelfUpdate()) downloadUpdate(); // ready in the background, one tap installs
+    if (!manual && st.str("updates") === "auto" && canSelfUpdate()) await downloadUpdate();
+    // Just opened and not dictating: install now, once per version. Otherwise it waits for the card button or the next quit.
+    if (atLaunch && upd.state === "ready" && phase === "idle" && process.uptime() < 120 && st.str("autoUpdateTried") !== upd.latest) {
+      st.put("autoUpdateTried", upd.latest);
+      installUpdate();
+    }
   } catch (e) {
     setUpd({ state: "error", msg: e.message || "Couldn't check", lastCheck: Date.now() });
   }
@@ -610,7 +615,7 @@ if (gotLock) app.whenReady().then(() => {
   screen.on("display-added", () => bubbleWin?.hide());
   syncModels();
   setInterval(syncModels, 6 * 3600 * 1000);
-  setTimeout(() => checkUpdate(false), 3000);
+  setTimeout(() => checkUpdate(false, true), 3000);
   setInterval(() => checkUpdate(false), 6 * 3600 * 1000);
   powerMonitor.on("resume", () => { syncModels(); setTimeout(() => checkUpdate(false), 5000); });
 });
