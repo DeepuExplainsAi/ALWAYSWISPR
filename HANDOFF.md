@@ -3,6 +3,18 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
+## NOW: 5.10.0 STABLE (owner approved) from fix/keyboard-stuck
+Asked (1 Jan 2027), checklist:
+- [x] ASR on PC (WASM, desktop/main/asr.js, switch in mini window). Tested on Gemini TTS Hindi WAV under Node, not in a packaged app.
+- [x] ASR first sentence was dropped when speech started at once: 1 s silence padded in front (Asr.kt, asr.js).
+- [x] Offline: ASR needs no Groq key; Translit.java/translit.js keep common English words (Prompts.LOANWORDS); Points makes spoken points a list.
+- [x] ASR on = on device, online only if it fails (a toast/status says so). Off = online, device if unreachable or 429.
+- [x] Polish layout (bullets / numbered / *highlight*) in Prompts.CLEAN. Modes are locked per recording.
+- [x] Gemini in Ask AI + "Use for Polish & Translate too" (off by default; Groq backup), live model list.
+- [x] Quota text + refresh (Groq headers, OpenRouter /key; Google/ChatGPT report nothing).
+- [ ] CI green, screenshots to owner, tags v5.10.0 and desktop-v5.10.0.
+Live Gemini Write/Polish/Translate checked through the PC engine on one Hindi clip. Not verified: real phone, real mic, mixed-language speech with ASR (Hindi model only).
+
 ## NOW: v5.10.0-beta.2 (branch fix/keyboard-stuck): keyboard-stuck fixes + ASR switch
 beta.2 released: off-main-thread clipboard/word saving, ASR preload + menu tile, auto caps without app flag, punctuation eats suggestion space. Screenshots + device test 34+36 green (53144516193; 34 crashed once in survivesAppSwitching, passed on rerun, cause unknown). Not verified on a phone: freeze fixes. Wants Gboard parity; autocorrect is the main gap.
 ASR = on-phone tinyasr (Hindi only, off by default, also offline/429 backup); keyboard + advanced flavors. Device test 34+36 green (53140164758, realGroq skipped).
