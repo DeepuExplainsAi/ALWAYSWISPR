@@ -70,7 +70,10 @@ class ShotTapTest {
         stillTypes("strip")
         see(By.desc("Keyboard menu")).click()
         see(By.text("Clipboard")).click()
-        see(By.desc("Copied picture")).click()
+        see(By.text("Copied picture"))
+        Thread.sleep(2000)
+        shot("clip-page")
+        see(By.text("Copied picture")).click()
         stillTypes("clipboard-page")
         // leave the app with the keyboard open and come back
         repeat(5) { i ->
