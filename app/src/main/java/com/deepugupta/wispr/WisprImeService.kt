@@ -436,7 +436,7 @@ class WisprImeService : InputMethodService() {
             settle()
             setInputView(onCreateInputView())
             if (busy) { show(BubbleView.Mode.WORK); statusView?.text = "Writing it down…" } // still finishing the last one
-            keyboardBox?.popIn()
+            keyboardBox?.popIn(from = 1f) // never invisible, even if the animation stalls
             board?.buzz()
         }
         board?.start(info, restarting)
