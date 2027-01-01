@@ -4,10 +4,10 @@ const { GroqError } = require("./groq");
 
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
-async function call(url, key, init = {}) {
+async function call(url, key, init = {}, ms = 90000) {
   let r;
   try {
-    r = await fetch(url, { ...init, headers: { "x-goog-api-key": key, "content-type": "application/json" }, signal: AbortSignal.timeout(90000) });
+    r = await fetch(url, { ...init, headers: { "x-goog-api-key": key, "content-type": "application/json" }, signal: AbortSignal.timeout(ms) });
   } catch {
     throw new GroqError("Couldn't reach Google.", true);
   }
@@ -20,7 +20,7 @@ const verify = (key) => call(BASE, key);
 async function transcribe(key, audio, mime) {
   const mimeType = mime.includes("mp4") ? "audio/m4a" : mime.split(";")[0];
   const body = { contents: [{ parts: [{ inlineData: { mimeType, data: Buffer.from(audio).toString("base64") } }] }] };
-  const out = await call(`${BASE}/gemini-transcribe-1:generateContent`, key, { method: "POST", body: JSON.stringify(body) });
+  const out = await call(`${BASE}/gemini-transcribe-1:generateContent`, key, { method: "POST", body: JSON.stringify(body) }, Math.min(90000, 20000 + Math.ceil(audio.length / 8)));
   return (out.candidates?.[0]?.content?.parts || []).map((p) => p.audioTranscription?.text ?? p.text ?? "").join(" ").trim();
 }
 

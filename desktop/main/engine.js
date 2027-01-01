@@ -31,11 +31,12 @@ const hasHindiScript = (t) => HINDI_SCRIPT.test(t) || Translit.hasArabic(t);
 
 /** Retries network hiccups and rate limits (waits as long as provider asks, max 20 s per try). */
 async function withRetry(onStatus, block) {
+  const start = Date.now();
   for (let i = 0; i < env.delays.length; i++) {
     try {
       return await block();
     } catch (e) {
-      if (!(e instanceof GroqError) || !e.retryable) throw e;
+      if (!(e instanceof GroqError) || !e.retryable || Date.now() - start > 45000) throw e; // as on Android
       const wait = Math.max(env.delays[i], Math.min(e.retryAfterMs, 20000));
       onStatus(e.code === 429
         ? `Rate limit, waiting ${Math.round(wait / 1000)}s (${i + 1}/${env.delays.length})…`
@@ -98,14 +99,15 @@ async function chatAnyGuarded(st, key, system, rawText, isTranslateMode = false)
 
   // the user's default AI first, if they asked for it here too; Groq is the backup
   if (st.bool("aiAll")) {
-    const out = await Ai.cleanup(st, enrichedSystem, rawText);
+    // the words are already here: a slow AI gets 25 s, then we move on
+    const out = await Promise.race([Ai.cleanup(st, enrichedSystem, rawText), sleep(25000)]);
     if (out) return TranscriptCore.applyPostProcessGuards(rawText, out, enrichedSystem, isTranslateMode);
   }
   if (!key) throw new GroqError("Add a Groq key, or make Gemini the default, for this mode.", false);
 
   for (const [id, m, k] of Cooldown.routes(st, key, Models.textChain(chosen))) {
     try {
-      const llmOut = await Groq.chat(k, m, enrichedSystem, rawText, baseUrl);
+      const llmOut = await Groq.chat(k, m, enrichedSystem, rawText, baseUrl, !isTranslateMode);
       const guarded = TranscriptCore.applyPostProcessGuards(rawText, llmOut, enrichedSystem, isTranslateMode);
       return guarded;
     } catch (e) {
@@ -124,7 +126,7 @@ async function chatAnyGuarded(st, key, system, rawText, isTranslateMode = false)
 /** Guarantees Latin-only output: second LLM pass, then the offline converter. */
 async function forceRoman(st, key, text, onStatus) {
   if (!Translit.hasNonLatinIndic(text)) return text;
-  const second = await withRetry(onStatus, () => chatAnyGuarded(st, key, P.ROMAN, text)).then((r) => r.text || text).catch(() => text);
+  const second = await chatAnyGuarded(st, key, P.ROMAN, text).then((r) => r.text || text).catch(() => text);
   return Translit.hasNonLatinIndic(second) ? Translit.toRoman(second) : second;
 }
 
@@ -134,7 +136,13 @@ async function shape(st, key, raw, mode, onStatus, heard = false) {
   const fix = st.bool("fixWrite") || heard;
   const fixPrompt = heard ? P.REPAIR_HEARD : P.FIX_ONLY;
   const call = async (system, text, isTranslate = false) => {
-    const res = await withRetry(onStatus, () => chatAnyGuarded(st, key, system, text, isTranslate));
+    const ask = () => chatAnyGuarded(st, key, system, text, isTranslate);
+    const began = Date.now();
+    // translate must succeed; polish gets one more go only for a dropped connection, then types the words
+    const res = isTranslate ? await withRetry(onStatus, ask) : await ask().catch((e) => {
+      if (!e.retryable || e.code === 429 || Date.now() - began > 4000) throw e;
+      return ask();
+    });
     return res.isEmptyFiller ? "" : res.text;
   };
 

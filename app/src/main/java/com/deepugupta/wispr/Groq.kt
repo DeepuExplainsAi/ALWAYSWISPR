@@ -184,7 +184,7 @@ object Groq {
             .put(JSONObject().put("role", "user").put("content", "<dictation>\n$text\n</dictation>"))
         // a small ceiling: the free plan counts it against the per-minute limit
         val maxOut = (text.length + 1024).coerceAtMost(4096)
-        val seconds = if (quick) (12 + text.length / 200L).coerceAtMost(25) else 0
+        val seconds = if (quick) (12 + text.length / 200L).coerceAtMost(25) else 45 // translate: longer, but never minutes
         return complete(key, model, msgs, 0.0, maxOut, baseUrl, seconds, whole = true)
     }
 
