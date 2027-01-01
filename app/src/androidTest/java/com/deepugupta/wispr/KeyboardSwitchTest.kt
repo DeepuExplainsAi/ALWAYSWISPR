@@ -57,7 +57,7 @@ class KeyboardSwitchTest {
     private fun orb(state: String, step: String) = see(By.desc(java.util.regex.Pattern.compile("$state.*")), step)
 
     private fun record(step: String) {
-        orb("Start Wispr", step).click()
+        orb("Start Always Wispr", step).click()
         orb("Recording", "$step-rec")
         Thread.sleep(2500)
     }
@@ -138,7 +138,7 @@ class KeyboardSwitchTest {
             // leave an error on the keyboard (no key saved), come back: it must be gone
             Store.get(inst.targetContext).apiKey = ""
             Store.get(inst.targetContext).put("asr", false) // with ASR a missing key is no error
-            see(By.desc("Start Wispr dictation"), "1-orb").click()
+            see(By.desc("Start Always Wispr dictation"), "1-orb").click()
             Thread.sleep(2000)
             device.pressHome()
             openBox(); keys("1-again").click()

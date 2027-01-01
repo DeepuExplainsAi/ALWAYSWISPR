@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
+import java.text.BreakIterator
 
 /** Length of the last [n] words of [before], with the spaces that follow them. */
 fun wordsBack(before: String, n: Int): Int {
@@ -16,9 +17,17 @@ fun wordsBack(before: String, n: Int): Int {
     return before.length - i
 }
 
+/** Length of the last [n] characters of [before]; an emoji or a Hindi syllable is never split. */
+fun charsBack(before: String, n: Int): Int {
+    val br = BreakIterator.getCharacterInstance().apply { setText(before) }
+    var i = br.last()
+    repeat(n) { if (i > 0) i = br.previous() }
+    return before.length - i
+}
+
 /**
  * Gboard-like delete: tap = one character, hold = repeat (whole words after a while),
- * swipe left = one more word per step, swipe back right = fewer, lift = delete them.
+ * swipe left = select one more character per step, swipe back right = fewer, lift = delete them.
  */
 class DeleteKey(
     private val one: () -> Unit,
@@ -42,7 +51,7 @@ class DeleteKey(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouch(v: View, e: MotionEvent): Boolean {
-        val step = 48 * v.resources.displayMetrics.density // per word: a short swipe must not take the whole message
+        val step = 10 * v.resources.displayMetrics.density // per character, so exactly the wanted part gets selected
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 stop()
@@ -53,9 +62,9 @@ class DeleteKey(
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = downX - e.rawX
-                if (!swiping && repeats == 0 && dx > step / 2) { stop(); swiping = true; text = before() }
+                if (!swiping && repeats == 0 && dx > step * 2) { stop(); swiping = true; text = before() }
                 if (swiping) {
-                    length = wordsBack(text, (dx / step + 0.5f).toInt().coerceAtLeast(0))
+                    length = charsBack(text, (dx / step).toInt().coerceAtLeast(0))
                     preview(length)
                 }
             }

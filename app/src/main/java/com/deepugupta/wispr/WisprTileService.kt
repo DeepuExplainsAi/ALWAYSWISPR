@@ -50,7 +50,7 @@ class WisprTileService : TileService() {
     private fun syncTile(forceActive: Boolean? = null) {
         val tile = qsTile ?: return
         val on = forceActive ?: Perms.a11y(this)
-        tile.label = "Wispr Orb"
+        tile.label = "Always Wispr Orb"
         if (Build.VERSION.SDK_INT >= 29) {
             tile.subtitle = if (on) "On · Tap to pause" else "Paused"
         }

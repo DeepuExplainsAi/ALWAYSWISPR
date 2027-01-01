@@ -158,7 +158,8 @@ class ThemeActivity : Activity() {
         "sans-serif-condensed" to "Condensed", "serif" to "Serif", "monospace" to "Mono", "casual" to "Casual", "cursive" to "Cursive")
 
     private fun preview(id: String, picture: File, bright: Int, borders: Boolean, font: String = store.str("kbFont"),
-        bold: Boolean = store.bool("kbBold"), size: Int = store.str("kbSize").toIntOrNull() ?: 100): FrameLayout {
+        bold: Boolean = store.bool("kbBold"), size: Int = store.str("kbSize").toIntOrNull() ?: 100,
+        blur: Int = store.str("kbBlur").toIntOrNull() ?: 0): FrameLayout {
         val theme = Themes.all(this).find { it.id == id }
         val dark = theme?.dark ?: if (id == "auto") systemDark else (id == Themes.PHOTO || store.bool("kbDark"))
         val keys = KeysView(this, object : KeysView.Listener {
@@ -178,7 +179,7 @@ class ThemeActivity : Activity() {
             rows = Layouts.letters(Layouts.english, false, store.bool("kbNumRow"), false, "")
         }
         return FrameLayout(this).apply {
-            background = Themes.background(context, id, Color.parseColor(if (dark) "#1E1F20" else "#ECEFF1"), bright, picture)
+            background = Themes.background(context, id, Color.parseColor(if (dark) "#1E1F20" else "#ECEFF1"), bright, picture, blur)
             val ink = Themes.colors(context, id, dark).ink
             fun icon(res: Int) = ImageView(context).apply { setImageResource(res); setColorFilter(ink) }
             addView(column().apply {
@@ -209,9 +210,10 @@ class ThemeActivity : Activity() {
         var bold = store.bool("kbBold")
         var size = store.str("kbSize").toIntOrNull() ?: 100
         var light = bright
+        var blur = store.str("kbBlur").toIntOrNull() ?: 0
         val body = column().apply { background = round(page, 24) }
         val holder = FrameLayout(this)
-        fun draw() { holder.removeAllViews(); holder.addView(preview(id, picture, light, borders, font, bold, size), -1, -2) }
+        fun draw() { holder.removeAllViews(); holder.addView(preview(id, picture, light, borders, font, bold, size, blur), -1, -2) }
         if (id == Themes.PHOTO && picture == Themes.photo(this)) body.addView(LinearLayout(this).apply {
             gravity = Gravity.END
             addView(action(R.drawable.kb_edit, "Edit") { dialog.dismiss(); picture.copyTo(draft, true); brightness() })
@@ -259,10 +261,14 @@ class ThemeActivity : Activity() {
             }, -1, -2)
         }
         slider("Letter size", 70, 130, size) { size = it }
-        if (id == Themes.PHOTO) slider("Brightness", 0, 100, light) { light = it }
+        if (id == Themes.PHOTO) {
+            slider("Brightness", 0, 100, light) { light = it }
+            slider("Blur", 0, 100, blur) { blur = it }
+        }
         body.addView(row(button("Cancel", false) { dialog.dismiss() }, button("Apply", true) {
             dialog.dismiss()
             store.put("kbFont", font); store.put("kbBold", bold); store.put("kbSize", size.toString())
+            if (id == Themes.PHOTO) store.put("kbBlur", blur.toString())
             apply(id, picture, light, borders)
         }))
         draw()

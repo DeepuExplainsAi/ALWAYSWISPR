@@ -80,7 +80,7 @@ class BubbleView(ctx: Context) : View(ctx) {
     private val pasteIcon = ctx.getDrawable(R.drawable.ic_b_paste)?.mutate()?.apply { setTint(Color.WHITE) }
 
     init {
-        contentDescription = "Start Wispr dictation"
+        contentDescription = "Start Always Wispr dictation"
     }
 
     override fun onAttachedToWindow() {
@@ -98,7 +98,7 @@ class BubbleView(ctx: Context) : View(ctx) {
             wave.reset()
         }
         contentDescription = when (m) {
-            Mode.IDLE -> "Start Wispr dictation"
+            Mode.IDLE -> "Start Always Wispr dictation"
             Mode.REC -> "Recording: tap X to cancel or checkmark to finish"
             Mode.WORK -> "Writing down your speech"
             Mode.RETRY -> "Tap to retry failed dictation"

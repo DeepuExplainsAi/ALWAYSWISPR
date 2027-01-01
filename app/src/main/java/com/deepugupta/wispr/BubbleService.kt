@@ -320,8 +320,8 @@ class BubbleService : AccessibilityService() {
 
     private fun startRec() {
         store.recover()
-        if (!Perms.mic(this)) { hold = false; toast("Allow the microphone for Wispr first"); openApp("mic"); return }
-        if (store.apiKey.isBlank() && !(store.bool("asr") && Asr.available)) { hold = false; toast("Open Wispr and add your Groq key first"); openApp(null); return }
+        if (!Perms.mic(this)) { hold = false; toast("Allow the microphone for Always Wispr first"); openApp("mic"); return }
+        if (store.apiKey.isBlank() && !(store.bool("asr") && Asr.available)) { hold = false; toast("Open Always Wispr and add your Groq key first"); openApp(null); return }
         inserter.remember()
         goForeground()
         if (!recorder.start()) {

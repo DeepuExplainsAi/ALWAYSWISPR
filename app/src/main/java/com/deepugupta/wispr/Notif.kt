@@ -34,7 +34,7 @@ object Notif {
         val nm = nm(ctx)
         if (nm.getNotificationChannel(CH) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CH, "Wispr status", NotificationManager.IMPORTANCE_LOW).apply {
+                NotificationChannel(CH, "Always Wispr status", NotificationManager.IMPORTANCE_LOW).apply {
                     description = "Listening and retry alerts"
                 }
             )
@@ -42,7 +42,7 @@ object Notif {
         if (nm.getNotificationChannel(CH_UPD) == null) {
             nm.createNotificationChannel(
                 NotificationChannel(CH_UPD, "App updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Tells you when a new Wispr version is out on GitHub"
+                    description = "Tells you when a new Always Wispr version is out on GitHub"
                 }
             )
         }
@@ -58,7 +58,7 @@ object Notif {
         ensure(ctx)
         return Notification.Builder(ctx, CH)
             .setSmallIcon(R.drawable.ic_stat_mic)
-            .setContentTitle("Wispr is listening")
+            .setContentTitle("Always Wispr is listening")
             .setContentText("Tap the bubble again to type it in")
             .setOngoing(true)
             .setContentIntent(openApp(ctx))
@@ -117,7 +117,7 @@ object Notif {
         val text = if (ready) "Downloaded and checked. Tap Install, it takes a few seconds." else "Tap to see what's new and update inside the app."
         val n = Notification.Builder(ctx, CH_UPD)
             .setSmallIcon(R.drawable.ic_stat_update)
-            .setContentTitle("Wispr $version is available")
+            .setContentTitle("Always Wispr $version is available")
             .setOnlyAlertOnce(true)
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(if (title.isNotBlank() && !title.contains(version)) "$title\n$text" else text))
@@ -134,7 +134,7 @@ object Notif {
         val pi = PendingIntent.getActivity(ctx, 45, confirm, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(ctx, CH_UPD)
             .setSmallIcon(R.drawable.ic_stat_update)
-            .setContentTitle("Wispr update is ready")
+            .setContentTitle("Always Wispr update is ready")
             .setContentText("Tap to install it")
             .setAutoCancel(true)
             .setContentIntent(pi)
@@ -146,7 +146,7 @@ object Notif {
         ensure(ctx)
         val n = Notification.Builder(ctx, CH_UPD)
             .setSmallIcon(R.drawable.ic_stat_update)
-            .setContentTitle("Wispr update didn't install")
+            .setContentTitle("Always Wispr update didn't install")
             .setContentText(msg)
             .setStyle(Notification.BigTextStyle().bigText(msg))
             .setAutoCancel(true)
@@ -159,7 +159,7 @@ object Notif {
         ensure(ctx)
         val n = Notification.Builder(ctx, CH_UPD)
             .setSmallIcon(R.drawable.ic_stat_update)
-            .setContentTitle("Wispr updated to $version")
+            .setContentTitle("Always Wispr updated to $version")
             .setContentText("All set. Your key and settings are kept.")
             .setAutoCancel(true)
             .setContentIntent(openApp(ctx))
@@ -180,7 +180,7 @@ object Notif {
         )
         val n = Notification.Builder(ctx, CH)
             .setSmallIcon(R.drawable.ic_stat_mic)
-            .setContentTitle("Wispr paused for payment app")
+            .setContentTitle("Always Wispr paused for payment app")
             .setContentText("Still blocked? Restart your phone. Tap here after paying to turn the orb on.")
             .setAutoCancel(true)
             .setContentIntent(resume)

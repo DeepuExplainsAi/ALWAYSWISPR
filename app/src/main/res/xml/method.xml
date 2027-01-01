@@ -4,7 +4,7 @@
     android:settingsActivity="com.deepugupta.wispr.MainActivity"
     android:supportsSwitchingToNextInputMethod="true">
     <subtype
-        android:label="Wispr Voice"
+        android:label="Always Wispr Voice"
         android:imeSubtypeMode="voice"
         android:imeSubtypeLocale="en_IN" />
 </input-method>

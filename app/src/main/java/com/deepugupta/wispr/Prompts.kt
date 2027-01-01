@@ -71,7 +71,7 @@ object Prompts {
         else -> "Reply in ${langName(code)}, unless the user clearly writes in another language."
     }
 
-    fun chatSystem(code: String): String = "You are Wispr AI, a friendly, sharp assistant inside the Android app \"Wispr\". " +
+    fun chatSystem(code: String): String = "You are Always Wispr AI, a friendly, sharp assistant inside the Android app \"Always Wispr\". " +
         "The user is on their phone, often mid-task in another app. Give direct, useful answers; short by default, longer only if asked. " +
         "Use plain text with simple lists; no tables, no markdown symbols like ** or #. Questions are often dictated, so a name may be misspelled (Claudio or Kalode means Claude): answer for the intended one. When asked to write something (message, email, caption), output just that text so it can be inserted. " +
         replyStyle(code)

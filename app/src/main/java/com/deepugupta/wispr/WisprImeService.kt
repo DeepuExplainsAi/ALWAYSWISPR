@@ -216,6 +216,17 @@ class WisprImeService : InputMethodService() {
             setOnClickListener { if (!recording && !busy) openMiniPanel("emoji") }
             pressable()
         }, 0, LinearLayout.LayoutParams(dp(42), dp(32)))
+        if (BuildConfig.KLIPY_KEY.isNotEmpty()) status.addView(TextView(this).apply {
+            text = "GIF"
+            contentDescription = "GIFs and stickers"
+            gravity = Gravity.CENTER
+            setTextColor(c.ink)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = Typeface.DEFAULT_BOLD
+            background = round(c.key, 14)
+            setOnClickListener { if (!recording && !busy) openGifs() }
+            pressable()
+        }, 1, LinearLayout.LayoutParams(dp(42), dp(32)))
         box.addView(status, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(6) })
 
         // Edit | orb | delete. The orb and its recording pill are the same view the floating orb uses.
@@ -272,8 +283,7 @@ class WisprImeService : InputMethodService() {
         val b = Board(this, object : Board.Host {
             override fun panel(tab: String) {
                 if (recording || busy) return
-                if (tab == "gif" && BuildConfig.KLIPY_KEY.isNotEmpty()) pendingSearch = JSONObject().put("kind", "gifs").put("q", 0).toString()
-                openMiniPanel(if (tab == "gif") "emoji" else tab)
+                if (tab == "gif") openGifs() else openMiniPanel(tab)
             }
             override fun switchKeyboard() = this@WisprImeService.switchKeyboard()
             override fun openApp() = openWispr(null)
@@ -298,6 +308,7 @@ class WisprImeService : InputMethodService() {
                 return true
             }
         })
+        board?.close() // or every opening leaves one more keyboard watching for screenshots
         board = b
         deleteKey = null
         modeButtons = emptyList()
@@ -350,7 +361,7 @@ class WisprImeService : InputMethodService() {
         }
         if (swipeCursor < 0) ic.getExtractedText(ExtractedTextRequest(), 0)?.let { swipeCursor = it.startOffset + it.selectionStart }
         if (swipeCursor >= 0) ic.setSelection((swipeCursor - n).coerceAtLeast(0), swipeCursor)
-        statusView?.text = if (n == 0) "Swipe left to delete words" else "Release to delete"
+        statusView?.text = if (n == 0) "Swipe left to select" else "Release to delete"
     }
 
     /** The mini window never takes more than the app can spare: split screen leaves little room. */
@@ -435,7 +446,7 @@ class WisprImeService : InputMethodService() {
             settle()
             setInputView(onCreateInputView())
             if (busy) { show(BubbleView.Mode.WORK); statusView?.text = "Writing it down…" } // still finishing the last one
-            keyboardBox?.popIn()
+            keyboardBox?.popIn(from = 1f) // never invisible, even if the animation stalls
             board?.buzz()
         }
         board?.start(info, restarting)
@@ -611,6 +622,11 @@ class WisprImeService : InputMethodService() {
         ad.destroy()
     }
 
+    private fun openGifs() {
+        if (BuildConfig.KLIPY_KEY.isNotEmpty()) pendingSearch = JSONObject().put("kind", "gifs").put("q", 0).toString()
+        openMiniPanel("emoji")
+    }
+
     private fun openMiniPanel(tab: String) {
         if (tab == "theme") { closeMiniPanel(); openThemes(); return }
         panelOpen = true
@@ -625,8 +641,10 @@ class WisprImeService : InputMethodService() {
         box.alpha = 0f
         box.visibility = View.VISIBLE
         // the keys stay until the page has drawn the wanted screen, so no other screen ever flashes
+        // a new page opens on its tab by itself; selecting it again would replace search results with Trending
+        val select = if (loaded) "window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})" else "0"
         pageShow = {
-            web.evaluateJavascript("window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})") {
+            web.evaluateJavascript(select) {
                 web.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
                     override fun onComplete(requestId: Long) {
                         if (!panelOpen) return
@@ -731,7 +749,7 @@ class WisprImeService : InputMethodService() {
             Engine.io {
                 try {
                     val key = store.apiKey
-                    if (key.isBlank()) throw GroqError("Add your Groq key in the Wispr app first.", false, auth = true)
+                    if (key.isBlank()) throw GroqError("Add your Groq key in the Always Wispr app first.", false, auth = true)
                     val ids = Groq.listModels(key, store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE })
                     Models.setLive(ids)
                     panelCb(id, true, Models.json(ids))
@@ -748,7 +766,7 @@ class WisprImeService : InputMethodService() {
         @JavascriptInterface fun klipyKey(): String = BuildConfig.KLIPY_KEY
         @JavascriptInterface fun openThemes() { h.post { closeMiniPanel(); this@WisprImeService.openThemes() } }
 
-        @JavascriptInterface fun adHeight(): Int = if (ADS && BuildConfig.ADVANCED) AD_DP else 0
+        @JavascriptInterface fun adHeight(): Int = if (ADS) AD_DP else 0
         @JavascriptInterface fun showAd(html: String) { h.post { if (panelOpen) this@WisprImeService.showAd(html) } }
         @JavascriptInterface fun moveAd(top: Int, listTop: Int, listHeight: Int) { h.post { this@WisprImeService.moveAd(top, listTop, listHeight) } }
         @JavascriptInterface fun hideAd() { h.post { this@WisprImeService.hideAd() } }
@@ -786,7 +804,14 @@ class WisprImeService : InputMethodService() {
 
         @JavascriptInterface fun clips(): String = JSONArray(ClipHistory.list(applicationContext)).toString()
         @JavascriptInterface fun clipTimes(): String = JSONArray(ClipHistory.listTimes(applicationContext)).toString()
-        @JavascriptInterface fun del(action: Int, x: Float) { h.post { board?.delete(action, x * resources.displayMetrics.density) } }
+        @JavascriptInterface fun del(action: Int, x: Float) { h.post {
+            val px = x * resources.displayMetrics.density
+            board?.delete(action, px) ?: deleteKey?.let { key -> // the voice keyboard has no board
+                val e = MotionEvent.obtain(0, SystemClock.uptimeMillis(), action, px, 0f, 0)
+                key.onTouch(View(this@WisprImeService), e)
+                e.recycle()
+            }
+        } }
         @JavascriptInterface fun takeAsk(): String = pendingAsk.also { pendingAsk = "" }
         @JavascriptInterface fun openAi() { h.post { closeMiniPanel(); openWispr("ai") } }
         @JavascriptInterface fun pins(): String = JSONArray(ClipHistory.pins(applicationContext)).toString()
@@ -938,12 +963,12 @@ class WisprImeService : InputMethodService() {
 
     private fun startRecording() {
         if (!Perms.mic(this)) {
-            statusView?.text = "Allow Microphone permission in the Wispr app first."
+            statusView?.text = "Allow Microphone permission in the Always Wispr app first."
             openWispr("mic")
             return
         }
         if (store.apiKey.isBlank() && !(store.bool("asr") && Asr.available)) {
-            statusView?.text = "Add your Groq / API key in the Wispr app first."
+            statusView?.text = "Add your Groq / API key in the Always Wispr app first."
             openWispr(null)
             return
         }
@@ -1132,8 +1157,8 @@ class WisprImeService : InputMethodService() {
     }
 
     companion object {
-        /** Off at the owner's wish (test ads); true brings the one GIF-tab ad back. */
-        const val ADS = false
+        /** KLIPY ads in their own places among GIF and sticker results. */
+        const val ADS = true
         private const val AD_DP = 50
         private const val KEEP_LISTENING_MS = 8000L
         private const val STOP_WAITING_MS = 5000L

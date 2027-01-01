@@ -3,7 +3,7 @@
     android:settingsActivity="com.deepugupta.wispr.MainActivity"
     android:supportsSwitchingToNextInputMethod="true">
     <subtype
-        android:label="Advanced Whisper Keyboard"
+        android:label="Always Wispr"
         android:imeSubtypeMode="keyboard"
         android:isAsciiCapable="true"
         android:imeSubtypeLocale="en_IN" />

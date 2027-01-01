@@ -49,9 +49,18 @@ AI keyboard · voice typing in 70+ languages · <b>Works online and offline.</b>
 
 https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
+## Looking for a Wispr Flow alternative?
+
+Comparing Wispr Flow, Superwhisper, OpenWhispr, Handy, VoiceInk, FluidVoice, FreeFlow, Voquill, Whispering, Spokenly, OpenLess, SpeakoFlow, OpenVoiceFlow, aDictive, Talkpad, AI Dictation, Dictus, Voibe, LumeVoice or Mumble? We think **Always Wispr** is the better pick, because one free, open-source project gives you:
+
+- AI dictation and voice typing on **Android, Windows, macOS and Linux**
+- A full **AI keyboard** on Android: voice, AI chat, Polish, Translate, glide typing, clipboard, emoji, GIFs, stickers and themes
+- **Speech to text online and offline**, with built-in ASR on your device
+- All languages: Hindi, Hinglish, English and 70+ more
+
 ## Your data stays yours
 
-**Wispr takes nothing from you.** No Wispr server, no account, no ads, no tracking.
+**Wispr takes nothing from you.** No Wispr server, no account, no tracking by us. GIF and sticker results may contain KLIPY ads.
 - Your keys and history are **encrypted and saved on your own device**.
 - With **ASR** on (default), speech becomes text **on your device**. With no key added, your voice never leaves it.
 - If you add a key, your text goes straight from your device to the AI provider **you** chose (Groq by default). With ASR off, your voice goes there too.

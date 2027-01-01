@@ -57,7 +57,7 @@ function make(kind, file, opts) {
 
 function showMain() {
   if (!mainWin || mainWin.isDestroyed()) {
-    mainWin = make("main", "index.html", { width: 1180, height: 780, minWidth: 900, minHeight: 600, autoHideMenuBar: true, title: "Wispr" });
+    mainWin = make("main", "index.html", { width: 1180, height: 780, minWidth: 900, minHeight: 600, autoHideMenuBar: true, title: "Always Wispr" });
     mainWin.on("close", (e) => { if (!quitting) { e.preventDefault(); mainWin.hide(); mainWin.webContents.executeJavaScript("window.WisprHidden&&WisprHidden()").catch(() => {}); } });
   }
   mainWin.show(); mainWin.focus();
@@ -182,7 +182,7 @@ function cancelDictation() {
 function endDictation(msg, err) {
   setPhase("idle");
   if (!msg) return bubble("hide");
-  if (err && !st.bool("bubble")) new Notification({ title: "Wispr", body: msg }).show(); // no pill to show it on
+  if (err && !st.bool("bubble")) new Notification({ title: "Always Wispr", body: msg }).show(); // no pill to show it on
   bubble(err ? "err" : "work", msg);
   setTimeout(() => { if (phase === "idle") bubble("hide"); }, err ? 4500 : 1400);
 }
@@ -196,7 +196,7 @@ async function finishDictation(buf, mime) {
   if (MAC && bubbleWin && !bubbleWin.isDestroyed() && bubbleWin.isFocused()) { app.hide(); await new Promise((r) => setTimeout(r, 150)); }
   const sent = await paste(r.text, { keepClipboard: st.bool("autoCopy") });
   if (!sent && MAC && !perms().paste) requestPerm("paste");
-  endDictation(sent ? "" : MAC && !perms().paste ? "Copied. Allow Accessibility for Wispr, then it types by itself." : "Copied. Press Ctrl+V to paste.", !sent);
+  endDictation(sent ? "" : MAC && !perms().paste ? "Copied. Allow Accessibility for Always Wispr, then it types by itself." : "Copied. Press Ctrl+V to paste.", !sent);
 }
 
 // ---------- shortcuts ----------
@@ -220,7 +220,7 @@ function bindKeys() {
 function bindWithRetry(n = 0) {
   if (bindKeys()) return;
   if (n < 10) return void setTimeout(() => bindWithRetry(n + 1), 3000);
-  new Notification({ title: "Wispr", body: "A Wispr shortcut is used by another app. Change it in Settings." }).show();
+  new Notification({ title: "Always Wispr", body: "An Always Wispr shortcut is used by another app. Change it in Settings." }).show();
   showMain();
 }
 
@@ -264,7 +264,7 @@ function applyAutostart(on) {
       if (!on) return fs.rmSync(f, { force: true });
       fs.mkdirSync(path.dirname(f), { recursive: true });
       const exe = process.env.APPIMAGE || process.execPath;
-      fs.writeFileSync(f, `[Desktop Entry]\nType=Application\nName=Wispr\nExec="${exe}" --hidden\nIcon=wispr\nTerminal=false\nX-GNOME-Autostart-enabled=true\n`);
+      fs.writeFileSync(f, `[Desktop Entry]\nType=Application\nName=Always Wispr\nExec="${exe}" --hidden\nIcon=wispr\nTerminal=false\nX-GNOME-Autostart-enabled=true\n`);
     } catch {}
     return;
   }
@@ -378,7 +378,7 @@ async function checkUpdate(manual, atLaunch) {
     if (!r) return setUpd({ state: "uptodate", lastCheck: Date.now() });
     upd = { state: "available", latest: r.version, tag: r.tag, notes: r.notes, page: r.page, size: r.size, lastCheck: Date.now() };
     pushUpdate();
-    if (!manual && !mainWin?.isVisible()) new Notification({ title: "Wispr", body: `Version ${r.version} is ready. Open Wispr to update.` }).on("click", showMain).show();
+    if (!manual && !mainWin?.isVisible()) new Notification({ title: "Always Wispr", body: `Version ${r.version} is ready. Open Always Wispr to update.` }).on("click", showMain).show();
     if (!manual && st.str("updates") === "auto" && canSelfUpdate()) await downloadUpdate();
     // Just opened and not dictating: install now, once per version. Otherwise it waits for the card button or the next quit.
     if (atLaunch && process.uptime() < 120 && !process.argv.includes("--hidden")) autoInstall();
@@ -519,7 +519,7 @@ const bridge = {
     insert(text) { panelWin.hide(); setTimeout(() => paste(String(text), { keepClipboard: st.bool("autoCopy") }), 350); },
     async refreshModels(id, wc) {
       const done = reply(wc, id);
-      if (!st.apiKey) return done(false, "Add your Groq key in the Wispr app first.");
+      if (!st.apiKey) return done(false, "Add your Groq key in the Always Wispr app first.");
       try { live = await Groq.listModels(st.apiKey, st.str("baseUrl")); Models.setLive(live); done(true, Models.json(live)); } catch (e) { done(false, e.message || "Couldn't load models"); }
     },
     async chat(text, id, wc) {
@@ -577,7 +577,7 @@ ipcMain.on("bubble:drag", (_e, ph, x, y) => {
 ipcMain.on("mic:error", (_e, name, detail) => {
   if (name === "NotAllowedError") return requestPerm("mic");
   if (name !== "NotFoundError") return;
-  new Notification({ title: "Wispr can't find a microphone", body: detail }).show();
+  new Notification({ title: "Always Wispr can't find a microphone", body: detail }).show();
   if (process.platform === "win32") shell.openExternal("ms-settings:sound");
 });
 ipcMain.on("rec:fail", (_e, msg) => endDictation(msg, true));
@@ -585,11 +585,11 @@ ipcMain.on("rec:fail", (_e, msg) => endDictation(msg, true));
 // ---------- start ----------
 function makeTray() {
   tray = new Tray(nativeImage.createFromPath(path.join(ROOT, "build/tray.png")));
-  tray.setToolTip("Wispr");
+  tray.setToolTip("Always Wispr");
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: "Dictate", click: toggleDictation },
     { label: "Mini window", click: togglePanel },
-    { label: "Open Wispr", click: showMain },
+    { label: "Open Always Wispr", click: showMain },
     { label: "Reset orb position", click: () => st.put("pillPos", "") },
     { type: "separator" },
     { label: "Quit", click: () => app.quit() },
