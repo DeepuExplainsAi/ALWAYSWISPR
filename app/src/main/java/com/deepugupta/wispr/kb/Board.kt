@@ -842,7 +842,10 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         if (!::keys.isInitialized || query != null) return
         val info = ime.currentInputEditorInfo
         if (shift != 2 && page == Page.LETTERS && capitals) {
-            val want = if (store.bool("kbCaps") && !plain && info != null && (ic?.getCursorCapsMode(info.inputType) ?: 0) != 0) 1 else 0
+            // sentences start with a capital even where the app forgot to ask; never in passwords, mail or web addresses
+            val type = info?.inputType ?: 0
+            val asks = if (type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT) type or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES else type
+            val want = if (store.bool("kbCaps") && !secret && field.isEmpty() && (ic?.getCursorCapsMode(asks) ?: 0) != 0) 1 else 0
             if (want != shift && SystemClock.uptimeMillis() - shiftAt > 600) { shift = want; keys.shifted = want > 0 }
         }
         if (undoing) return suggest(emptyList())
