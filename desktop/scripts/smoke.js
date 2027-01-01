@@ -114,7 +114,8 @@ async function androidPages() {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const app = await _electron.launch({
     executablePath: require("electron"),
-    args: [dir, "--use-fake-device-for-media-stream", `--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(), "wispr-"))}`],
+    args: [dir, "--use-fake-device-for-media-stream", "--force-device-scale-factor=1.25", // scaled display: where a dragged window used to grow
+       `--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(), "wispr-"))}`],
     env: { ...process.env, WISPR_GROQ_BASE: `http://127.0.0.1:${server.address().port}/` },
   });
   const hook = (p) => {
@@ -167,6 +168,27 @@ async function androidPages() {
   await step("removed Android-only rows are hidden", async () => {
     await main.click("#openSettings");
     for (const id of ["holdSel", "payPauseSw"]) if (await main.isVisible("#" + id)) throw new Error(id + " visible");
+  });
+  await step("repo card and ASR switch", async () => {
+    for (const q of ["dialog .repo", "#asrSw", "#pillSize"]) { const el = main.locator(q); await el.scrollIntoViewIfNeeded(); if (!(await el.isVisible())) throw new Error(q + " hidden"); }
+    await shot(main, "5-settings-pill-asr");
+    await main.locator("dialog .repo").scrollIntoViewIfNeeded(); await sleep(500); await shot(main, "6-repo-card");
+    await main.keyboard.press("Escape"); await sleep(500);
+    await main.locator("main .repo").scrollIntoViewIfNeeded(); await shot(main, "7-home-repo");
+  });
+  const size = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("bubble.html")).getSize().join("x"));
+  for (const [percent, want] of [["50", "60x16"], ["100", "120x32"], ["300", "360x96"]]) await step(`pill ${percent}% keeps its size while dragged`, async () => {
+    await main.evaluate((v) => WisprNative.setSetting("pillSize", JSON.stringify(v)), percent); await sleep(2000);
+    await app.evaluate(() => global.wispr.toggleDictation()); await sleep(2000);
+    const before = await size();
+    await bubble.evaluate(() => { WisprBubble.drag("start", 500, 500); for (let i = 1; i <= 40; i++) WisprBubble.drag("move", 500 - i * 3, 500 - i * 2); WisprBubble.drag("end"); });
+    await sleep(500);
+    const after = await size();
+    await shot(bubble, `8-pill-${percent}`);
+    await app.evaluate(() => global.wispr.toggleDictation()); await sleep(3000);
+    const off = before.split("x").some((n, i) => Math.abs(n - want.split("x")[i]) > 2);
+    if (off || after !== before) throw new Error(`before ${before}, after ${after}`);
+    return after;
   });
   await app.close(); server.close();
   await wave();
