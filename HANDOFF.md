@@ -25,6 +25,11 @@ old installed versions' notification (only UpdateNotifyTest on an emulator).
 Mistakes not to repeat: desktop/renderer/ is generated, edit desktop/ui/ or app/src/main/assets/web; `.row` overrode [hidden];
 the cloud machine cannot start Electron, use the Windows smoke workflow; screenshot before calling UI work done.
 
+### "Didn't catch that. Audio saved, tap Retry" (owner showed it again, screenshot: Polish, Google search box in browser)
+Same as old open issue #1; cause still unknown, not fixed. Asked: does Wispr > Recent > Listen play his voice?
+No voice = mic capture (Recorder/WisprImeService); clear voice = recognition/filter path (log which one threw NoSpeech).
+ASR on by default gives a second recogniser, not proven to cure it.
+
 ## 5.10.0 released; owner then asked for the code on main (fast-forwarded). Push main only when he asks.
 
 ## NOW: 5.10.0 STABLE (owner approved) from fix/keyboard-stuck
