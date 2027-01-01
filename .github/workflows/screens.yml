@@ -6,7 +6,7 @@ on:
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       WISPR_KLIPY_KEY: ${{ secrets.WISPR_KLIPY_KEY }}
     steps:
@@ -32,7 +32,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: gradle :app:connectedAdvancedDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.class=com.deepugupta.wispr.ShotTapTest; s=$?; adb logcat -d -s Wispr:E AndroidRuntime:E ActivityManager:E TestRunner:E | tail -150; adb pull /sdcard/Download screens; exit $s
+          script: gradle :app:connectedAdvancedDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.class=com.deepugupta.wispr.ShotTapTest,com.deepugupta.wispr.KeyboardShotsTest; s=$?; adb logcat -d -s Wispr:E AndroidRuntime:E ActivityManager:E TestRunner:E | tail -150; adb pull /sdcard/Download screens; exit $s
       - uses: actions/upload-artifact@v6
         if: always()
         with: { name: shots, path: screens, if-no-files-found: error }

@@ -2,6 +2,7 @@
 
 ### New
 - Deleting by swipe selects letter by letter, and the selection also shows in GIF and sticker search.
+- Your own photo theme has a Blur slider.
 - The app is now called Always Wispr.
 
 ### Fixed

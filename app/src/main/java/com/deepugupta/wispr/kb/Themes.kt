@@ -1,16 +1,19 @@
 package com.deepugupta.wispr.kb
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
+import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import com.deepugupta.wispr.Store
 import java.io.File
 
 /** Keyboard themes: colours, gradients and the person's own photo. "" is plain light or dark. */
@@ -64,9 +67,40 @@ object Themes {
         else KeysView.Colors(mix(base, Color.WHITE, .8f), mix(base, Color.BLACK, .08f), c("#1F1F1F"), c("#4A4D52"), theme.accent, Color.WHITE, Color.WHITE)
     }
 
-    fun background(ctx: Context, id: String, plain: Int, bright: Int = 60, picture: File = photo(ctx)): Drawable {
-        if (id == PHOTO) BitmapFactory.decodeFile(picture.path)?.let { bmp ->
+    /** [amount] 0 (sharp) to 100: the picture is made small and box-blurred three times, which looks Gaussian. */
+    fun blurred(src: Bitmap, amount: Int): Bitmap {
+        if (amount <= 0) return src
+        val w = minOf(src.width, 360)
+        val h = maxOf(1, src.height * w / src.width)
+        val r = (amount.coerceAtMost(100) * 12 + 99) / 100
+        var from = IntArray(w * h).also { Bitmap.createScaledBitmap(src, w, h, true).getPixels(it, 0, w, 0, 0, w, h) }
+        var to = IntArray(w * h)
+        repeat(6) { pass ->
+            val across = pass % 2 == 0
+            val length = if (across) w else h
+            val step = if (across) 1 else w
+            for (line in 0 until if (across) h else w) {
+                val start = if (across) line * w else line
+                fun at(i: Int) = from[start + i.coerceIn(0, length - 1) * step]
+                var red = 0; var green = 0; var blue = 0
+                for (i in -r..r) at(i).let { red += Color.red(it); green += Color.green(it); blue += Color.blue(it) }
+                for (i in 0 until length) {
+                    to[start + i * step] = Color.rgb(red / (2 * r + 1), green / (2 * r + 1), blue / (2 * r + 1))
+                    val new = at(i + r + 1); val old = at(i - r)
+                    red += Color.red(new) - Color.red(old); green += Color.green(new) - Color.green(old); blue += Color.blue(new) - Color.blue(old)
+                }
+            }
+            from = to.also { to = from }
+        }
+        return Bitmap.createBitmap(from, w, h, Bitmap.Config.ARGB_8888)
+    }
+
+    fun background(ctx: Context, id: String, plain: Int, bright: Int = 60, picture: File = photo(ctx),
+        blur: Int = Store.get(ctx).str("kbBlur").toIntOrNull() ?: 0): Drawable {
+        if (id == PHOTO) BitmapFactory.decodeFile(picture.path)?.let { full ->
+            val bmp = blurred(full, blur)
             return object : Drawable() {
+                val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
                 override fun draw(canvas: Canvas) {
                     val b = bounds
                     // centre crop, then a shade so the keys stay readable
@@ -75,7 +109,7 @@ object Themes {
                     val h = (b.height() / scale).toInt()
                     val x = (bmp.width - w) / 2
                     val y = (bmp.height - h) / 2
-                    canvas.drawBitmap(bmp, Rect(x, y, x + w, y + h), b, null)
+                    canvas.drawBitmap(bmp, Rect(x, y, x + w, y + h), b, smooth)
                     canvas.drawColor(Color.argb((100 - bright.coerceIn(0, 100)) * 255 / 100, 0, 0, 0))
                 }
                 override fun setAlpha(alpha: Int) {}
