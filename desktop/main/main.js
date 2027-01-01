@@ -157,7 +157,7 @@ let job = 0, stopped = 0;
 
 function toggleDictation() {
   if (phase === "idle") {
-    if (!st.apiKey) { showMain(); return; }
+    if (!st.apiKey && !(st.bool("asr") && Asr.available())) { showMain(); return; }
     setPhase("rec");
     toBubble("rec", "start");
     bubble("start", "Starting mic…"); // switches to the recording pill once the mic is really open ("rec:ready"), so no first words are lost

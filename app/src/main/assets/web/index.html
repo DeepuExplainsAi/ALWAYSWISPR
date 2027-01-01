@@ -348,6 +348,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
       <h1>Speak it.<br><em>Wispr</em> writes it.</h1>
       <p class="lead">Talk in Hinglish, Hindi, English or 24 more languages. Get clean text you can paste into WhatsApp, Gmail, notes, anywhere.</p>
       <ol class="steps">
+        <li><div><h2>No key yet?</h2><p>ASR already works on the Wispr keyboard, orb or PC shortcut. Add a key for AI polish, translate and chat.</p></div></li>
         <li><div><h2>Get a free Groq key</h2><p>Open <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>, sign in, tap <b>Create API Key</b> and copy it. It starts with <code>gsk_</code>.</p></div></li>
         <li><div><h2>Paste it here</h2>
           <div class="keyrow">
@@ -538,7 +539,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
     <div class="group">
       <span class="eyebrow">Text</span>
       <div class="row" id="pillRow" hidden><label for="pillSize">Pill size<small id="pillNote"></small></label><input type="range" id="pillSize" min="50" max="300" step="10"></div>
-      <div class="row" id="asrRow"><label for="asrSw">ASR<small>On by default. With internet, online AI does the work; without internet, ASR keeps dictating right on your device. You can turn it off. 70+ languages (each one except Hindi downloads about 35 MB once).</small></label><input type="checkbox" class="switch" id="asrSw"></div>
+      <div class="row" id="asrRow"><label for="asrSw">ASR<small>On by default: your voice is turned into text right on your device, even without internet. With a Groq key, AI then polishes it. Without a key, ASR works on its own. Turn it off to use online Whisper large-v3. 70+ languages (each one except Hindi downloads about 35 MB once).</small></label><input type="checkbox" class="switch" id="asrSw"></div>
       <div class="row"><label for="hindiSw">Hindi script (हिन्दी)<small>Off = Hinglish, always: “kal meeting hai”. On = Devanagari: “कल मीटिंग है”.</small></label><input type="checkbox" class="switch" id="hindiSw"></div>
       <div class="row"><label>Writes in<small id="writesIn">Hinglish</small></label></div>
       <div class="row"><label for="fixWrite">Fix misheard words<small>Write mode: repairs words the mic got wrong when you speak fast. Never rewords.</small></label><input type="checkbox" class="switch" id="fixWrite"></div>

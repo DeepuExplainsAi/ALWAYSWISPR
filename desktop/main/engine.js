@@ -128,10 +128,11 @@ async function forceRoman(st, key, text, onStatus) {
   return Translit.hasNonLatinIndic(second) ? Translit.toRoman(second) : second;
 }
 
-async function shape(st, key, raw, mode, onStatus) {
+async function shape(st, key, raw, mode, onStatus, heard = false) {
   const lang = st.str("lang");
   const deva = st.bool("deva");
-  const fix = st.bool("fixWrite");
+  const fix = st.bool("fixWrite") || heard;
+  const fixPrompt = heard ? P.REPAIR_HEARD : P.FIX_ONLY;
   const call = async (system, text, isTranslate = false) => {
     const res = await withRetry(onStatus, () => chatAnyGuarded(st, key, system, text, isTranslate));
     return res.isEmptyFiller ? "" : res.text;
@@ -147,7 +148,7 @@ async function shape(st, key, raw, mode, onStatus) {
     let t = raw;
     try {
       if (mode === "polish") t = await call((deva ? P.POLISH_NATIVE : P.POLISH_HINGLISH) + P.BHOJPURI, raw);
-      else if (fix) t = await call(P.FIX_ONLY + P.BHOJPURI, raw);
+      else if (fix) t = await call(fixPrompt + P.BHOJPURI, raw);
     } catch { /* typed as heard */ }
     return deva || !t ? t : forceRoman(st, key, t, onStatus);
   }
@@ -160,7 +161,7 @@ async function shape(st, key, raw, mode, onStatus) {
     try {
       if (mode === "polish") first = await call(polish, raw);
       else if (needs) first = await call(P.ROMAN, raw);
-      else if (fix) first = await call(P.FIX_ONLY, raw);
+      else if (fix) first = await call(fixPrompt, raw);
     } catch {
       const t = Translit.toRoman(raw);
       return mode === "polish" ? Points.layout(t) : t;
@@ -172,7 +173,7 @@ async function shape(st, key, raw, mode, onStatus) {
   const native = lang === "hi" || (lang === "auto" && deva);
   let t = raw;
   try {
-    if (mode !== "polish") t = fix ? await call(P.FIX_ONLY, raw) : raw;
+    if (mode !== "polish") t = fix ? await call(fixPrompt, raw) : raw;
     else t = await call(native ? P.POLISH_NATIVE : P.POLISH, raw);
   } catch { t = mode === "polish" ? Points.layout(raw) : raw; }
   if (!t) return "";
@@ -241,20 +242,24 @@ async function work(st, id, onStatus = noop) {
           if (t) { st.countUse(true); return t; }
         }
         if (!key) throw new GroqError("Couldn't recognise this one. Add a Groq key for online backup.", false, { auth: true });
-        // with ASR to fall back on, one try: offline users should not sit through retries
-        const once = () => transcribeAny(st, key, audio, lang, prompt, item.mime);
-        return local ? once() : withRetry(onStatus, once);
+        return withRetry(onStatus, () => transcribeAny(st, key, audio, lang, prompt, item.mime));
       };
-      // online first; the ASR switch lets this computer take over with no internet, no key or the limit used up
-      try { raw = await online(); } catch (e) {
-        if (!local || !(e.retryable || e.code === 429 || !key)) throw e;
+      // the ASR switch: on this computer, online only if that fails. Off: online, this computer when that cannot be reached
+      if (local) {
         raw = await Asr.transcribe(audio, lang);
-        if (!raw?.trim()) throw e;
+        if (raw?.trim()) st.patchItem(id, (o) => { o.heard = true; });
+        if (!raw?.trim()) { onStatus("ASR isn't ready for this one: using online…"); raw = await online(); }
+      } else {
+        try { raw = await online(); } catch (e) {
+          if ((!e.retryable && e.code !== 429) || !Asr.supports(lang)) throw e;
+          raw = await Asr.transcribe(audio, lang);
+          if (!raw?.trim()) throw e;
+        }
       }
       if (!raw.trim()) throw new NoSpeech();
       st.patchItem(id, (o) => { o.raw = raw; });
     }
-    let shaped = await shape(st, key, raw, mode, onStatus);
+    let shaped = await shape(st, key, raw, mode, onStatus, !!key && !!st.item(id)?.heard);
     if (mode === "polish") shaped = Parallel.layout(shaped);
     if (!shaped.trim()) throw new NoSpeech();
     const text = st.applySpell(shaped);

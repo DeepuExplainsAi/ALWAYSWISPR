@@ -137,20 +137,22 @@ object Engine {
                 fun online(): String {
                     if (google) runCatching { Gemini.transcribe(st.str("gkey"), audio) }.getOrNull()?.takeIf { it.isNotBlank() }?.let { st.countUse(true); return it }
                     if (key.isBlank()) throw GroqError("Couldn't recognise this one. Add a Groq key for online backup.", false, auth = true)
-                    // with ASR to fall back on, one try: offline users should not sit through retries
-                    if (local) return transcribeAny(st, key, audio, lang, prompt, base)
                     return withRetry(app, onStatus) { transcribeAny(st, key, audio, lang, prompt, base) }
                 }
-                // online first; the ASR switch lets the phone take over with no internet, no key or the limit used up
-                raw = try { online() } catch (e: GroqError) {
-                    if (!local || !(e.retryable || e.code == 429 || key.isBlank())) throw e
+                // the ASR switch: on the phone, online only if that fails. Off: online, the phone when that cannot be reached
+                raw = if (local) {
+                    Asr.transcribe(app, audio, lang)?.takeIf { it.isNotBlank() }?.also { st.patchItem(id) { it.put("heard", true) } }
+                        ?: online().also { post { Toast.makeText(app, "ASR isn't ready for this one (language pack may be downloading): used online.", Toast.LENGTH_SHORT).show() } }
+                } else try { online() } catch (e: GroqError) {
+                    if (!e.retryable && e.code != 429 || !Asr.supports(lang)) throw e
                     Asr.transcribe(app, audio, lang)?.takeIf { it.isNotBlank() } ?: throw e
                 }
                 if (raw.isBlank()) throw NoSpeech()
                 val r = raw
                 st.patchItem(id) { it.put("raw", r) }
             }
-            val shaped = shape(app, st, key, raw, mode, base, typed, onStatus)
+            val heard = key.isNotBlank() && st.item(id)?.optBoolean("heard") == true
+            val shaped = shape(app, st, key, raw, mode, base, typed, onStatus, heard)
             if (shaped.isBlank()) throw NoSpeech()
             val text = st.applySpell(shaped)
             st.patchItem(id) { it.put("status", "ok"); it.put("text", text); it.remove("raw") }
@@ -271,10 +273,11 @@ object Engine {
 
     private fun hasHindiScript(t: String): Boolean = HINDI_SCRIPT.containsMatchIn(t) || Translit.hasArabic(t)
 
-    private fun shape(app: Context, st: Store, key: String, raw: String, mode: String, base: String, typed: String, onStatus: (String) -> Unit): String {
+    private fun shape(app: Context, st: Store, key: String, raw: String, mode: String, base: String, typed: String, onStatus: (String) -> Unit, heard: Boolean = false): String {
         val lang = st.str("lang")
         val deva = st.bool("deva")
-        val fix = st.bool("fixWrite")
+        val fix = st.bool("fixWrite") || heard
+        val fixPrompt = if (heard) Prompts.REPAIR_HEARD else Prompts.FIX_ONLY
 
         fun runGuarded(sys: String, input: String, translate: Boolean = false): String {
             val res = try {
@@ -304,7 +307,7 @@ object Engine {
             val t = try {
                 when {
                     mode == "polish" -> runGuarded(sys, raw)
-                    fix -> runGuarded(Prompts.FIX_ONLY + Prompts.BHOJPURI, raw)
+                    fix -> runGuarded(fixPrompt + Prompts.BHOJPURI, raw)
                     else -> raw
                 }
             } catch (e: GroqError) { raw }
@@ -323,7 +326,7 @@ object Engine {
                 when {
                     mode == "polish" -> runGuarded(polish, raw)
                     needs -> runGuarded(Prompts.ROMAN, raw)
-                    fix -> runGuarded(Prompts.FIX_ONLY, raw)
+                    fix -> runGuarded(fixPrompt, raw)
                     else -> raw
                 }
             } catch (e: GroqError) { return Translit.toRoman(raw).let { if (mode == "polish") Points.layout(it) else it } } // same busy model: don't ask it again
@@ -334,7 +337,7 @@ object Engine {
         val native = lang == "hi" || (lang == "auto" && deva)
         var t = try {
             when {
-                mode != "polish" && fix -> runGuarded(Prompts.FIX_ONLY, raw)
+                mode != "polish" && fix -> runGuarded(fixPrompt, raw)
                 mode != "polish" -> raw
                 native -> runGuarded(Prompts.POLISH_NATIVE, raw)
                 else -> runGuarded(Prompts.POLISH, raw)
