@@ -51,7 +51,7 @@ https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 ## Your data stays yours
 
-**Wispr takes nothing from you.** No Wispr server, no account, no ads, no tracking.
+**Wispr takes nothing from you.** No Wispr server, no account, no tracking by us. GIF and sticker results may contain KLIPY ads.
 - Your keys and history are **encrypted and saved on your own device**.
 - With **ASR** on (default), speech becomes text **on your device**. With no key added, your voice never leaves it.
 - If you add a key, your text goes straight from your device to the AI provider **you** chose (Groq by default). With ASR off, your voice goes there too.

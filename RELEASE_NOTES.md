@@ -1,21 +1,17 @@
-## Wispr v5.10.1
+## Always Wispr v5.10.2
 
 ### New
-- Opening the app now installs a newer version by itself (Auto update mode). Android may ask you to confirm.
-- The update card is at the top of the main screen.
-- A link to the project on GitHub inside the app, and smoother open and close animations.
-- Windows, macOS, Linux: choose the pill size (50% to 300%) in Settings. Fixed: the pill could grow while being dragged.
-- ASR covers 70+ languages and is on by default: without internet, dictation keeps working. You can switch it off in Settings.
-- Dictation works without a Groq key. With a key, AI also fixes words ASR misheard.
-- Polish arranges longer talk into notes: headings, numbered steps, bullets.
+- Deleting by swipe selects letter by letter, and the selection also shows in GIF and sticker search.
+- The app is now called Always Wispr.
 
 ### Fixed
-- Much shorter waits on a slow network: if AI does not answer, your words are typed as heard.
+- The keyboard no longer freezes after switching between apps.
+- The GIF and sticker search no longer jumps when you start typing.
 
 ### Android: install any ONE
 | APK | What you get |
 | --- | --- |
-| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.10.1.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Always Wispr (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.10.1.apk` | Full keyboard with voice, AI, emoji and clipboard. |
 | **Voice keyboard**<br>`Keyboard-Wispr-v5.10.1.apk` | Voice only, WITHOUT Accessibility. |
 | **Orb**<br>`Wispr-Orb-v5.10.1.apk` | WITH Accessibility: an orange orb over your own keyboard. |
 
