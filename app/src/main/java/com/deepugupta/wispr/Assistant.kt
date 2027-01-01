@@ -30,7 +30,7 @@ object Assistant {
 
     private fun key(st: Store): String {
         val k = st.apiKey
-        if (k.isBlank()) throw GroqError("Add your Groq / API key in the Wispr app first.", false, auth = true)
+        if (k.isBlank()) throw GroqError("Add your Groq / API key in the Always Wispr app first.", false, auth = true)
         return k
     }
 

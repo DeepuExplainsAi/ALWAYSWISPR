@@ -171,7 +171,7 @@ class KeyboardShotsTest {
             section("aimenu") { menu("AI menu"); shot("ai-menu", 3000) }
             // last: the mic stays on and would hide the toolbar from later sections
             section("on") {
-                tap(By.desc("Start Wispr dictation"))
+                tap(By.desc("Start Always Wispr dictation"))
                 shot("on-1-letters")
                 key("?123"); shot("on-2-symbols"); key("ABC")
                 key("🌐"); shot("on-3-hindi"); key("🌐")

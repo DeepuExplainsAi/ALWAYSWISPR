@@ -359,7 +359,7 @@ object Updater {
             if (tag.isBlank()) throw UpdateError("No release published yet on github.com/$repo", noRelease = true)
             val name = "$APK_PREFIX$tag.apk"
             val dl = "$WEB$repo/releases/download/$tag/"
-            return Release(tag.removePrefix("v"), tag, "Wispr $tag", "", "$WEB$repo/releases/tag/$tag", dl + name, name, 0, "", dl + "SHA256SUMS.txt")
+            return Release(tag.removePrefix("v"), tag, "Always Wispr $tag", "", "$WEB$repo/releases/tag/$tag", dl + name, name, 0, "", dl + "SHA256SUMS.txt")
         }
     }
 
@@ -502,8 +502,8 @@ object Updater {
         if (a.isNotEmpty() && m.isNotEmpty() && a.intersect(m).isEmpty()) throw UpdateError(KEY_MISMATCH, keyMismatch = true)
     }
 
-    const val KEY_MISMATCH = "This update is signed with a different key than the Wispr on your phone, so Android can't install it on top. " +
-        "Uninstall Wispr once, then install the new APK. Future updates will then work in-app."
+    const val KEY_MISMATCH = "This update is signed with a different key than the Always Wispr on your phone, so Android can't install it on top. " +
+        "Uninstall Always Wispr once, then install the new APK. Future updates will then work in-app."
 
     private fun cleanup(ctx: Context, keep: File?) {
         File(ctx.filesDir, "updates").listFiles()?.forEach { if (it != keep) it.delete() }
@@ -517,7 +517,7 @@ object Updater {
     private fun install(ctx: Context, f: File, version: String) {
         if (!canInstall(ctx)) {
             pendingInstall = true
-            emit(ctx, JSONObject().put("state", "needperm").put("msg", "Allow \"Install unknown apps\" for Wispr, then come back."))
+            emit(ctx, JSONObject().put("state", "needperm").put("msg", "Allow \"Install unknown apps\" for Always Wispr, then come back."))
             return
         }
         emit(ctx, JSONObject().put("state", "installing"))
@@ -555,7 +555,7 @@ object Updater {
             PackageInstaller.STATUS_FAILURE_ABORTED -> "Update cancelled."
             PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> KEY_MISMATCH
             PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough free space for the update."
-            PackageInstaller.STATUS_FAILURE_BLOCKED -> "Android blocked the install. Allow it for Wispr and try again."
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> "Android blocked the install. Allow it for Always Wispr and try again."
             PackageInstaller.STATUS_FAILURE_INVALID -> "The update file was invalid. Try again."
             else -> "Install failed" + (message?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: ".")
         }

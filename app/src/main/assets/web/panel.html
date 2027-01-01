@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Wispr by Deepu Gupta: mini window (hold the bubble, or the Accessibility button in any app)
+  Always Wispr by Deepu Gupta: mini window (hold the bubble, or the Accessibility button in any app)
   Copyright 2026 Deepu Gupta
   Licensed under the Apache License, Version 2.0 (see LICENSE).
   SPDX-License-Identifier: Apache-2.0
@@ -12,7 +12,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data: https://static.klipy.com https://static1.klipy.com https://static2.klipy.com; connect-src https://api.klipy.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Wispr</title>
+<title>Always Wispr</title>
 <style>
 :root{
   --bg:#f1f2f4; --sunk:#ffffff; --line:#d9dade; --ink:#18181b; --ink-2:#3f3f46; --ink-3:#5c5c64;
@@ -176,11 +176,11 @@ button:active{transform:scale(.95)}
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
-<div class="card" role="dialog" aria-label="Wispr mini window">
+<div class="card" role="dialog" aria-label="Always Wispr mini window">
   <div class="top">
-    <div class="brand">Wispr</div>
+    <div class="brand">Always Wispr</div>
     <button class="ibtn" id="sizeBtn" aria-label="Window size: small, medium, large"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></button>
-    <button class="ibtn" id="openApp" aria-label="Open the full Wispr app"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
+    <button class="ibtn" id="openApp" aria-label="Open the full Always Wispr app"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
     <button class="ibtn" id="close" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
   </div>
   <div class="tabs" role="tablist">
@@ -217,8 +217,8 @@ button:active{transform:scale(.95)}
         <button class="big soft" data-go="chat">Ask AI</button>
       </div>
       <button class="big soft hidden" id="clipOpen" data-go="clip" style="margin-top:8px">Clipboard history</button>
-      <p class="note">Wispr only adds text where your cursor is. It never deletes what's already in your note.</p>
-      <p class="note">🔒 Your API key and history are encrypted on this device. Audio and text are sent to Groq over encrypted HTTPS; if you add a Google key, audio also goes to Google when Groq's limit is reached. GIF and sticker searches, where offered, go to KLIPY. No Wispr server, no account.</p>
+      <p class="note">Always Wispr only adds text where your cursor is. It never deletes what's already in your note.</p>
+      <p class="note">🔒 Your API key and history are encrypted on this device. Audio and text are sent to Groq over encrypted HTTPS; if you add a Google key, audio also goes to Google when Groq's limit is reached. GIF and sticker searches, where offered, go to KLIPY. No Always Wispr server, no account.</p>
     </section>
 
     <!-- CHAT -->
@@ -280,7 +280,7 @@ button:active{transform:scale(.95)}
 
     <!-- MODELS -->
     <section id="t-models" class="hidden">
-      <p class="note" style="margin-top:0">All free on Groq's free plan (no paid subscription). <b>Preview</b> models can be removed by Groq anytime; Wispr then switches back automatically.</p>
+      <p class="note" style="margin-top:0">All free on Groq's free plan (no paid subscription). <b>Preview</b> models can be removed by Groq anytime; Always Wispr then switches back automatically.</p>
       <div class="lbl">Speech to text</div><div class="mlist" id="mStt"></div>
       <div class="lbl">Polish &amp; translate</div><div class="mlist" id="mLlm"></div>
       <div class="lbl">AI chat</div><div class="mlist" id="mChat"></div>
@@ -412,7 +412,7 @@ button:active{transform:scale(.95)}
   function renderChat(extra){
     const box = $("msgs");
     if (!chat.length && !extra){
-      box.innerHTML = `<div class="empty"><b>Wispr AI</b>Chat on any screen with ChatGPT, OpenRouter or Groq. Type, or tap the mic and speak Hinglish, Hindi or any language.<div class="sugs">${SUGS.map(s => `<button class="chip" data-sug="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>`;
+      box.innerHTML = `<div class="empty"><b>Always Wispr AI</b>Chat on any screen with ChatGPT, OpenRouter or Groq. Type, or tap the mic and speak Hinglish, Hindi or any language.<div class="sugs">${SUGS.map(s => `<button class="chip" data-sug="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>`;
       return;
     }
     box.innerHTML = chat.map((m,i) => m.role === "user"

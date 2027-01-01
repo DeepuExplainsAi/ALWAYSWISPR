@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Wispr by Deepu Gupta
+  Always Wispr by Deepu Gupta
   Copyright 2026 Deepu Gupta
   Licensed under the Apache License, Version 2.0 (see LICENSE).
   SPDX-License-Identifier: Apache-2.0
@@ -12,7 +12,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; media-src data:; base-uri 'none'; form-action 'none'">
 <meta name="author" content="Deepu Gupta">
 <meta name="copyright" content="Copyright 2026 Deepu Gupta. Apache-2.0">
-<title>Wispr</title>
+<title>Always Wispr</title>
 <style>
 :root{
   --bg: #fbf7f2;
@@ -318,7 +318,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
 <div class="app">
   <header>
     <div class="brand">
-      <div class="wordmark" aria-label="Wispr">wispr<i class="dot"></i></div>
+      <div class="wordmark" aria-label="Always Wispr">always wispr<i class="dot"></i></div>
     </div>
     <div class="head-actions">
     <button class="icon-btn" id="themeBtn" aria-label="Dark mode" aria-pressed="false"><svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
@@ -345,10 +345,10 @@ dialog.sheet:not([open])::backdrop{opacity:0}
   <main id="main">
     <!-- onboarding -->
     <section class="onboard hidden" id="onboard">
-      <h1>Speak it.<br><em>Wispr</em> writes it.</h1>
+      <h1>Speak it.<br><em>Always Wispr</em> writes it.</h1>
       <p class="lead">Talk in Hinglish, Hindi, English or 24 more languages. Get clean text you can paste into WhatsApp, Gmail, notes, anywhere.</p>
       <ol class="steps">
-        <li><div><h2>No key yet?</h2><p>ASR already works on the Wispr keyboard, orb or PC shortcut. Add a key for AI polish, translate and chat.</p></div></li>
+        <li><div><h2>No key yet?</h2><p>ASR already works on the Always Wispr keyboard, orb or PC shortcut. Add a key for AI polish, translate and chat.</p></div></li>
         <li><div><h2>Get a free Groq key</h2><p>Open <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>, sign in, tap <b>Create API Key</b> and copy it. It starts with <code>gsk_</code>.</p></div></li>
         <li><div><h2>Paste it here</h2>
           <div class="keyrow">
@@ -357,9 +357,9 @@ dialog.sheet:not([open])::backdrop{opacity:0}
           </div>
           <p class="status" id="keyStatus" role="status"></p>
         </div></li>
-        <li><div><h2>Allow permissions and talk</h2><p id="lastStep">Allow the mic and the Wispr orb once. Then open any keyboard in any app, tap the orb, speak, and your words get typed right there.</p></div></li>
+        <li><div><h2>Allow permissions and talk</h2><p id="lastStep">Allow the mic and the Always Wispr orb once. Then open any keyboard in any app, tap the orb, speak, and your words get typed right there.</p></div></li>
       </ol>
-      <p class="privacy">Your key is locked with Android Keystore encryption on this phone. Audio goes straight from your phone to Groq over HTTPS. No Wispr server, no account, no tracking.</p>
+      <p class="privacy">Your key is locked with Android Keystore encryption on this phone. Audio goes straight from your phone to Groq over HTTPS. No Always Wispr server, no account, no tracking.</p>
     </section>
 
     <!-- workspace -->
@@ -384,11 +384,11 @@ dialog.sheet:not([open])::backdrop{opacity:0}
       </section>
       <section class="perms hidden" id="perms" aria-label="Finish setup">
         <h2>Finish setup</h2>
-        <p>Allow these once. Wispr then works over every keyboard, in every app.</p>
-        <p class="privacy" style="margin:0 0 var(--space-md)"><b>Wispr does not collect your passwords, card numbers or personal data.</b> Your key and history stay on this phone. No Wispr server, no account, no tracking. Only what you dictate or edit goes to Groq, using your own key.</p>
+        <p>Allow these once. Always Wispr then works over every keyboard, in every app.</p>
+        <p class="privacy" style="margin:0 0 var(--space-md)"><b>Always Wispr does not collect your passwords, card numbers or personal data.</b> Your key and history stay on this phone. No Always Wispr server, no account, no tracking. Only what you dictate or edit goes to Groq, using your own key.</p>
         <p class="privacy" style="margin:0 0 var(--space-md)">When you turn on the keyboard, Android shows a standard warning. It appears for every keyboard you install. Tap OK.</p>
         <ul class="plist" id="permList"></ul>
-        <div class="tip hidden" id="restrictedTip">Android says <b>"Restricted setting"</b>? Tap <button class="link" data-perm="appinfo">Open App info</button>, then <b>&#8942;</b> (top right) &rarr; <b>Allow restricted settings</b>. Then come back and turn on Wispr orb.</div>
+        <div class="tip hidden" id="restrictedTip">Android says <b>"Restricted setting"</b>? Tap <button class="link" data-perm="appinfo">Open App info</button>, then <b>&#8942;</b> (top right) &rarr; <b>Allow restricted settings</b>. Then come back and turn on Always Wispr orb.</div>
       </section>
       <div class="editor">
         <label for="out" class="sr">Your text</label>
@@ -554,7 +554,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
 
     <div class="group">
       <span class="eyebrow">Spellings</span>
-      <p style="font-size:.875rem;color:var(--ink-2);margin-top:-6px"><b>Say it fast, say it half: Wispr gets what you mean.</b> “ssblity” becomes “accessibility” in Polish mode. For your own names and special words, add one per line: <code>heard = correct</code>.</p>
+      <p style="font-size:.875rem;color:var(--ink-2);margin-top:-6px"><b>Say it fast, say it half: Always Wispr gets what you mean.</b> “ssblity” becomes “accessibility” in Polish mode. For your own names and special words, add one per line: <code>heard = correct</code>.</p>
       <textarea class="spell" id="spell" spellcheck="false" placeholder="ssblity = accessibility&#10;notication = notification&#10;get hub = GitHub"></textarea>
       <p style="font-size:.875rem;color:var(--ink-2)"><b>Teach a word.</b> Type it correctly, tap Say it, speak it the way you normally do, then tap Stop.</p>
       <div style="display:flex;gap:6px"><input class="sel" id="teachWord" placeholder="accessibility" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;max-width:none"><button class="btn sm accent" id="teachBtn">Say it</button></div>
@@ -564,15 +564,15 @@ dialog.sheet:not([open])::backdrop{opacity:0}
     <div class="group" id="updGroup">
       <span class="eyebrow">Updates</span>
       <div class="row"><label>What's new<small>Changes in this version</small></label><button class="btn sm" id="newsOpen">View</button></div>
-      <div class="row"><label>Wispr v<span id="ver2"></span><small id="updLine">Checks GitHub Releases for new versions</small></label>
+      <div class="row"><label>Always Wispr v<span id="ver2"></span><small id="updLine">Checks GitHub Releases for new versions</small></label>
         <span style="display:flex;gap:6px;flex:none"><button class="btn sm accent hidden" id="updNow">Update</button><button class="btn sm" id="updCheck">Check now</button></span></div>
-      <div class="row"><label for="updMode">New versions<small>Auto: on Wi-Fi, opening Wispr downloads, checks and installs it; Android may ask you to confirm. Your key and settings stay.</small></label>
+      <div class="row"><label for="updMode">New versions<small>Auto: on Wi-Fi, opening Always Wispr downloads, checks and installs it; Android may ask you to confirm. Your key and settings stay.</small></label>
         <select class="sel" id="updMode"><option value="auto">Auto download</option><option value="notify">Just notify me</option><option value="off">Off</option></select></div>
       <p class="legal">Every update is checked before install: same app, same signing key, checksum from GitHub. A fake APK can't sneak in.</p>
     </div>
 
     <div class="group">
-      <p class="about"><strong>Wispr</strong> · v<span id="ver"></span> · Uses your own Groq key; Groq's own limits apply.</p>
+      <p class="about"><strong>Always Wispr</strong> · v<span id="ver"></span> · Uses your own Groq key; Groq's own limits apply.</p>
       <p class="legal" id="legal">Copyright &copy; 2026 Deepu Gupta · Licensed under the Apache License 2.0</p>
       <a class="repo" href="https://github.com/DeepuExplainsAi/ALWAYSWISPR" target="_blank" rel="noopener"><b>DeepuExplainsAi / ALWAYSWISPR ↗</b><span>github.com/DeepuExplainsAi/ALWAYSWISPR</span><span>AI keyboard and voice typing. No internet? Keep ASR on.</span><span>⭐ Like the project? Give it a star.</span></a>
     </div>
@@ -587,7 +587,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
 (() => {
   "use strict";
   const N = window.WisprNative;
-  if (!N) { document.body.innerHTML = '<p style="padding:24px;font-family:sans-serif">Wispr runs inside its Android app.</p>'; return; }
+  if (!N) { document.body.innerHTML = '<p style="padding:24px;font-family:sans-serif">Always Wispr runs inside its Android app.</p>'; return; }
 
   /* ---------- data ---------- */
   const LANGS = [
@@ -696,10 +696,10 @@ dialog.sheet:not([open])::backdrop{opacity:0}
 
   /* ---------- permissions ---------- */
   const PERMS = [
-    ["mic","Microphone","So Wispr can hear you"],
+    ["mic","Microphone","So Always Wispr can hear you"],
     ["a11y","Floating orb over keyboard","Optional. An orange orb appears over your keyboard"],
-    ["ime","Wispr Voice Keyboard","Speak and type in any app. No Accessibility needed"],
-    ["imeDefault","Default keyboard","Open Wispr Voice Keyboard every time you type"],
+    ["ime","Always Wispr Voice Keyboard","Speak and type in any app. No Accessibility needed"],
+    ["imeDefault","Default keyboard","Open Always Wispr Voice Keyboard every time you type"],
     ["notif","Notifications","Tells you if something fails, with a Retry button"],
     ["battery","Run in background","Keeps the orb ready, so the phone doesn't kill it"]
   ];
@@ -708,7 +708,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
     try { p = JSON.parse(N.perms()); } catch {}
     const orb = p.orb !== false, list = PERMS.filter(([k]) => orb ? !k.startsWith("ime") : k !== "a11y" && k !== "battery");
     ["bubbleSw","payPauseSw","holdSel"].forEach(id => $(id).closest(".row").classList.toggle("hidden", !orb));
-    if (!orb) $("lastStep").textContent = "Allow the mic and turn on Wispr Voice Keyboard. In any app, switch to it, tap the orb and speak.";
+    if (!orb) $("lastStep").textContent = "Allow the mic and turn on Always Wispr Voice Keyboard. In any app, switch to it, tap the orb and speak.";
     // "Default keyboard" opens the same steps as turning the keyboard on (turn on first, then pick).
     const ask = k => k === "imeDefault" ? "ime" : k, verb = k => k === "imeDefault" ? "Set" : "Allow";
     const html = list.map(([k,t,d]) => `<li><div><b>${t}</b><small>${d}</small></div>${p[k] ? '<span class="ok-tag">On</span>' : `<button class="btn sm" data-perm="${ask(k)}">${verb(k)}</button>`}</li>`).join("");
@@ -1181,7 +1181,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
     const hasNew = !!U.latest;
     const show = U.configured && hasNew && (U.skipped !== U.latest || busy || st === "error" || st === "needperm" || U.force);
     card.classList.toggle("hidden", !show);
-    if (hasNew) $("updTitle").textContent = "Wispr v" + U.latest + " is out";
+    if (hasNew) $("updTitle").textContent = "Always Wispr v" + U.latest + " is out";
     $("updNotes").textContent = (U.notes || "").replace(/\r/g, "").replace(/^#+\s*/gm, "").trim() || "Bug fixes and improvements.";
     const bar = $("updBar"); bar.classList.toggle("hidden", !(st === "downloading" || st === "verifying" || st === "installing"));
     bar.classList.toggle("indet", st !== "downloading" || !U.progress);
@@ -1191,7 +1191,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
       verifying: "Checking the file and signature…",
       installing: "Installing… the app restarts by itself.",
       ready: "Downloaded and verified. Tap Install.",
-      needperm: U.msg || "Allow \"Install unknown apps\" for Wispr, then come back.",
+      needperm: U.msg || "Allow \"Install unknown apps\" for Always Wispr, then come back.",
       error: U.msg || "Update failed.",
       available: U.size ? "Size " + (U.size / 1048576).toFixed(1) + " MB" : ""
     }[st] || "";

@@ -194,7 +194,7 @@ class MainActivity : Activity() {
     private fun startUpdate() {
         if (!Updater.canInstall(this)) {
             Updater.pendingInstall = true
-            Toast.makeText(this, "Allow \"Install unknown apps\" for Wispr, then come back", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Allow \"Install unknown apps\" for Always Wispr, then come back", Toast.LENGTH_LONG).show()
             if (!safeStart(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))) openAppInfo()
             return
         }
@@ -260,7 +260,7 @@ class MainActivity : Activity() {
         if (!sp.getBoolean("paused", false) || Perms.a11y(this)) return
         sp.edit().remove("paused").apply()
         AlertDialog.Builder(this)
-            .setTitle("Turn Wispr orb back on?")
+            .setTitle("Turn Always Wispr orb back on?")
             .setMessage("It was paused for a payment.")
             .setPositiveButton("Turn on") { _, _ -> openPerm("a11y") }
             .setNegativeButton("Not now", null)
@@ -283,7 +283,7 @@ class MainActivity : Activity() {
         val sp = getSharedPreferences("perm_flags", MODE_PRIVATE)
         if (sp.getBoolean(perm, false) && !shouldShowRequestPermissionRationale(perm)) {
             // Android stops showing the popup after 2 denials: send the user to App info instead.
-            Toast.makeText(this, "Tap Permissions and allow it for Wispr", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Tap Permissions and allow it for Always Wispr", Toast.LENGTH_LONG).show()
             openAppInfo()
         } else {
             sp.edit().putBoolean(perm, true).apply()
@@ -304,16 +304,16 @@ class MainActivity : Activity() {
             "notif" -> if (Build.VERSION.SDK_INT >= 33) askRuntime(Manifest.permission.POST_NOTIFICATIONS) else openAppInfo()
             "ime" -> when {
                 !Perms.imeEnabled(this) -> {
-                    Toast.makeText(this, "Turn ON \"Wispr Voice Keyboard\", then come back and tap Allow again", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Turn ON \"Always Wispr Voice Keyboard\", then come back and tap Allow again", Toast.LENGTH_LONG).show()
                     if (!safeStart(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))) openAppInfo()
                 }
                 else -> {
-                    Toast.makeText(this, "Choose \"Wispr Voice Keyboard\" in the list", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Choose \"Always Wispr Voice Keyboard\" in the list", Toast.LENGTH_LONG).show()
                     (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
                 }
             }
             "a11y" -> {
-                Toast.makeText(this, "Turn ON \"Wispr orb\". If it is grey: App info → ⋮ → Allow restricted settings", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Turn ON \"Always Wispr orb\". If it is grey: App info → ⋮ → Allow restricted settings", Toast.LENGTH_LONG).show()
                 val me = ComponentName(this, BubbleService::class.java).flattenToString()
                 val detail = Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
                     .putExtra("android.provider.extra.ACCESSIBILITY_SERVICE_COMPONENT_NAME", me)

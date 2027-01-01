@@ -732,7 +732,7 @@ class WisprImeService : InputMethodService() {
             Engine.io {
                 try {
                     val key = store.apiKey
-                    if (key.isBlank()) throw GroqError("Add your Groq key in the Wispr app first.", false, auth = true)
+                    if (key.isBlank()) throw GroqError("Add your Groq key in the Always Wispr app first.", false, auth = true)
                     val ids = Groq.listModels(key, store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE })
                     Models.setLive(ids)
                     panelCb(id, true, Models.json(ids))
@@ -939,12 +939,12 @@ class WisprImeService : InputMethodService() {
 
     private fun startRecording() {
         if (!Perms.mic(this)) {
-            statusView?.text = "Allow Microphone permission in the Wispr app first."
+            statusView?.text = "Allow Microphone permission in the Always Wispr app first."
             openWispr("mic")
             return
         }
         if (store.apiKey.isBlank() && !(store.bool("asr") && Asr.available)) {
-            statusView?.text = "Add your Groq / API key in the Wispr app first."
+            statusView?.text = "Add your Groq / API key in the Always Wispr app first."
             openWispr(null)
             return
         }

@@ -209,7 +209,7 @@ object Ai {
             val page = if (!ok) "Not found." else "<!doctype html><meta name=viewport content='width=device-width'>" +
                 "<body style='font:20px sans-serif;text-align:center;padding:64px 24px'><p>Signed in.</p>" +
                 "<a style='display:inline-block;padding:16px 32px;background:#111;color:#fff;border-radius:12px;text-decoration:none' " +
-                "href='intent://back#Intent;scheme=wispr;package=$pkg;end'>Return to Wispr</a>"
+                "href='intent://back#Intent;scheme=wispr;package=$pkg;end'>Return to Always Wispr</a>"
             socket.getOutputStream().write("HTTP/1.1 ${if (ok) "200 OK" else "404 Not Found"}\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n$page".toByteArray())
             if (ok) return path
         }

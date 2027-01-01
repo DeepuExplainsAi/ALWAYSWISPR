@@ -97,7 +97,7 @@ class Panel(private val svc: BubbleService) {
         } catch (e: Exception) {
             web = null
             w.destroy()
-            svc.toast("Couldn't open the Wispr window")
+            svc.toast("Couldn't open the Always Wispr window")
             return
         }
         w.loadUrl("https://$HOST/assets/web/panel.html#tab=$tab&auto=${if (runScreen) 1 else 0}")
@@ -214,7 +214,7 @@ class Panel(private val svc: BubbleService) {
             Engine.io {
                 try {
                     val key = store.apiKey
-                    if (key.isBlank()) throw GroqError("Add your Groq key in the Wispr app first.", false, auth = true)
+                    if (key.isBlank()) throw GroqError("Add your Groq key in the Always Wispr app first.", false, auth = true)
                     val ids = Groq.listModels(key, store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE })
                     live = ids
                     Models.setLive(ids)
@@ -256,7 +256,7 @@ class Panel(private val svc: BubbleService) {
 
         @JavascriptInterface
         fun voiceStart(): Boolean {
-            if (!Perms.mic(svc)) { svc.toast("Allow the microphone for Wispr first"); return false }
+            if (!Perms.mic(svc)) { svc.toast("Allow the microphone for Always Wispr first"); return false }
             if (voiceOn) return true
             h.post { svc.micForeground(true) }
             val ok = recorder.start()

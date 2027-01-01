@@ -83,7 +83,7 @@ object Engine {
             val st = Store.get(app)
             try {
                 val key = st.apiKey
-                if (key.isBlank()) throw GroqError("Add your API key in the Wispr app first.", false, auth = true)
+                if (key.isBlank()) throw GroqError("Add your API key in the Always Wispr app first.", false, auth = true)
                 val base = st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
                 val out = withRetry(app, onStatus) {
                     var last: GroqError? = null
@@ -122,7 +122,7 @@ object Engine {
             val lang = st.str("lang")
             val local = st.bool("asr") && Asr.available && Asr.supports(lang)
             val google = st.googleFirst()
-            if (key.isBlank() && !local && !google) throw GroqError("Add your Groq / API key in the Wispr app first.", false, auth = true)
+            if (key.isBlank() && !local && !google) throw GroqError("Add your Groq / API key in the Always Wispr app first.", false, auth = true)
             val base = st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
             if (base == Groq.DEFAULT_BASE && key.isNotBlank()) pool.execute { syncModels(key) } // never hold up the words
             val item = st.item(id) ?: throw GroqError("That recording is gone.", false)

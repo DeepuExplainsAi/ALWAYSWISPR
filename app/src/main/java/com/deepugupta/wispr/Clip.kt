@@ -17,7 +17,7 @@ object Clip {
         val app = ctx.applicationContext
         val r = Runnable {
             try {
-                app.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Wispr", text))
+                app.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Always Wispr", text))
             } catch (e: Exception) {
                 // ignore
             }
