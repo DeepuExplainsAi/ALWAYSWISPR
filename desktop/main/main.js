@@ -94,15 +94,16 @@ function toBubble(...args) {
 }
 
 // The orb can be dragged anywhere (up, down, sideways); the place is remembered. The tray menu puts it back.
-let programmatic = 0, moveTimer, dragFrom = null;
-const PILL_H = 32;
+let programmatic = 0, moveTimer, dragFrom = null, pillBox = { width: 120, height: 32 }; // the size last asked for
+const pillScale = () => Math.min(3, Math.max(0.5, (Number(st.str("pillSize")) || 100) / 100));
+const pillH = () => Math.round(32 * pillScale());
 
 function pillHome() {
   let saved = null;
   try { saved = JSON.parse(st.str("pillPos")); } catch {}
-  if (saved && screen.getAllDisplays().some((d) => saved.cx >= d.workArea.x && saved.cx <= d.workArea.x + d.workArea.width && saved.y >= d.workArea.y && saved.y <= d.workArea.y + d.workArea.height - PILL_H + 20)) return saved;
+  if (saved && screen.getAllDisplays().some((d) => saved.cx >= d.workArea.x && saved.cx <= d.workArea.x + d.workArea.width && saved.y >= d.workArea.y && saved.y <= d.workArea.y + d.workArea.height)) return saved;
   const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
-  return { cx: Math.round(d.x + d.width / 2), y: Math.round(d.y + d.height - PILL_H - 36) };
+  return { cx: Math.round(d.x + d.width / 2), y: Math.round(d.y + d.height - pillH() - 36) };
 }
 
 function watchPillMoves(w) {
@@ -125,13 +126,15 @@ function bubble(state, msg) {
     return;
   }
   dragFrom = null; // layout changes: end any drag in progress
-  const w = state === "rec" || state === "start" ? 120 : Math.min(380, Math.max(150, 90 + String(msg || "").length * 7));
+  const w = Math.round(pillScale() * (state === "rec" || state === "start" ? 120 : Math.min(380, Math.max(150, 90 + String(msg || "").length * 7))));
   const home = pillHome();
   programmatic = Date.now();
-  const next = { x: Math.round(home.cx - w / 2), y: home.y, width: w, height: PILL_H };
+  const area = screen.getDisplayNearestPoint({ x: home.cx, y: home.y }).workArea; // a bigger pill must not hang off the screen
+  const next = { x: Math.round(home.cx - w / 2), y: Math.min(home.y, area.y + area.height - pillH()), width: w, height: pillH() };
+  pillBox = { width: next.width, height: next.height };
   const cur = liveBubble().getBounds();
   if (cur.x !== next.x || cur.y !== next.y || cur.width !== next.width || cur.height !== next.height) bubbleWin.setBounds(next); // same size: no resize, no flicker
-  toBubble("bubble", state, msg);
+  toBubble("bubble", state, msg, pillScale());
   if (!bubbleWin.isVisible()) bubbleWin.showInactive();
   bubbleWin.setAlwaysOnTop(true, "screen-saver"); // some OS / full-screen apps drop the flag when the window is re-shown
   bubbleWin.moveTop();
@@ -154,7 +157,7 @@ let job = 0, stopped = 0;
 
 function toggleDictation() {
   if (phase === "idle") {
-    if (!st.apiKey) { showMain(); return; }
+    if (!st.apiKey && !(st.bool("asr") && Asr.available())) { showMain(); return; }
     setPhase("rec");
     toBubble("rec", "start");
     bubble("start", "Starting mic…"); // switches to the recording pill once the mic is really open ("rec:ready"), so no first words are lost
@@ -359,7 +362,14 @@ function startUpdate() {
   else downloadUpdate();
 }
 
-async function checkUpdate(manual) {
+/** The user just opened Wispr: install a ready update, once per version. */
+function autoInstall() {
+  if (upd.state !== "ready" || phase !== "idle" || st.str("skippedUpdate") === upd.latest || st.str("autoUpdateTried") === upd.latest) return;
+  st.put("autoUpdateTried", upd.latest);
+  installUpdate();
+}
+
+async function checkUpdate(manual, atLaunch) {
   if (!manual && st.str("updates") === "off") return;
   if (["downloading", "ready", "installing"].includes(upd.state)) return pushUpdate();
   setUpd({ state: "checking" });
@@ -369,7 +379,9 @@ async function checkUpdate(manual) {
     upd = { state: "available", latest: r.version, tag: r.tag, notes: r.notes, page: r.page, size: r.size, lastCheck: Date.now() };
     pushUpdate();
     if (!manual && !mainWin?.isVisible()) new Notification({ title: "Wispr", body: `Version ${r.version} is ready. Open Wispr to update.` }).on("click", showMain).show();
-    if (!manual && st.str("updates") === "auto" && canSelfUpdate()) downloadUpdate(); // ready in the background, one tap installs
+    if (!manual && st.str("updates") === "auto" && canSelfUpdate()) await downloadUpdate();
+    // Just opened and not dictating: install now, once per version. Otherwise it waits for the card button or the next quit.
+    if (atLaunch && process.uptime() < 120 && !process.argv.includes("--hidden")) autoInstall();
   } catch (e) {
     setUpd({ state: "error", msg: e.message || "Couldn't check", lastCheck: Date.now() });
   }
@@ -402,7 +414,12 @@ const common = {
     try { value = JSON.parse(v); } catch { return false; }
     if (k === "hotkey" || k === "panelKey") return typeof value === "string" && setShortcut(k, value);
     const ok = st.putFromUi(k, value);
-    if (ok && k === "asr" && value) Asr.warm();
+    if (ok && k === "pillSize" && phase === "idle") { // preview
+      bubble("work", `Pill size ${Math.round(pillScale() * 100)}%`);
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => bubble("hide"), 1500);
+    }
+    if (ok && (k === "asr" || k === "lang") && st.bool("asr")) Asr.warm(st.str("lang"));
     if (ok && k === "autostart") applyAutostart(!!value);
     return ok;
   },
@@ -554,7 +571,8 @@ ipcMain.on("bubble:drag", (_e, ph, x, y) => {
   if (!bubbleWin || bubbleWin.isDestroyed()) return;
   if (ph === "start") dragFrom = { x, y, b: bubbleWin.getBounds() };
   else if (ph === "end") dragFrom = null;
-  else if (dragFrom) bubbleWin.setPosition(Math.round(dragFrom.b.x + x - dragFrom.x), Math.round(dragFrom.b.y + y - dragFrom.y));
+  // setBounds with the starting size: setPosition alone grows the window on scaled Windows displays
+  else if (dragFrom) bubbleWin.setBounds({ ...pillBox, x: Math.round(dragFrom.b.x + x - dragFrom.x), y: Math.round(dragFrom.b.y + y - dragFrom.y) });
 });
 ipcMain.on("mic:error", (_e, name, detail) => {
   if (name === "NotAllowedError") return requestPerm("mic");
@@ -580,7 +598,7 @@ function makeTray() {
 }
 
 global.wispr = { togglePanel, toggleDictation }; // used by scripts/smoke.js
-app.on("second-instance", showMain);
+app.on("second-instance", () => { showMain(); autoInstall(); });
 app.on("before-quit", () => { quitting = true; });
 app.on("will-quit", () => globalShortcut.unregisterAll());
 app.on("window-all-closed", () => {}); // lives in the tray
@@ -590,7 +608,8 @@ if (gotLock) app.whenReady().then(() => {
   st = new Store(app.getPath("userData"));
   Groq.usage.on = (voice) => st.countUse(voice);
   Groq.usage.left = (voice, left) => st.put(voice ? "qVoice" : "qText", left);
-  if (st.bool("asr")) Asr.warm();
+  Asr.init(app.getPath("userData"));
+  if (st.bool("asr")) Asr.warm(st.str("lang"));
   clips = require("./clips").make(app.getPath("userData"), clipboard);
   setInterval(() => clips.poll(), 1000); // desktop systems have no "clipboard changed" event
   Engine.env.online = () => require("electron").net.isOnline();
@@ -610,7 +629,7 @@ if (gotLock) app.whenReady().then(() => {
   screen.on("display-added", () => bubbleWin?.hide());
   syncModels();
   setInterval(syncModels, 6 * 3600 * 1000);
-  setTimeout(() => checkUpdate(false), 3000);
+  setTimeout(() => checkUpdate(false, true), 3000);
   setInterval(() => checkUpdate(false), 6 * 3600 * 1000);
   powerMonitor.on("resume", () => { syncModels(); setTimeout(() => checkUpdate(false), 5000); });
 });

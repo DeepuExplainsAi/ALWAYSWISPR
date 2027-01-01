@@ -39,6 +39,7 @@ class DictationTest {
     private fun setUp() {
         val st = Store.get(app)
         st.apiKey = "gsk_test"
+        st.put("asr", false) // these tests are about the online path
         st.put("baseUrl", "http://127.0.0.1:${server().localPort}/")
     }
 
@@ -119,6 +120,7 @@ class DictationTest {
         assumeTrue(key.isNotBlank())
         val st = Store.get(app)
         st.apiKey = key
+        st.put("asr", false)
         st.put("baseUrl", "")
         val failed = mutableListOf<String>()
         for (mode in listOf("write", "polish", "translate"))
@@ -137,6 +139,7 @@ class DictationTest {
     fun realProviderIsReached() {
         val st = Store.get(app)
         st.apiKey = "gsk_test"
+        st.put("asr", false)
         st.put("baseUrl", "")
         val r = dictate(asset("loud.m4a"), "")
         assertEquals(r, true, "401" in r)

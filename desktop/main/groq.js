@@ -45,10 +45,10 @@ function parseWait(v) {
 
 const usage = { on: () => {}, left: () => {} }; // the app counts answered requests
 
-async function exec(path, init, customBase) {
+async function exec(path, init, customBase, ms = 180000) {
   let res, body;
   try {
-    res = await fetch(resolveBase(customBase) + path, { ...init, signal: AbortSignal.timeout(180000) });
+    res = await fetch(resolveBase(customBase) + path, { ...init, signal: AbortSignal.timeout(ms) });
     body = await res.text();
   } catch {
     throw new GroqError("Couldn't reach AI provider. Check your internet.", true);
@@ -91,7 +91,7 @@ async function exec(path, init, customBase) {
 
 const auth = (key) => ({ Authorization: `Bearer ${key}` });
 const get = (key, path, customBase) => exec(path, { method: "GET", headers: auth(key) }, customBase);
-const postJson = (key, path, body, customBase) => exec(path, { method: "POST", headers: { ...auth(key), "Content-Type": "application/json" }, body: JSON.stringify(body) }, customBase);
+const postJson = (key, path, body, customBase, ms) => exec(path, { method: "POST", headers: { ...auth(key), "Content-Type": "application/json" }, body: JSON.stringify(body) }, customBase, ms);
 
 const verify = (key, customBase) => get(key, "models", customBase);
 
@@ -113,7 +113,7 @@ async function transcribe(key, audio, model, lang, prompt, mime = "audio/webm", 
   const wl = force || (lang === "bho" ? "hi" : ["auto", "or", "en", "hi", "hinglish"].includes(lang) ? null : lang);
   if (wl) f.append("language", wl);
   if (prompt && prompt.trim()) f.append("prompt", prompt);
-  const body = await exec("audio/transcriptions", { method: "POST", headers: auth(key), body: f }, customBase);
+  const body = await exec("audio/transcriptions", { method: "POST", headers: auth(key), body: f }, customBase, Math.min(180000, 20000 + Math.ceil(audio.length / 8))); // allows an 8 KB/s uplink
   const again = !force && TranscriptCore.retryLanguage(body, lang, speaks);
   if (again) return transcribe(key, audio, model, lang, prompt, mime, customBase, again);
   try {
@@ -123,11 +123,11 @@ async function transcribe(key, audio, model, lang, prompt, mime = "audio/webm", 
   }
 }
 
-async function complete(key, model, messages, temperature, maxTokens, customBase) {
+async function complete(key, model, messages, temperature, maxTokens, customBase, ms) {
   try {
-    return await completeOnce(key, model, messages, temperature, maxTokens, true, customBase);
+    return await completeOnce(key, model, messages, temperature, maxTokens, true, customBase, ms);
   } catch (e) {
-    if (e instanceof GroqError && e.badParam) return completeOnce(key, model, messages, temperature, maxTokens, false, customBase);
+    if (e instanceof GroqError && e.badParam) return completeOnce(key, model, messages, temperature, maxTokens, false, customBase, ms);
     throw e;
   }
 }
@@ -143,13 +143,13 @@ async function search(key, model, messages, customBase) {
   catch (e) { if (String(e.message).includes("did not call a tool")) return ask("auto"); throw e; }
 }
 
-async function completeOnce(key, model, messages, temperature, maxTokens, extras, customBase) {
+async function completeOnce(key, model, messages, temperature, maxTokens, extras, customBase, ms) {
   const p = { model, messages, temperature, max_completion_tokens: maxTokens };
   if (extras) {
     if (model.startsWith("openai/gpt-oss")) p.reasoning_effort = model.endsWith("120b") ? "medium" : "low";
     if (model.startsWith("qwen/")) p.reasoning_format = "hidden";
   }
-  return reply(await postJson(key, "chat/completions", p, customBase));
+  return reply(await postJson(key, "chat/completions", p, customBase, ms));
 }
 
 function reply(body) {
@@ -161,13 +161,14 @@ function reply(body) {
 }
 
 /** Dictation clean-up / translation: one system prompt + the dictated text. */
-async function chat(key, model, system, text, customBase) {
+async function chat(key, model, system, text, customBase, quick) {
   const msgs = [
     { role: "system", content: system },
     { role: "user", content: `<dictation>\n${text}\n</dictation>` },
   ];
   const maxOut = Math.min(4096, text.length * 2 + 1536);
-  return complete(key, model, msgs, 0.1, maxOut, customBase);
+  const ms = quick ? Math.min(25000, 7000 + text.length * 10) : 45000;
+  return complete(key, model, msgs, 0.1, maxOut, customBase, ms);
 }
 
 /** Edit Mode: transform selected text according to a voice command. */

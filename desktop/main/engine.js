@@ -31,11 +31,12 @@ const hasHindiScript = (t) => HINDI_SCRIPT.test(t) || Translit.hasArabic(t);
 
 /** Retries network hiccups and rate limits (waits as long as provider asks, max 20 s per try). */
 async function withRetry(onStatus, block) {
+  const start = Date.now();
   for (let i = 0; i < env.delays.length; i++) {
     try {
       return await block();
     } catch (e) {
-      if (!(e instanceof GroqError) || !e.retryable) throw e;
+      if (!(e instanceof GroqError) || !e.retryable || Date.now() - start > 45000) throw e; // as on Android
       const wait = Math.max(env.delays[i], Math.min(e.retryAfterMs, 20000));
       onStatus(e.code === 429
         ? `Rate limit, waiting ${Math.round(wait / 1000)}s (${i + 1}/${env.delays.length})…`
@@ -98,14 +99,15 @@ async function chatAnyGuarded(st, key, system, rawText, isTranslateMode = false)
 
   // the user's default AI first, if they asked for it here too; Groq is the backup
   if (st.bool("aiAll")) {
-    const out = await Ai.cleanup(st, enrichedSystem, rawText);
+    // the words are already here: a slow AI gets 25 s, then we move on
+    const out = await Promise.race([Ai.cleanup(st, enrichedSystem, rawText), sleep(25000)]);
     if (out) return TranscriptCore.applyPostProcessGuards(rawText, out, enrichedSystem, isTranslateMode);
   }
   if (!key) throw new GroqError("Add a Groq key, or make Gemini the default, for this mode.", false);
 
   for (const [id, m, k] of Cooldown.routes(st, key, Models.textChain(chosen))) {
     try {
-      const llmOut = await Groq.chat(k, m, enrichedSystem, rawText, baseUrl);
+      const llmOut = await Groq.chat(k, m, enrichedSystem, rawText, baseUrl, !isTranslateMode);
       const guarded = TranscriptCore.applyPostProcessGuards(rawText, llmOut, enrichedSystem, isTranslateMode);
       return guarded;
     } catch (e) {
@@ -124,16 +126,24 @@ async function chatAnyGuarded(st, key, system, rawText, isTranslateMode = false)
 /** Guarantees Latin-only output: second LLM pass, then the offline converter. */
 async function forceRoman(st, key, text, onStatus) {
   if (!Translit.hasNonLatinIndic(text)) return text;
-  const second = await withRetry(onStatus, () => chatAnyGuarded(st, key, P.ROMAN, text)).then((r) => r.text || text).catch(() => text);
+  const second = await chatAnyGuarded(st, key, P.ROMAN, text).then((r) => r.text || text).catch(() => text);
   return Translit.hasNonLatinIndic(second) ? Translit.toRoman(second) : second;
 }
 
-async function shape(st, key, raw, mode, onStatus) {
+async function shape(st, key, raw, mode, onStatus, heard = false) {
   const lang = st.str("lang");
   const deva = st.bool("deva");
-  const fix = st.bool("fixWrite");
-  const call = async (system, text, isTranslate = false) => {
-    const res = await withRetry(onStatus, () => chatAnyGuarded(st, key, system, text, isTranslate));
+  const fix = st.bool("fixWrite") || heard;
+  const fixPrompt = heard ? P.REPAIR_HEARD : P.FIX_ONLY;
+  const call = async (prompt, text, isTranslate = false) => {
+    const system = heard && !prompt.startsWith(P.REPAIR_HEARD) ? prompt + P.HEARD_NOTE : prompt;
+    const ask = () => chatAnyGuarded(st, key, system, text, isTranslate);
+    const began = Date.now();
+    // translate must succeed; polish gets one more go only for a dropped connection, then types the words
+    const res = isTranslate ? await withRetry(onStatus, ask) : await ask().catch((e) => {
+      if (!e.retryable || e.code === 429 || Date.now() - began > 4000) throw e;
+      return ask();
+    });
     return res.isEmptyFiller ? "" : res.text;
   };
 
@@ -147,7 +157,7 @@ async function shape(st, key, raw, mode, onStatus) {
     let t = raw;
     try {
       if (mode === "polish") t = await call((deva ? P.POLISH_NATIVE : P.POLISH_HINGLISH) + P.BHOJPURI, raw);
-      else if (fix) t = await call(P.FIX_ONLY + P.BHOJPURI, raw);
+      else if (fix) t = await call(fixPrompt + P.BHOJPURI, raw);
     } catch { /* typed as heard */ }
     return deva || !t ? t : forceRoman(st, key, t, onStatus);
   }
@@ -160,7 +170,7 @@ async function shape(st, key, raw, mode, onStatus) {
     try {
       if (mode === "polish") first = await call(polish, raw);
       else if (needs) first = await call(P.ROMAN, raw);
-      else if (fix) first = await call(P.FIX_ONLY, raw);
+      else if (fix) first = await call(fixPrompt, raw);
     } catch {
       const t = Translit.toRoman(raw);
       return mode === "polish" ? Points.layout(t) : t;
@@ -172,7 +182,7 @@ async function shape(st, key, raw, mode, onStatus) {
   const native = lang === "hi" || (lang === "auto" && deva);
   let t = raw;
   try {
-    if (mode !== "polish") t = fix ? await call(P.FIX_ONLY, raw) : raw;
+    if (mode !== "polish") t = fix ? await call(fixPrompt, raw) : raw;
     else t = await call(native ? P.POLISH_NATIVE : P.POLISH, raw);
   } catch { t = mode === "polish" ? Points.layout(raw) : raw; }
   if (!t) return "";
@@ -222,7 +232,7 @@ async function work(st, id, onStatus = noop) {
   try {
     const key = st.apiKey;
     const lang = st.str("lang");
-    const local = st.bool("asr") && Asr.available() && Asr.LANGS.includes(lang);
+    const local = st.bool("asr") && Asr.available() && Asr.supports(lang);
     const google = st.bool("aiAll") && st.str("aiProvider") === "google" && !!st.str("gkey");
     if (!key && !local && !google) throw new GroqError("Add your Groq / API key in the Wispr app first.", false, { auth: true });
     const item = st.item(id);
@@ -245,19 +255,20 @@ async function work(st, id, onStatus = noop) {
       };
       // the ASR switch: on this computer, online only if that fails. Off: online, this computer when that cannot be reached
       if (local) {
-        raw = await Asr.transcribe(audio);
-        if (!raw?.trim()) { onStatus("ASR couldn't do this one: using online…"); raw = await online(); }
+        raw = await Asr.transcribe(audio, lang);
+        if (raw?.trim()) st.patchItem(id, (o) => { o.heard = true; });
+        if (!raw?.trim()) { onStatus("ASR isn't ready for this one: using online…"); raw = await online(); }
       } else {
         try { raw = await online(); } catch (e) {
-          if ((!e.retryable && e.code !== 429) || !Asr.LANGS.includes(lang)) throw e;
-          raw = await Asr.transcribe(audio);
+          if ((!e.retryable && e.code !== 429) || !Asr.supports(lang)) throw e;
+          raw = await Asr.transcribe(audio, lang);
           if (!raw?.trim()) throw e;
         }
       }
       if (!raw.trim()) throw new NoSpeech();
       st.patchItem(id, (o) => { o.raw = raw; });
     }
-    let shaped = await shape(st, key, raw, mode, onStatus);
+    let shaped = await shape(st, key, raw, mode, onStatus, !!key && !!st.item(id)?.heard);
     if (mode === "polish") shaped = Parallel.layout(shaped);
     if (!shaped.trim()) throw new NoSpeech();
     const text = st.applySpell(shaped);

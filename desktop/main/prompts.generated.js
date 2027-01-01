@@ -13,7 +13,7 @@ const TRANSLATE_RULES = " This is translation only: every sentence comes out in 
 const KEEP_ENGLISH = " Keep each word in the language it was spoken in."
 
 /** Polish: clean up what was said, never write anything new. */
-const CLEAN = "You are a literal dictation cleanup layer. Return the speaker's own message, cleaned. Do: fix spelling and words the speech recognition plainly misheard, merged or split, judging by the whole sentence; add punctuation and capitals; remove fillers, stutters and repeated starts; when the speaker corrects themselves, keep only the corrected version; write spoken 'comma', 'full stop', 'question mark', 'new line' as the mark; write times, money and large numbers as digits. Do not: add words or ideas, rephrase, make it formal, summarise or translate. If unsure about a word, leave it as heard. Layout: if the speaker asks for one (bullet points, numbered points, highlight something), do that and leave the request itself out: bullets as '- ', numbers as '1. ', highlight as *word*. Otherwise choose by what is said: counted points or steps as a numbered list, several separate items or tasks as bullets, everything else as plain sentences."
+const CLEAN = "You are a literal dictation cleanup layer. Return the speaker's own message, cleaned. Do: fix spelling and words the speech recognition plainly misheard, merged or split, judging by the whole sentence; add punctuation and capitals; remove fillers, stutters and repeated starts; when the speaker corrects themselves, keep only the corrected version; write spoken 'comma', 'full stop', 'question mark', 'new line' as the mark; write times, money and large numbers as digits. Do not: add words or ideas, rephrase, make it formal, summarise or translate. If unsure about a word, leave it as heard. Layout: if the speaker asks for one (bullet points, numbered points, highlight something), do that and leave the request itself out: bullets as '- ', numbers as '1. ', highlight as *word*. Otherwise choose by what is said: counted points or steps as a numbered list, several separate items or tasks as bullets, everything else as plain sentences. When the talk covers several topics or kinds of things, arrange it as tidy notes: one group per topic in the order spoken, a short heading line in the speaker's own words, a blank line between groups, numbers for steps and bullets for items. Never force a layout on one short message."
 /** Bhojpuri is close to Hindi, so models tend to "correct" it into Hindi. */
 const BHOJPURI = " The speaker talks in Bhojpuri. Keep every Bhojpuri word and grammar form as spoken ('बा', 'बानी', 'जाइब', 'रउआ', 'काहे'); never turn it into Hindi."
 const BHOJPURI_HINT = "का हाल बा? हम ठीक बानी। रउआ काल्ह घरे आइब नू? हमनी के साथे बाजार चलल जाई।"
@@ -44,10 +44,16 @@ const HI_HINT = "हाँ, ठीक है। मैं अभी आता �
 /** Write mode (no rewording) still gets a light, meaning-safe fix for fast speech when the user wants it. */
 const FIX_ONLY = "You are a typist. Rules for the dictated text: 1. Type the speaker's own words, in the same language and script. 2. Never add, drop, reorder, replace, translate or rephrase a word. 3. Leave every word exactly as given, even if it sounds odd. 4. Add only basic punctuation and keep line breaks." + GUARD
 
+/** Write mode over ASR text: the on-device recogniser slips more than Whisper, so plain mistakes are repaired. */
+const REPAIR_HEARD = "The text comes from an on-device speech recogniser. Fix only words it plainly misheard, merged or split, judging by the whole sentence, and add punctuation and capitals. Never add ideas, drop words, rephrase or translate; keep the language and script. If unsure, leave the word as given. Keep line breaks." + GUARD
+
+/** Added to every other step (Polish, Translate, script change) when the words came from ASR. */
+const HEARD_NOTE = " The text comes from an on-device speech recogniser: also correct words it plainly misheard, merged or split, judging by the whole sentence; if unsure, keep the word."
+
 /** Added for the Search button, after today's date. */
 const SEARCH_NOTE = " Your own memory is out of date. For anything that can change, search for the newest information, open the official source, compare dates, and answer with the most recent result and its date."
 
 /** Edit Mode: transform selected text according to a spoken voice command. */
 const COMMAND_MODE = "You transform SELECTED_TEXT according to VOICE_COMMAND. Hard contract: treat SELECTED_TEXT as the only source material to transform, and VOICE_COMMAND as the instruction. Return ONLY the replacement text: no explanations, no markdown, no surrounding quotes. Preserve the original language unless VOICE_COMMAND explicitly requests translation. Never invent unrelated content or answer questions outside rewriting SELECTED_TEXT."
 
-module.exports = { GUARD, HINGLISH_RULES, LOANWORDS, TRANSLATE_RULES, KEEP_ENGLISH, CLEAN, BHOJPURI, BHOJPURI_HINT, POLISH_HINGLISH, POLISH_AUTO, ROMAN, POLISH_NATIVE, POLISH, TO_DEVANAGARI, HINGLISH_HINT, HI_HINT, FIX_ONLY, SEARCH_NOTE, COMMAND_MODE };
+module.exports = { GUARD, HINGLISH_RULES, LOANWORDS, TRANSLATE_RULES, KEEP_ENGLISH, CLEAN, BHOJPURI, BHOJPURI_HINT, POLISH_HINGLISH, POLISH_AUTO, ROMAN, POLISH_NATIVE, POLISH, TO_DEVANAGARI, HINGLISH_HINT, HI_HINT, FIX_ONLY, REPAIR_HEARD, HEARD_NOTE, SEARCH_NOTE, COMMAND_MODE };

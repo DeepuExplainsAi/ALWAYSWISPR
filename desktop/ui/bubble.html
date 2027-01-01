@@ -44,10 +44,12 @@ pill.addEventListener("pointermove", (e) => { if (pill.hasPointerCapture(e.point
 let floorDb, level = 0, phase = 0, timer = 0;
 function size() {
   const r = devicePixelRatio || 1, b = cv.getBoundingClientRect();
-  cv.width = Math.max(1, Math.round(b.width * r)); cv.height = Math.round(22 * r);
+  cv.width = Math.max(1, Math.round(b.width * r)); cv.height = Math.max(1, Math.round(b.height * r));
 }
-B.on((s, m) => {
+B.on((s, m, scale) => {
   if (s === "hide") return pill.classList.add("out");
+  pill.style.zoom = scale;
+  Object.assign(pill.style, { bottom: "auto", height: "32px" }); // Windows keeps a window at least 32px tall
   if (pill.classList.contains("out")) { pill.classList.remove("out"); void pill.offsetWidth; }
   pill.dataset.s = s; msg.textContent = m || ""; msg.title = m || "";
   clearInterval(timer);

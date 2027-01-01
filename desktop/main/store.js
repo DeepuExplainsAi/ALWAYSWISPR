@@ -10,16 +10,17 @@ const SECRET = ["key", "key2", "gkey", "gpt", "orKey", "cxKey"]; // never sent t
 const IS_MAC = process.platform === "darwin";
 
 const DEF = {
-  key2: "", gkey: "", usage: "", asr: false, aiAll: false, googleModel: "", qVoice: "", qText: "",
+  key2: "", gkey: "", usage: "", asr: true, aiAll: false, googleModel: "", qVoice: "", qText: "",
   key: "", mode: "write", lang: "auto", speaks: "", askedSpeaks: false, deva: false, target: "en",
   stt: Models.DEFAULT_STT, llm: Models.DEFAULT_LLM, chatModel: Models.BACKUP_LLM, baseUrl: "",
   hold: "panel", explainIn: "hinglish", fixWrite: false,
   autoCopy: true, keepHist: true, sounds: false, spell: "",
-  dark: false, bubble: true, updates: "auto",
+  dark: false, bubble: true, updates: "auto", autoUpdateTried: "",
   // desktop only
   hotkey: IS_MAC ? "Command+Shift+Space" : "Control+Shift+Space",
   panelKey: IS_MAC ? "Command+Shift+W" : "Control+Shift+W",
   pillPos: "", // where the user left the orb
+  pillSize: "100", // percent, 50 to 300
   aiProvider: "gpt", gpt: "", gptModel: "", orKey: "", orModel: "", cxUrl: "", cxKey: "", cxModel: "",
   autostart: true, // a dictation tool must be there after every restart
 };

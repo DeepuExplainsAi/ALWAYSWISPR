@@ -1,27 +1,23 @@
-## Wispr v5.10.0
+## Wispr v5.10.1
 
 ### New
-- ASR switch: speech is recognised on your own phone or computer (Hindi and Hinglish), also without internet. Off by default.
-- The PC app now has ASR too, with the switch in the mini window.
-- Gemini can be your default AI, also for Polish, Translate and speech, with its live model list.
-- Quota in Settings: requests used today and in 7 days, what Groq says is left, and a refresh button.
-- Polish writes bullet points, numbered points or highlights when you ask, or when what you say calls for it.
+- Opening the app now installs a newer version by itself (Auto update mode). Android may ask you to confirm.
+- The update card is at the top of the main screen.
+- A link to the project on GitHub inside the app, and smoother open and close animations.
+- Windows, macOS, Linux: choose the pill size (50% to 300%) in Settings. Fixed: the pill could grow while being dragged.
+- ASR covers 70+ languages and is on by default: without internet, dictation keeps working. You can switch it off in Settings.
+- Dictation works without a Groq key. With a key, AI also fixes words ASR misheard.
+- Polish arranges longer talk into notes: headings, numbered steps, bullets.
 
-### Improved
-- Without internet, common English words stay English in Hinglish, and spoken points become a numbered list in Polish.
-- After picking a suggestion, punctuation joins the word, without a space before it.
-- A new sentence starts with a capital letter in more apps.
-- Typing and opening the keyboard: words and copied text are now saved in the background.
-- Tapping the mic while it is still writing frees it; late text is copied to the clipboard.
-- A slow dictation no longer holds up the next one.
-- A mini window that does not load no longer stays over the keys.
+### Fixed
+- Much shorter waits on a slow network: if AI does not answer, your words are typed as heard.
 
 ### Android: install any ONE
 | APK | What you get |
 | --- | --- |
-| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.10.0.apk` | Full keyboard with voice, AI, emoji and clipboard. |
-| **Voice keyboard**<br>`Keyboard-Wispr-v5.10.0.apk` | Voice only, WITHOUT Accessibility. |
-| **Orb**<br>`Wispr-Orb-v5.10.0.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.10.1.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice keyboard**<br>`Keyboard-Wispr-v5.10.1.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.10.1.apk` | WITH Accessibility: an orange orb over your own keyboard. |
 
 Installing one replaces the other; your key and settings stay. If Play Protect warns: More details, then Install anyway.
 

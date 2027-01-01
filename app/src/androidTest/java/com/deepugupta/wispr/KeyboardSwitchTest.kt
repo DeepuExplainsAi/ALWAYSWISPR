@@ -80,6 +80,7 @@ class KeyboardSwitchTest {
     fun typesAfterAppSwitching() {
         val st = Store.get(inst.targetContext)
         st.apiKey = "gsk_test"
+        st.put("asr", false) // the fake server's words, not the mic's noise
         st.put("baseUrl", "http://127.0.0.1:${fakeGroq { "Kal meeting hai" }.localPort}/")
         useOurKeyboard()
         try {
@@ -136,6 +137,7 @@ class KeyboardSwitchTest {
             openBox(); keys("1-open").click()
             // leave an error on the keyboard (no key saved), come back: it must be gone
             Store.get(inst.targetContext).apiKey = ""
+            Store.get(inst.targetContext).put("asr", false) // with ASR a missing key is no error
             see(By.desc("Start Wispr dictation"), "1-orb").click()
             Thread.sleep(2000)
             device.pressHome()

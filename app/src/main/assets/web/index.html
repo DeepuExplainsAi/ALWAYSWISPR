@@ -83,7 +83,8 @@ select option,select optgroup{background:var(--surface);color:var(--ink)}
 .pill:focus-within{outline:2.5px solid var(--accent);outline-offset:2px}
 .pill::after{content:"";position:absolute;right:14px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--ink-2);border-bottom:1.5px solid var(--ink-2);transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .arrow{color:var(--ink-3);font-weight:600}
-.hidden{display:none!important}
+.hidden,[hidden]{display:none!important}
+.pill{white-space:nowrap}
 
 /* editor */
 main{display:flex;flex-direction:column;min-height:0}
@@ -201,7 +202,6 @@ dialog.sheet{
   margin:auto auto 0;width:100%;max-width:560px;max-height:88dvh;border:0;padding:0;border-radius:var(--r-lg) var(--r-lg) 0 0;
   background:var(--surface);color:var(--ink);overflow:auto;
 }
-dialog.sheet[open]{animation:up .45s var(--ease-out)}
 #newsDlg h3{font-size:1rem;margin:var(--space-md) 0 6px}
 #newsDlg .sheet-in{display:block;padding-bottom:0}
 #newsDlg .foot{position:sticky;bottom:0;background:var(--surface);padding:var(--space-md) 0}
@@ -216,9 +216,12 @@ header,#main>*{animation:rise .6s var(--ease-out) backwards}
 #main>:nth-child(2){animation-delay:90ms}#main>:nth-child(n+3){animation-delay:180ms}
 .dock{animation:fade .7s .2s backwards}
 @keyframes fade{from{opacity:0}}
-dialog.sheet.closing{animation:down .24s var(--ease-in) forwards}
-dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
-@keyframes down{to{transform:translateY(100%);opacity:0}}
+dialog.sheet,dialog.sheet::backdrop{transition:translate .28s var(--ease-out),opacity .28s,display .28s allow-discrete,overlay .28s allow-discrete}
+dialog.sheet:not([open]){translate:0 100%;opacity:0}
+dialog.sheet:not([open])::backdrop{opacity:0}
+@starting-style{dialog.sheet[open]{translate:0 100%;opacity:0}dialog.sheet[open]::backdrop{opacity:0}}
+/* anything that appears later rises in too */
+.card:not(.hidden),#perms:not(.hidden),#undoBtn:not(.hidden),#recentWrap:not(.hidden){animation:rise .34s var(--ease-out) backwards}
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .sheet-in{padding:var(--space-md) var(--space-lg) max(env(safe-area-inset-bottom),var(--space-xl))}
 .grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto var(--space-md)}
@@ -306,6 +309,9 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 .recent li audio{width:100%}
 .recent li.pend p{color:var(--ink-3)}
 .legal{font-size:.75rem;color:var(--ink-3);line-height:1.45}
+.repo{display:block;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);padding:var(--space-md);color:var(--ink);text-decoration:none;transition:transform .18s var(--ease-out),border-color .18s}
+.repo:hover{border-color:var(--accent)}.repo:active{transform:scale(.98)}
+.repo b{display:block;font-size:1rem}.repo span{display:block;font-size:.8125rem;color:var(--ink-3);overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -342,6 +348,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       <h1>Speak it.<br><em>Wispr</em> writes it.</h1>
       <p class="lead">Talk in Hinglish, Hindi, English or 24 more languages. Get clean text you can paste into WhatsApp, Gmail, notes, anywhere.</p>
       <ol class="steps">
+        <li><div><h2>No key yet?</h2><p>ASR already works on the Wispr keyboard, orb or PC shortcut. Add a key for AI polish, translate and chat.</p></div></li>
         <li><div><h2>Get a free Groq key</h2><p>Open <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>, sign in, tap <b>Create API Key</b> and copy it. It starts with <code>gsk_</code>.</p></div></li>
         <li><div><h2>Paste it here</h2>
           <div class="keyrow">
@@ -357,13 +364,6 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 
     <!-- workspace -->
     <section id="work" class="hidden" style="display:flex;flex-direction:column;flex:1">
-      <button class="hidden" id="aiCard">✨ AI keyboard setup</button>
-      <section class="hidden" id="newsCard" aria-label="What's new">
-        <h2>✨ <span id="newsCardTitle">What's new</span></h2>
-        <p style="font-size:.8125rem;color:var(--ink-2)">Scroll inside this card to read everything.</p>
-        <div id="newsBody"></div>
-        <button class="btn accent" id="newsCardOk">Got it</button>
-      </section>
       <section class="upd hidden" id="updCard" aria-label="App update" aria-live="polite">
         <h2><span class="tag">New</span><span id="updTitle">Update available</span></h2>
         <p class="notes" id="updNotes"></p>
@@ -374,6 +374,13 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
           <button class="link" id="updMore">What's new</button>
           <button class="link" id="updLater" style="margin-left:auto">Later</button>
         </div>
+      </section>
+      <button class="hidden" id="aiCard">✨ AI keyboard setup</button>
+      <section class="hidden" id="newsCard" aria-label="What's new">
+        <h2>✨ <span id="newsCardTitle">What's new</span></h2>
+        <p style="font-size:.8125rem;color:var(--ink-2)">Scroll inside this card to read everything.</p>
+        <div id="newsBody"></div>
+        <button class="btn accent" id="newsCardOk">Got it</button>
       </section>
       <section class="perms hidden" id="perms" aria-label="Finish setup">
         <h2>Finish setup</h2>
@@ -400,7 +407,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
         <p class="empty-note" id="emptyNote">Nothing yet. Your last 40 dictations show up here; tap one to copy it again.</p>
       </div>
     </section>
-  </main>
+</main>
 
   <div class="dock" id="dock">
     <div class="stage" id="stage" data-state="idle">
@@ -465,21 +472,16 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     <h2 id="newsTitle">What's new</h2>
     <h3>New</h3>
     <ul class="news">
-      <li>ASR switch: speech is recognised on your own device (Hindi and Hinglish), also without internet. Off by default.</li>
-      <li>Gemini can be your default AI, also for Polish, Translate and speech.</li>
-      <li>Quota in Settings: requests used today and in 7 days, what Groq says is left, and a refresh button.</li>
-      <li>Polish writes bullet points, numbered points or highlights when you ask, or when what you say calls for it.</li>
+      <li>Opening the app now installs a newer version by itself (Auto update mode). Android may ask you to confirm.</li>
+      <li>The update card is at the top of the main screen.</li>
+      <li>A link to the project on GitHub, and smoother open and close animations.</li>
+      <li>PC: choose the pill size in Settings. Dragging the pill no longer makes it grow.</li>
+      <li>ASR covers 70+ languages and is on by default: no internet, dictation keeps working. Switch it off in Settings.</li>
+      <li>Dictation works without a Groq key. With a key, AI also fixes words ASR misheard.</li>
+      <li>Polish arranges longer talk into notes: headings, numbered steps, bullets.</li>
     </ul>
-    <h3>Improved</h3>
-    <ul class="news">
-      <li>Without internet, common English words stay English in Hinglish, and spoken points become a numbered list in Polish.</li>
-      <li data-phone>Typing and opening the keyboard: words and copied text are now saved in the background.</li>
-      <li data-phone>A new sentence starts with a capital letter in more apps.</li>
-      <li data-phone>After picking a suggestion, punctuation joins the word, without a space before it.</li>
-      <li data-phone>Tapping the mic while it is still writing frees it; late text is copied to the clipboard.</li>
-      <li data-phone>A slow dictation no longer holds up the next one.</li>
-      <li data-phone>A mini window that does not load no longer stays over the keys.</li>
-    </ul>
+    <h3>Fixed</h3>
+    <ul class="news"><li>Much shorter waits on a slow network: if AI does not answer, your words are typed as heard.</li></ul>
     <div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
   </div>
 </dialog>
@@ -540,6 +542,8 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 
     <div class="group">
       <span class="eyebrow">Text</span>
+      <div class="row" id="pillRow" hidden><label for="pillSize">Pill size<small id="pillNote"></small></label><input type="range" id="pillSize" min="50" max="300" step="10"></div>
+      <div class="row" id="asrRow"><label for="asrSw">ASR<small>On by default: your voice is turned into text right on your device, even without internet. With a Groq key, AI then polishes it. Without a key, ASR works on its own. Turn it off to use online Whisper large-v3. For Hindi and Indian languages keep it on; for English and other languages keep it on or off, as you like. 70+ languages (each one except Hindi downloads about 35 MB once).</small></label><input type="checkbox" class="switch" id="asrSw"></div>
       <div class="row"><label for="hindiSw">Hindi script (हिन्दी)<small>Off = Hinglish, always: “kal meeting hai”. On = Devanagari: “कल मीटिंग है”.</small></label><input type="checkbox" class="switch" id="hindiSw"></div>
       <div class="row"><label>Writes in<small id="writesIn">Hinglish</small></label></div>
       <div class="row"><label for="fixWrite">Fix misheard words<small>Write mode: repairs words the mic got wrong when you speak fast. Never rewords.</small></label><input type="checkbox" class="switch" id="fixWrite"></div>
@@ -562,7 +566,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       <div class="row"><label>What's new<small>Changes in this version</small></label><button class="btn sm" id="newsOpen">View</button></div>
       <div class="row"><label>Wispr v<span id="ver2"></span><small id="updLine">Checks GitHub Releases for new versions</small></label>
         <span style="display:flex;gap:6px;flex:none"><button class="btn sm accent hidden" id="updNow">Update</button><button class="btn sm" id="updCheck">Check now</button></span></div>
-      <div class="row"><label for="updMode">New versions<small>Auto: downloads on Wi-Fi and verifies it, then one tap installs. Your key and settings stay.</small></label>
+      <div class="row"><label for="updMode">New versions<small>Auto: on Wi-Fi, opening Wispr downloads, checks and installs it; Android may ask you to confirm. Your key and settings stay.</small></label>
         <select class="sel" id="updMode"><option value="auto">Auto download</option><option value="notify">Just notify me</option><option value="off">Off</option></select></div>
       <p class="legal">Every update is checked before install: same app, same signing key, checksum from GitHub. A fake APK can't sneak in.</p>
     </div>
@@ -570,6 +574,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     <div class="group">
       <p class="about"><strong>Wispr</strong> · v<span id="ver"></span> · Uses your own Groq key; Groq's own limits apply.</p>
       <p class="legal" id="legal">Copyright &copy; 2026 Deepu Gupta · Licensed under the Apache License 2.0</p>
+      <a class="repo" href="https://github.com/DeepuExplainsAi/ALWAYSWISPR" target="_blank" rel="noopener"><b>DeepuExplainsAi / ALWAYSWISPR ↗</b><span>github.com/DeepuExplainsAi/ALWAYSWISPR</span><span>AI keyboard and voice typing. No internet? Keep ASR on.</span><span>⭐ Like the project? Give it a star.</span></a>
     </div>
   </div>
 </dialog>
@@ -597,7 +602,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     ["cs","Čeština Czech"], ["da","Dansk Danish"], ["nl","Nederlands Dutch"], ["et","Eesti Estonian"], ["fo","Føroyskt Faroese"],
     ["tl","Filipino"], ["fi","Suomi Finnish"], ["gl","Galego Galician"], ["ka","Ქართული Georgian"], ["el","Ελληνικά Greek"],
     ["ht","Haitian Creole"], ["ha","Hausa"], ["haw","ʻŌlelo Hawaiʻi Hawaiian"], ["he","עברית Hebrew"], ["hu","Magyar Hungarian"],
-    ["is","Íslenska Icelandic"], ["it","Italiano Italian"], ["jv","Jawa Javanese"], ["kk","Қазақ тілі Kazakh"], ["km","ខ្មែរ Khmer"],
+    ["is","Íslenska Icelandic"], ["it","Italiano Italian"], ["jv","Jawa Javanese"], ["kk","Қазақ тілі Kazakh"], ["ky","Кыргызча Kyrgyz"],["ku","Kurdî Kurdish"], ["km","ខ្មែរ Khmer"],
     ["lo","ລາວ Lao"], ["la","Latin"], ["lv","Latviešu Latvian"], ["ln","Lingála Lingala"], ["lt","Lietuvių Lithuanian"],
     ["lb","Lëtzebuergesch Luxembourgish"], ["mk","Македонски Macedonian"], ["mg","Malagasy"], ["ms","Melayu Malay"], ["mt","Malti Maltese"],
     ["mi","Māori"], ["mn","Монгол Mongolian"], ["no","Norsk Norwegian"], ["nn","Norsk nynorsk Norwegian Nynorsk"], ["oc","Occitan"],
@@ -954,7 +959,8 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     $("holdSel").value = S.hold || "panel"; $("fixWrite").checked = S.fixWrite !== false;
     $("autoCopy").checked = S.autoCopy; $("keepHist").checked = S.keepHist; $("sounds").checked = S.sounds; $("spell").value = S.spell;
     $("bubbleSw").checked = S.bubble; $("payPauseSw").checked = S.payPause !== false; $("darkSw").checked = !!S.dark; $("ver").textContent = S.version;
-    $("hindiSw").checked = !!S.deva; writesIn();
+    $("hindiSw").checked = !!S.deva; writesIn(); $("asrRow").hidden = !S.asrOk; $("asrSw").checked = !!S.asr;
+    $("pillRow").hidden = !S.pillSize; $("pillSize").value = S.pillSize || 100; $("pillNote").textContent = $("pillSize").value + "%";
     renderPerms();
     fillKey();
     showBackup();
@@ -1026,7 +1032,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   $("keyTest").onclick = () => S.hasKey ? testSaved("", keyMsg) : keyMsg("err", "No key saved yet.");
   dlg.addEventListener("close", () => { stopTeach(); $("keyEdit").value = ""; peekKey(false); });
   // close as softly as it opens (X, tap outside, back button)
-  const closeSheet = () => { dlg.classList.add("closing"); setTimeout(() => { dlg.classList.remove("closing"); dlg.close(); }, 240); };
+  const closeSheet = () => dlg.close();
   $("closeSettings").onclick = closeSheet;
   dlg.addEventListener("click", e => { if (e.target === dlg) closeSheet(); });
   dlg.addEventListener("cancel", e => { e.preventDefault(); closeSheet(); });
@@ -1067,6 +1073,9 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   $("autoCopy").onchange = e => set("autoCopy", e.target.checked);
   $("keepHist").onchange = e => { set("keepHist", e.target.checked); renderH(); };
   $("sounds").onchange = e => set("sounds", e.target.checked);
+  $("pillSize").oninput = e => { $("pillNote").textContent = e.target.value + "%"; };
+  $("pillSize").onchange = e => set("pillSize", e.target.value);
+  $("asrSw").onchange = e => { set("asr", e.target.checked); toast(e.target.checked ? "ASR on" : "ASR off"); };
   $("hindiSw").onchange = e => {
     const on = e.target.checked; set("deva", on);
     writesIn(); toast(on ? "Hindi in Devanagari" : "Hindi in Hinglish (Roman)");

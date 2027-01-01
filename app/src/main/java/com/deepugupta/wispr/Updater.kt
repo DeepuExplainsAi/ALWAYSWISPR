@@ -42,7 +42,7 @@ object Updater {
     const val ACTION_STATUS = "com.deepugupta.wispr.UPDATE_STATUS"
     private const val API = "https://api.github.com/repos/"
     private const val WEB = "https://github.com/"
-    private const val APP_GAP_MS = 6L * 60 * 60 * 1000      // app open: at most every 6 h
+    private const val APP_GAP_MS = 10L * 60 * 1000          // app open: at most every 10 min
     private const val BG_GAP_MS = 2L * 60 * 60 * 1000       // bubble/background: at most every 2 h
     private const val RETRY_GAP_MS = 60L * 60 * 1000        // after a failed background check: 1 h
     private const val MAX_APK = 200L * 1024 * 1024
@@ -186,8 +186,26 @@ object Updater {
     fun maybeCheck(ctx: Context, background: Boolean) {
         val app = ctx.applicationContext
         if (!configured() || mode(app) == "off") return
-        if (!due(app, background)) return
-        Engine.io { check(app, force = false, background = background) }
+        val due = due(app, background)
+        if (!due && background) return
+        Engine.io {
+            if (due) check(app, force = false, background = background)
+            if (!background) autoInstall(app)
+        }
+    }
+
+    /** A release Auto mode may install by itself: tried once per version, so a cancel or failure isn't nagged. */
+    private fun autoRelease(ctx: Context): Release? = cached(ctx)?.takeIf {
+        mode(ctx) == "auto" && canInstall(ctx) && hasUpdate(ctx, it) &&
+            it.version != sp(ctx).getString("skip", "") && it.version != sp(ctx).getString("autoTried", "")
+    }
+
+    /** The app was opened: install the newer release straight away. */
+    private fun autoInstall(ctx: Context) {
+        if (!MainActivity.visible || busy.get() || metered(ctx)) return // busy: leave the attempt for the next open
+        val rel = autoRelease(ctx) ?: return
+        sp(ctx).edit().putString("autoTried", rel.version).apply()
+        start(ctx)
     }
 
     /** A check is due when the normal gap has passed and we're not backing off after a failure. */
@@ -369,6 +387,7 @@ object Updater {
             } catch (e: UpdateError) {
                 emit(app, JSONObject().put("state", "error").put("msg", e.message ?: "Update failed").put("keyMismatch", e.keyMismatch))
             } catch (e: Exception) {
+                if (!cancel) sp(app).edit().remove("autoTried").apply()
                 emit(app, JSONObject().put("state", "error").put("msg", if (cancel) "Download cancelled." else netMsg(e)))
             } finally {
                 cancel = false

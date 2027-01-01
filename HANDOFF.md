@@ -3,6 +3,33 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
+## NOW: 5.10.1 STABLE (branch fix/update-on-open, PR #38), asked 1 Jan 2027. Reply in Hinglish.
+Asked (all of it, in this order; finish part by part, test, screenshots, then stable release):
+1. README/description: "better than" Wispr Flow/OpenWhispr, AI keyboard, all APKs (Recommended) + PC downloads on top, repo link + star line.
+2. Update on app open (Android + PC), update card on main screen, one notification for old versions.
+3. ASR switch in the app, note "No internet? Turn ASR on", 70+ languages. Never name the engine in UI/README.
+4. PC: pill size small to very big; dragging must not enlarge it. Android menu features on PC where they apply.
+5. Repo card inside the app (repo name, click opens GitHub); smooth open/close animations.
+6. Read and update this file; learn from past mistakes.
+
+Done in code: all of 1-5 (commits 5dbfe74..8d5f9f0). Repo description set. PR #38 open.
+On PC the keyboard-only menu items (number row, glide, autocorrect, caps, emoji row...) do not apply: only ASR and pill size were added.
+Verified: PC unit tests 32/32; Windows CI smoke on 9724539 (repo card, ASR switch, settings, mini window; screenshots viewed).
+That smoke run found two pill bugs (+1px per drag at 125% scale; 50% not half height): fixed in 7cdf433, result of the rerun pending.
+Next: 1) Windows smoke + Device test green on HEAD, view screenshots (incl. pill and 320/411 settings).
+2) What's new + RELEASE_NOTES: combine everything since v5.10.0 under New/Improved/Fixed, plain one-line bullets.
+3) Merge PR #38 (owner asked for stable). 4) Tag v5.10.1, wait for release.yml, then desktop-v5.10.1; check assets, README links, Latest.
+BLOCKED: gh token became invalid on 1 Jan 2027; needs a new device login (scopes repo, workflow) for push/merge/tags.
+Not verified: real phone/PC/mic; auto-update on open (visible only when 5.10.2 exists); non-Hindi ASR accuracy;
+old installed versions' notification (only UpdateNotifyTest on an emulator).
+Mistakes not to repeat: desktop/renderer/ is generated, edit desktop/ui/ or app/src/main/assets/web; `.row` overrode [hidden];
+the cloud machine cannot start Electron, use the Windows smoke workflow; screenshot before calling UI work done.
+
+### "Didn't catch that. Audio saved, tap Retry" (owner showed it again, screenshot: Polish, Google search box in browser)
+Same as old open issue #1; cause still unknown, not fixed. Asked: does Wispr > Recent > Listen play his voice?
+No voice = mic capture (Recorder/WisprImeService); clear voice = recognition/filter path (log which one threw NoSpeech).
+ASR on by default gives a second recogniser, not proven to cure it.
+
 ## 5.10.0 released; owner then asked for the code on main (fast-forwarded). Push main only when he asks.
 
 ## NOW: 5.10.0 STABLE (owner approved) from fix/keyboard-stuck

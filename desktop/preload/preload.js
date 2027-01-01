@@ -98,7 +98,7 @@ function makeRecorder() {
     if (ms < MIN_MS) return { err: "Too short. Speak a little longer." };
     const buf = await new Blob(chunks, { type }).arrayBuffer();
     const asr = ipcRenderer.sendSync("asr");
-    if (asr || ms <= 5 * 60_000) {
+    if (ms <= 5 * 60_000 || (asr && ms <= 12 * 60_000)) { // longer WAV is over the online upload limit
       try {
         // decoding into a 16 kHz context resamples; slice() because decoding empties the buffer it is given
         const loud = amplify((await new OfflineAudioContext(1, 1, 16000).decodeAudioData(buf.slice(0))).getChannelData(0), asr);
@@ -130,7 +130,7 @@ if (kind === "bubble") {
     level: () => rec.level(),
     click: (name) => ipcRenderer.send("bubble:click", name),
     drag: (phase, x, y) => ipcRenderer.send("bubble:drag", phase, x, y),
-    on: (cb) => ipcRenderer.on("bubble", (_e, state, msg) => cb(state, msg)),
+    on: (cb) => ipcRenderer.on("bubble", (_e, state, msg, scale) => cb(state, msg, scale)),
   });
 } else {
   const rec = makeRecorder();

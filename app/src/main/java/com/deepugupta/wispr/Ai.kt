@@ -17,6 +17,7 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 /**
@@ -83,7 +84,8 @@ object Ai {
     fun cleanup(st: Store, system: String, text: String): String? {
         val msgs = JSONArray().put(JSONObject().put("role", "system").put("content", system))
             .put(JSONObject().put("role", "user").put("content", "<dictation>\n$text\n</dictation>"))
-        return runCatching { ask(st, st.str("aiProvider"), msgs, false)?.invoke() }.getOrNull()
+        // the words are already here: a slow AI gets 25 s, then the caller moves on
+        return runCatching { CompletableFuture.supplyAsync { ask(st, st.str("aiProvider"), msgs, false)?.invoke() }.get(25, TimeUnit.SECONDS) }.getOrNull()
     }
 
     /** "Test connection": asks only that provider, so the answer proves it works. */

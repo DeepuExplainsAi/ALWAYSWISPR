@@ -942,7 +942,7 @@ class WisprImeService : InputMethodService() {
             openWispr("mic")
             return
         }
-        if (store.apiKey.isBlank()) {
+        if (store.apiKey.isBlank() && !(store.bool("asr") && Asr.available)) {
             statusView?.text = "Add your Groq / API key in the Wispr app first."
             openWispr(null)
             return
