@@ -3,6 +3,8 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
+## 5.10.0 released; owner then asked for the code on main (fast-forwarded). Push main only when he asks.
+
 ## NOW: 5.10.0 STABLE (owner approved) from fix/keyboard-stuck
 Asked (1 Jan 2027), checklist:
 - [x] ASR on PC (WASM, desktop/main/asr.js, switch in mini window). Tested on Gemini TTS Hindi WAV under Node, not in a packaged app.
