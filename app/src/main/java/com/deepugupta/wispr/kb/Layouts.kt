@@ -164,14 +164,17 @@ object Layouts {
     )
 
     /** Everything that is not a letter, one tap away. [on] lists the switched-on items. */
-    fun menu(on: Set<String>, height: String, pill: String, hand: String): List<List<Key>> {
+    fun menu(on: Set<String>, height: String, pill: String, hand: String, asr: Boolean): List<List<Key>> {
         fun k(id: String, label: String) = Key(id, label, on = id in on)
         return listOf(
             listOf(k(":emoji", "Emoji"), k(":clip", "Clipboard"), k(":aiedit", "AI edit"), k(":ai", "AI menu")),
             listOf(k(":cursor", "Cursor pad"), k(":langs", "Languages"), k(":numrow", "Number row"), k(":glide", "Glide")),
             listOf(k(":correct", "Autocorrect"), k(":sound", "Sound"), k(":vibrate", "Vibrate"), k(":theme", "Theme")),
             listOf(k(":height", "Height $height"), k(":pill", "Pill $pill"), k(":hand", "Hand $hand"), k(":app", "Settings")),
-            listOf(k(":caps", "Auto caps"), k(":suggest", "Suggestions"), k(":shots", "Screenshots"), k(":emojirow", "Emoji row")),
+            listOf(k(":caps", "Auto caps"), k(":suggest", "Suggestions"), k(":shots", "Screenshots"), k(":emojirow", "Emoji row")).let { row ->
+                // a fifth entry narrows its row instead of the whole menu
+                if (asr) (row + k(":asr", "ASR")).map { it.copy(w = 0.8f) } else row
+            },
             listOf(Key(":abc", "ABC"), Key(":switch", "Other keyboard")),
         )
     }

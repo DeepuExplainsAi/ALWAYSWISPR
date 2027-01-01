@@ -43,6 +43,8 @@ import com.deepugupta.wispr.R
 import com.deepugupta.wispr.Store
 import com.deepugupta.wispr.press
 import java.io.File
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /**
  * The Advanced keyboard: a strip (menu, suggestions, mode, mic pill) over a full set of keys. Typing is
@@ -217,18 +219,6 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
                 addView(status, FrameLayout.LayoutParams(-1, -1))
             }, LinearLayout.LayoutParams(0, -1, 1f))
             addView(retry, LinearLayout.LayoutParams(-2, dp(30)))
-            if (Asr.available) addView(text(12f).apply {
-                this.text = "ASR"
-                contentDescription = "On-phone speech recognition"
-                setPadding(dp(8), 0, dp(8), 0)
-                fun paint() {
-                    isSelected = store.bool("asr")
-                    background = if (isSelected) pill(colors.accent) else pill(colors.key)
-                    setTextColor(if (isSelected) colors.onAccent else colors.ink)
-                }
-                paint()
-                setOnClickListener { store.put("asr", !store.bool("asr")); paint() }
-            }, LinearLayout.LayoutParams(-2, dp(30)))
             addView(modeKey, LinearLayout.LayoutParams(-2, -1))
         }
         row = LinearLayout(ime).apply {
@@ -493,9 +483,9 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             Page.CURSOR -> Layouts.editPad(selecting)
             Page.LANGS -> Layouts.languageList(used.map { it.code }, langPage)
             Page.MENU -> Layouts.menu(
-                listOf(":numrow" to "kbNumRow", ":glide" to "kbGlide", ":correct" to "kbCorrect", ":sound" to "kbSound", ":vibrate" to "kbVibrate", ":caps" to "kbCaps", ":suggest" to "kbSuggest", ":shots" to "kbShots".takeIf { Screenshots.allowed(ime) }.orEmpty(), ":emojirow" to "kbEmojiRow")
+                listOf(":numrow" to "kbNumRow", ":glide" to "kbGlide", ":correct" to "kbCorrect", ":sound" to "kbSound", ":vibrate" to "kbVibrate", ":caps" to "kbCaps", ":suggest" to "kbSuggest", ":shots" to "kbShots".takeIf { Screenshots.allowed(ime) }.orEmpty(), ":emojirow" to "kbEmojiRow", ":asr" to "asr")
                     .filter { it.second.isNotEmpty() && store.bool(it.second) }.map { it.first }.toSet(),
-                store.str("kbHeight").replace("Gboard", "L+"), store.str("kbPill"), store.str("kbHand")
+                store.str("kbHeight").replace("Gboard", "L+"), store.str("kbPill"), store.str("kbHand"), Asr.available
             )
         }
         keys.numpad = p == Page.NUMBERS
@@ -590,6 +580,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             ":vibrate" -> flip("kbVibrate")
             ":caps" -> flip("kbCaps")
             ":suggest" -> flip("kbSuggest")
+            ":asr" -> flip("asr")
             ":emojirow" -> { flip("kbEmojiRow"); fillEmojiRow() }
             ":shots" -> if (Screenshots.allowed(ime)) flip("kbShots") else host.askPhotos()
             ":height" -> cycle("kbHeight", listOf("XS", "S", "M-", "M", "L", "L+", "XL"))
@@ -888,10 +879,10 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private fun keep(word: String) {
         if (secret || incognito || word.isEmpty()) return
         (dict ?: return).learn(word)
-        runCatching {
+        disk.execute { runCatching {
             val old = if (learned.exists()) String(Crypto.decrypt(learned.readBytes())) else ""
             learned.writeBytes(Crypto.encrypt((old + word + "\n").toByteArray()))
-        }
+        } }
     }
 
     private val pairs get() = File(ime.filesDir, "pairs.enc")
@@ -902,10 +893,10 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         val m = PAIR.find(ic?.getTextBeforeCursor(64, 0) ?: return) ?: return
         val (before, word) = m.destructured
         (dict ?: return).follow(before, word)
-        runCatching {
+        disk.execute { runCatching {
             val old = if (pairs.exists()) String(Crypto.decrypt(pairs.readBytes())).lines().filter { it.isNotBlank() } else emptyList()
             pairs.writeBytes(Crypto.encrypt((old + "$before $word").takeLast(3000).joinToString("\n").toByteArray()))
-        }
+        } }
     }
 
     /** After a space: the words that usually come next. */
@@ -935,6 +926,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         val SEARCH_KEYS = setOf(Layouts.SHIFT, Layouts.SPACE, Layouts.ENTER, ":sym", ":sym2", ":num", ":abc", ":lang", ":more")
         val PASSWORDS = setOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
         val LOCK = Any()
+        /** One thread, so saved words are written in order and never while a key waits. */
+        val disk: ExecutorService = Executors.newSingleThreadExecutor()
         @Volatile var dict: Dict? = null
         var clipUsed = 0L // outlives the view, which is rebuilt on every opening
     }

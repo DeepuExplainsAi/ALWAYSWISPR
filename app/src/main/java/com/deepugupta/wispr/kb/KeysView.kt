@@ -48,6 +48,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         ":correct" to R.drawable.kb_m_correct, ":sound" to R.drawable.kb_m_sound, ":vibrate" to R.drawable.kb_m_vibrate, ":theme" to R.drawable.kb_m_theme,
         ":height" to R.drawable.kb_m_height, ":pill" to R.drawable.kb_m_pill, ":hand" to R.drawable.kb_m_hand, ":app" to R.drawable.kb_m_app,
         ":caps" to R.drawable.kb_m_caps, ":emojirow" to R.drawable.kb_m_emoji, ":suggest" to R.drawable.kb_m_suggest, ":shots" to R.drawable.kb_m_shots,
+        ":asr" to R.drawable.kb_m_asr,
     ).mapValues { context.getDrawable(it.value)!!.mutate() }
     private val shiftIcon = context.getDrawable(R.drawable.kb_shift)!!.mutate()
     private val delIcon = context.getDrawable(R.drawable.kb_backspace)!!.mutate()
