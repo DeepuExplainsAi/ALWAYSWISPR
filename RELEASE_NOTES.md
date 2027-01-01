@@ -1,22 +1,21 @@
-## Wispr v5.9.14
+## Wispr v5.10.0-beta.1 (test build)
 
 ### New
-- Optional free Google key in Settings: voice keeps working when Groq's limit is reached (up to 300 a day).
+- ASR switch on the keyboard: speech is recognised on the phone (Hindi). It is off by default.
+- When online recognition cannot be reached or hits its limit, the phone recognises the speech.
+
+### Improved
+- Tapping the mic while it is still writing frees it; late text is copied to the clipboard.
+- A slow dictation no longer holds up the next one.
+- A mini window that does not load no longer stays over the keys.
 
 ### Android: install any ONE
 | APK | What you get |
 | --- | --- |
-| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.9.14.apk` | Full keyboard with voice, AI, emoji and clipboard. |
-| **Voice keyboard**<br>`Keyboard-Wispr-v5.9.14.apk` | Voice only, WITHOUT Accessibility. |
-| **Orb**<br>`Wispr-Orb-v5.9.14.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.10.0-beta.1.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice keyboard**<br>`Keyboard-Wispr-v5.10.0-beta.1.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.10.0-beta.1.apk` | WITH Accessibility: an orange orb over your own keyboard. |
 
 Installing one replaces the other; your key and settings stay. If Play Protect warns: More details, then Install anyway.
 
-### PC: pick your system
-| System | File |
-| --- | --- |
-| Windows | `Wispr-5.9.14-win-x64.exe` (or `Wispr-5.9.14-portable.exe`) |
-| macOS | `Wispr-5.9.14-mac-arm64.dmg` (Apple chip) or `Wispr-5.9.14-mac-x64.dmg` (Intel) |
-| Linux | `Wispr-5.9.14-linux-x86_64.AppImage` or `Wispr-5.9.14-linux-amd64.deb` |
-
-**Privacy:** keys and history are encrypted on your device. Voice audio and dictated text go to Groq. Ask AI questions go to the AI provider you connect. GIF and sticker searches go to KLIPY with a random ID. No Wispr server.
+**Privacy:** keys and history are encrypted on your device. With ASR off, voice audio goes to Groq; dictated text goes to Groq for clean-up. Ask AI questions go to the AI provider you connect. GIF and sticker searches go to KLIPY with a random ID. No Wispr server.
