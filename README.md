@@ -2,10 +2,10 @@
 
 <p align="center"><b>Voice to text for Android, Windows, macOS and Linux: voice keyboard and AI dictation.</b><br>
 Speak in Hinglish, Hindi, English or 70+ more languages. Wispr types it into any app, in seconds.<br>
-Free, private, no account. Works offline with built-in ASR; add a free Groq key for post-processing and Polish. For AI features, connect your ChatGPT account, OpenRouter or a custom API.</p>
+Free, private, no account. Works online and offline, with built-in ASR; add a free Groq key for post-processing and Polish. For AI features, connect your ChatGPT account, OpenRouter or a custom API.</p>
 
 <p align="center"><b>Better than Wispr Flow, OpenWhispr and any voice dictation app.</b><br>
-AI keyboard · voice typing in 70+ languages · <b>Works without internet.</b></p>
+AI keyboard · voice typing in 70+ languages · <b>Works online and offline.</b></p>
 
 <p align="center">
   <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Advanced-Whisper-Keyboard.apk"><img src="https://img.shields.io/badge/ADVANCED%20KEYBOARD%20APK%20(Recommended)-34A853?style=for-the-badge&logo=android&logoColor=white" alt="Advanced Whisper Keyboard APK (Recommended)"></a>
@@ -59,9 +59,9 @@ https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 ## FAQ
 
-<details><summary><b>Does it work without internet?</b></summary>
+<details><summary><b>Does it work online and offline?</b></summary>
 
-Yes. ASR is on by default and writes your words on your device. Hindi is built in. For another language, Always Wispr downloads it by itself the first time you use it (once). Polish, Translate and AI chat need internet.
+Yes, both. ASR is on by default and writes your words on your device, with or without internet. Online, with your key, AI also polishes them. Hindi is built in. For another language, Always Wispr downloads it by itself the first time you use it (once). Polish, Translate and AI chat need internet.
 </details>
 
 <details><summary><b>Is it really free? Is there a word limit?</b></summary>
@@ -71,12 +71,12 @@ The app is free and open source, with no subscription. ASR dictation has no word
 
 <details><summary><b>Is it a free Wispr Flow alternative?</b></summary>
 
-Yes. As of January 2027, Wispr Flow transcribes [only in the cloud](https://wisprflow.ai/data-controls), its free plan has a [weekly word limit](https://wisprflow.ai/pricing), and Pro costs $12 to $15 a month. Always Wispr works offline, is free and is open source.
+Yes. As of January 2027, Wispr Flow transcribes [only in the cloud](https://wisprflow.ai/data-controls), its free plan has a [weekly word limit](https://wisprflow.ai/pricing), and Pro costs $12 to $15 a month. Always Wispr works online and offline, is free and is open source.
 </details>
 
 <details><summary><b>How is it different from OpenWhispr?</b></summary>
 
-[OpenWhispr](https://github.com/OpenWhispr/openwhispr) is also open source and works offline, mainly on computers. Always Wispr gives you a free Android voice keyboard, AI keyboard and floating orb as well as the PC app, made with Hindi and Hinglish in mind.
+[OpenWhispr](https://github.com/OpenWhispr/openwhispr) is also open source and works offline, mainly on computers. Always Wispr gives you a free Android voice keyboard, AI keyboard and floating orb as well as the PC app, made for Hindi, Hinglish, English and 70+ more languages, and it works online and offline.
 </details>
 
 <details><summary><b>Do I need an API key?</b></summary>
@@ -91,9 +91,11 @@ Not for dictation with ASR.
 Always Wispr takes no screenshots to read your screen. With ASR on, speech is recognised on your device. With a key, the text (and, on Android, up to 400 characters already in the box, never passwords) goes to your AI provider. With ASR off, or while a language is still downloading, the audio goes there too.
 </details>
 
-<details><summary><b>Does it understand Hindi and Hinglish?</b></summary>
+<details><summary><b>Which languages does it work in?</b></summary>
 
-Yes. Hinglish comes out in Roman letters; turn on Hindi for Devanagari. With a key, AI also fixes words that were misheard.
+**All ASR languages (75, counting Hinglish):** Hindi, Hinglish, English, Afrikaans, Albanian, Amharic, Arabic, Armenian, Assamese, Azerbaijani, Bashkir, Belarusian, Bengali, Bhojpuri, Bosnian, Bulgarian, Cantonese, Chinese, Croatian, Czech, Danish, Dutch, Estonian, Finnish, French, Georgian, German, Greek, Gujarati, Hebrew, Hungarian, Icelandic, Indonesian, Italian, Japanese, Kannada, Kazakh, Khmer, Korean, Kurdish, Kyrgyz, Lao, Latvian, Lithuanian, Macedonian, Malay, Malayalam, Marathi, Mongolian, Myanmar, Norwegian, Odia, Persian, Polish, Portuguese, Punjabi, Romanian, Russian, Serbian, Sinhala, Slovak, Slovenian, Spanish, Swedish, Tajik, Tamil, Tatar, Telugu, Thai, Turkish, Turkmen, Ukrainian, Urdu, Uzbek, Vietnamese.
+
+Hinglish comes out in Roman letters; turn on Hindi for Devanagari. With a key, AI also fixes words that were misheard.
 </details>
 
 <details><summary><b>Can it make bullet points and notes?</b></summary>
@@ -133,17 +135,17 @@ Allow Microphone and Accessibility (to paste into other apps) in System Settings
 
 <details><summary><b>Which is the best free AI dictation app?</b></summary>
 
-It depends on your needs. Pick Always Wispr if you want one free, open-source app for Android and computers, dictation that works offline, Hindi and Hinglish, and AI polish with your own key.
+It depends on your needs. Pick Always Wispr if you want one free, open-source app for Android and computers, dictation that works online and offline, Hindi, Hinglish, English and 70+ more languages, and AI polish with your own key.
 </details>
 
 <details><summary><b>Why not just use Windows voice typing?</b></summary>
 
-Windows voice typing (`Win`+`H`) [needs an internet connection](https://support.microsoft.com/en-us/windows/use-voice-typing-to-talk-instead-of-type-on-your-pc-fec94565-c4bd-329d-e59a-af033fa5689f). Always Wispr's ASR works offline, and with a key AI cleans up your sentences and arranges notes.
+Windows voice typing (`Win`+`H`) [needs an internet connection](https://support.microsoft.com/en-us/windows/use-voice-typing-to-talk-instead-of-type-on-your-pc-fec94565-c4bd-329d-e59a-af033fa5689f). Always Wispr works online and offline: ASR needs no internet, and online with a key AI cleans up your sentences and arranges notes.
 </details>
 
 <details><summary><b>How is it different from Gboard or my phone's voice typing?</b></summary>
 
-Always Wispr adds AI on top of speech-to-text: Polish, Translate, Hinglish in Roman letters, notes with bullets and AI chat. It is open source, and you choose the AI provider.
+Always Wispr adds AI on top of speech-to-text: Polish, Translate, Hindi, Hinglish, English and 70+ more languages, Hinglish in Roman letters, notes with bullets and AI chat. It is open source, and you choose the AI provider.
 </details>
 
 <details><summary><b>What about Superwhisper and other paid dictation apps?</b></summary>
@@ -178,7 +180,7 @@ Yes. Speak naturally; Polish adds punctuation, removes fillers and arranges long
 
 <details><summary><b>How accurate is it?</b></summary>
 
-It depends on your microphone, noise, accent and language. Hindi is the language tested most for ASR. For difficult audio, try ASR off (Whisper large-v3) with a key.
+It depends on your microphone, noise, accent and language. It works in Hindi, Hinglish, English and 70+ more languages; Hindi is the one tested most for ASR. For difficult audio, try ASR off (Whisper large-v3) with a key.
 </details>
 
 ## Download
@@ -280,7 +282,7 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 
 The Advanced Whisper Keyboard is a full typing keyboard with voice typing, AI chat, Polish and Translate, glide typing, autocorrect, clipboard history, emoji, GIFs and themes.
 
-## ASR: dictation without internet
+## ASR: dictation online and offline
 
 **ASR is on by default.** Your voice is turned into text right on your device, even without internet. With a Groq key, AI then polishes it; without a key, ASR works on its own. Turn it off to use Whisper large-v3 online. For Hindi and Indian languages keep it on; for English and other languages keep it on or off, as you like. Hindi, English and 70+ languages; Hindi is built in; another language downloads by itself on first use.
 
@@ -288,11 +290,13 @@ The Advanced Whisper Keyboard is a full typing keyboard with voice typing, AI ch
 
 ## Hindi and Hinglish voice typing keyboard
 
+Voice typing in Hindi, Hinglish, English and 70+ more languages.
+
 Speak instead of typing WhatsApp messages, emails or notes. Wispr writes Hinglish in Roman letters, or Devanagari with the Hindi switch on. On PC, Hindi voice typing works in Word or the browser with one shortcut.
 
 ## Why Wispr
 
-Wispr is a free alternative to paid dictation apps. It is built for people who write in **Hinglish** and mix languages all day.
+Wispr is a free alternative to paid dictation apps. It is built for people who write in **Hinglish** and mix languages all day, and works in Hindi, Hinglish, English and 70+ more languages.
 
 - **Works in every app.** Press one shortcut, speak, press it again. The text appears where your cursor is: browser, Word, Slack, WhatsApp Web, VS Code, email. It only adds text and never deletes yours.
 - **Hinglish first.** Mixed Hindi and English stays in Roman letters. Turn on Hindi to get Devanagari. 70+ languages, plus translate while you speak.

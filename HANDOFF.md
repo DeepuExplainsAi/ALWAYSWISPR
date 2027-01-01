@@ -3,27 +3,22 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## NOW: 5.10.1 STABLE (branch fix/update-on-open, PR #38), asked 1 Jan 2027. Reply in Hinglish.
-Asked (all of it, in this order; finish part by part, test, screenshots, then stable release):
-1. README/description: "better than" Wispr Flow/OpenWhispr, AI keyboard, all APKs (Recommended) + PC downloads on top, repo link + star line.
-2. Update on app open (Android + PC), update card on main screen, one notification for old versions.
-3. ASR switch in the app, note "No internet? Turn ASR on", 70+ languages. Never name the engine in UI/README.
-4. PC: pill size small to very big; dragging must not enlarge it. Android menu features on PC where they apply.
-5. Repo card inside the app (repo name, click opens GitHub); smooth open/close animations.
-6. Read and update this file; learn from past mistakes.
-
-Done in code: all of 1-5 (commits 5dbfe74..8d5f9f0). Repo description set. PR #38 open.
-On PC the keyboard-only menu items (number row, glide, autocorrect, caps, emoji row...) do not apply: only ASR and pill size were added.
-Verified: PC unit tests 32/32; Windows CI smoke on 9724539 (repo card, ASR switch, settings, mini window; screenshots viewed).
-That smoke run found two pill bugs (+1px per drag at 125% scale; 50% not half height): fixed in 7cdf433, result of the rerun pending.
-Next: 1) Windows smoke + Device test green on HEAD, view screenshots (incl. pill and 320/411 settings).
-2) What's new + RELEASE_NOTES: combine everything since v5.10.0 under New/Improved/Fixed, plain one-line bullets.
-3) Merge PR #38 (owner asked for stable). 4) Tag v5.10.1, wait for release.yml, then desktop-v5.10.1; check assets, README links, Latest.
-BLOCKED: gh token became invalid on 1 Jan 2027; needs a new device login (scopes repo, workflow) for push/merge/tags.
-Not verified: real phone/PC/mic; auto-update on open (visible only when 5.10.2 exists); non-Hindi ASR accuracy;
-old installed versions' notification (only UpdateNotifyTest on an emulator).
-Mistakes not to repeat: desktop/renderer/ is generated, edit desktop/ui/ or app/src/main/assets/web; `.row` overrode [hidden];
-the cloud machine cannot start Electron, use the Windows smoke workflow; screenshot before calling UI work done.
+## NOW: 5.10.1 released; fixing keyboard freeze for 5.10.2 (1 Jan 2027). Reply in Hinglish.
+Owner: keyboard freezes (no key or menu reacts, sometimes will not open) after switching apps, then paste or mic,
+or on tapping the offered screenshot; every app.
+Cause found in code: each keyboard opening built a new Board that registered a screenshot watcher, never closed.
+Fix: `board?.close()` in onCreateInputView, branch exp/shot-tap (f3963b0), test ShotTapTest.
+Runs: 53193774143 (without fix, should fail), 53193818288 (with fix, should pass). NOT verified yet; not on his phone.
+Next: if proven, bring only the fix (+ test) to main (not the screens.yml change), release 5.10.2.
+His video (2 Jan): keyboard area blank (keys invisible) after screenshots. Also keyboard no longer fades in from
+transparent, so a stalled animation cannot hide keys (exp/shot-tap). "cannot record ... Recorder is recording" in that
+video is Android's message while his screen recorder holds the mic.
+Owner rule: in FAQ and README never name only Hindi/English: say all languages (full list in the FAQ).
+Owner rule: the app works online AND offline, always write both. In README text call it "Always Wispr"
+("Wispr Flow" is another company's app). Owner wants this file updated before starting work.
+Not verified for 5.10.1: real phone/PC/mic, auto-update on open, non-Hindi ASR, old versions' notification.
+Mistakes not to repeat: desktop/renderer/ is generated; screenshot before calling UI work done;
+the screenshot tap was shipped without any test that tapped it.
 
 ### "Didn't catch that. Audio saved, tap Retry" (owner showed it again, screenshot: Polish, Google search box in browser)
 Same as old open issue #1; cause still unknown, not fixed. Asked: does Wispr > Recent > Listen play his voice?
