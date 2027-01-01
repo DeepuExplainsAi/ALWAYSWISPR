@@ -5,6 +5,7 @@
 - When online recognition cannot be reached or hits its limit, the phone recognises the speech.
 
 ### Improved
+- After picking a suggestion, punctuation joins the word, without a space before it.
 - A new sentence starts with a capital letter in more apps.
 - Typing and opening the keyboard: words and copied text are now saved in the background.
 - Tapping the mic while it is still writing frees it; late text is copied to the clipboard.

@@ -90,6 +90,8 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
     private var inputType = 0
     private var plain = false // no suggestions or autocorrect in this box
     private var typedShift = false
+    /** The space after a picked suggestion was ours: punctuation takes its place, as in Gboard. */
+    private var autoSpace = false
     /** What autocorrect replaced, so one Delete brings it back. */
     private var fixed: Pair<String, String>? = null
     private var glided: String? = null
@@ -643,8 +645,11 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         if (glided != null && s.length == 1 && s[0].isLetter() && c.getTextBeforeCursor(1, 0)?.lastOrNull()?.isLetter() == true) c.commitText(" ", 1)
         glided = null
         fixed = null
+        val ours = autoSpace
+        autoSpace = false
         val separator = s.length == 1 && s[0] in " .,?!;:।\n"
         c.beginBatchEdit()
+        if (ours && s.length == 1 && s[0] in ".,?!;:।" && c.getTextBeforeCursor(1, 0)?.toString() == " ") c.deleteSurroundingText(1, 0)
         if (separator && translit) {
             val word = wordBefore()
             if (word.isLatin()) {
@@ -685,6 +690,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         val c = ic ?: return
         val undo = fixed
         val glide = glided
+        autoSpace = false
         fixed = null; glided = null
         when {
             undo != null && c.getTextBeforeCursor(undo.second.length, 0)?.toString() == undo.second -> {
@@ -832,6 +838,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         if (typedShift && ORDER[i] == 0 && dict?.knows(word) == false) keep(word)
         c.deleteSurroundingText(wordBefore().length, 0)
         c.commitText("$word ", 1)
+        autoSpace = true
         fixed = null
         remember()
         update()
