@@ -23,6 +23,7 @@ import android.os.SystemClock
 import android.text.Editable
 import android.text.InputType
 import android.text.SpannableString
+import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.TextUtils
 import android.text.TextWatcher
@@ -119,7 +120,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         one = { backspace() },
         before = { query?.toString().orEmpty() },
         cut = { n -> query?.let { it.setLength(maxOf(0, it.length - n)); showQuery() } },
-        preview = {}
+        preview = { n -> marked = n ?: 0; showQuery() }
     )
     private val deleteKey = DeleteKey(
         one = ::backspace,
@@ -365,18 +366,21 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
         val q = query ?: return
         cursorOn = true
         blink.run()
-        searchRows.visibility = if (q.isEmpty() && queryKind != "ai") View.VISIBLE else View.GONE
+        searchRows.visibility = if (queryKind != "ai") View.VISIBLE else View.GONE // stays while typing: the keys never jump
         vowelsAfter(q.lastOrNull())
     }
 
     private var cursorOn = true
+    private var marked = 0 // characters selected by swiping on delete
     private val blink = object : Runnable {
         override fun run() {
             searchText.removeCallbacks(this)
             val q = query ?: return
             // the hidden cursor keeps its width, so the words never shift
             val cursor = SpannableString("|").apply { if (!cursorOn) setSpan(ForegroundColorSpan(Color.TRANSPARENT), 0, 1, 0) }
-            searchText.text = if (q.isEmpty()) TextUtils.concat(cursor, if (queryKind == "ai") "Ask AI anything" else "Search KLIPY") else TextUtils.concat(q.toString(), cursor)
+            searchText.text = if (q.isEmpty()) TextUtils.concat(cursor, if (queryKind == "ai") "Ask AI anything" else "Search KLIPY") else TextUtils.concat(SpannableString(q).apply {
+                setSpan(BackgroundColorSpan(0x664C8DFF), (length - marked).coerceAtLeast(0), length, 0)
+            }, cursor)
             cursorOn = !cursorOn
             searchText.postDelayed(this, 500)
         }

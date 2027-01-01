@@ -351,7 +351,7 @@ class WisprImeService : InputMethodService() {
         }
         if (swipeCursor < 0) ic.getExtractedText(ExtractedTextRequest(), 0)?.let { swipeCursor = it.startOffset + it.selectionStart }
         if (swipeCursor >= 0) ic.setSelection((swipeCursor - n).coerceAtLeast(0), swipeCursor)
-        statusView?.text = if (n == 0) "Swipe left to delete words" else "Release to delete"
+        statusView?.text = if (n == 0) "Swipe left to select" else "Release to delete"
     }
 
     /** The mini window never takes more than the app can spare: split screen leaves little room. */
