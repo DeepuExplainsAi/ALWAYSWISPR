@@ -53,6 +53,15 @@ class ShotTapTest {
         box().click()
         see(By.text("English"))
         Thread.sleep(2000)
+        repeat(15) {
+            sh("am start -W -f 0x10008000 -n $pkg/com.deepugupta.wispr.TypeActivity")
+            box().click()
+            see(By.text("English"))
+        }
+        val pid = sh("pidof $pkg").trim()
+        val watchers = sh("dumpsys content").lines().filter { "images" in it && "pid=$pid " in it }
+        android.util.Log.e("Wispr", "WATCHERS ${watchers.size}")
+        assertEquals("one screenshot watcher after 15 openings", 1, watchers.size)
         sh("mkdir -p /sdcard/Pictures/Screenshots")
         sh("screencap -p /sdcard/Pictures/Screenshots/Screenshot_tap.png")
         see(By.text("Screenshot")).click()
