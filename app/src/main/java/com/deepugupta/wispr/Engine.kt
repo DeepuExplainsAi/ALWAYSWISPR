@@ -24,7 +24,7 @@ import java.util.concurrent.Executors
  * -> Guarded LLM cleanup / Hinglish / Translate + Cooldown fallback -> custom spellings.
  */
 object Engine {
-    private val pool = Executors.newFixedThreadPool(2)
+    private val pool = Executors.newCachedThreadPool() // a hung request must not queue the next dictation
     private val main = Handler(Looper.getMainLooper())
     private val DELAYS = longArrayOf(1500, 3000, 6000, 10000, 15000)
     private val running: MutableSet<String> = ConcurrentHashMap.newKeySet()

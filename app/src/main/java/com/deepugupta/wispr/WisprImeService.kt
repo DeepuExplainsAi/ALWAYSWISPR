@@ -63,6 +63,9 @@ class WisprImeService : InputMethodService() {
     private lateinit var recorder: Recorder
     private var recording = false
     private var busy = false
+    private var busySince = 0L
+    /** Bumped for every dictation sent and when the user stops waiting: older replies no longer touch the keys. */
+    private var job = 0
     /** App that was being typed into when the recording was sent. */
     private var target: String? = null
     private var panelOpen = false
@@ -307,7 +310,7 @@ class WisprImeService : InputMethodService() {
         }
         o.setOnClickListener {
             when {
-                busy -> {}
+                busy -> stopWaiting()
                 !recording -> startRecording()
                 o.zoneAt(downX) == BubbleView.Zone.CANCEL -> cancelRecording()
                 o.zoneAt(downX) == BubbleView.Zone.DONE -> stopAndDictate()
@@ -619,6 +622,16 @@ class WisprImeService : InputMethodService() {
             }
         }
         if (loaded && pageReady) pageShow?.invoke()
+        h.removeCallbacks(panelStuck)
+        h.postDelayed(panelStuck, PANEL_WAIT_MS)
+    }
+
+    /** The unseen page lies over the keys and takes every touch: if it never draws, give the keys back. */
+    private val panelStuck = Runnable {
+        if (panelOpen && panelBox?.alpha == 0f) {
+            settle()
+            statusView?.text = "Couldn't open that. Try again."
+        }
     }
 
     private var pageReady = false
@@ -968,14 +981,15 @@ class WisprImeService : InputMethodService() {
         target = if (left || currentInputEditorInfo?.packageName != spokeIn) null else spokeIn // null: matches no app, so it is copied
         show(BubbleView.Mode.WORK)
         statusView?.text = "Writing it down…"
+        val n = newJob()
         val asking = board?.askingAi == true
         Engine.submit(
             applicationContext,
             file,
             if (asking || left || currentInputEditorInfo?.packageName != spokeIn) "" else typedSoFar(),
             asMode = "write".takeIf { asking },
-            onStatus = { msg -> h.post { statusView?.text = msg } },
-            onDone = ::finishDictation
+            onStatus = { msg -> status(n, msg) },
+            onDone = { ok, text, id -> finishDictation(n, ok, text, id) }
         )
     }
 
@@ -986,12 +1000,35 @@ class WisprImeService : InputMethodService() {
         retryKey?.visibility = View.GONE
         show(BubbleView.Mode.WORK)
         statusView?.text = "Writing it down…"
-        Engine.retry(applicationContext, id, onStatus = { msg -> h.post { statusView?.text = msg } }, onDone = ::finishDictation)
+        val n = newJob()
+        Engine.retry(applicationContext, id, onStatus = { msg -> status(n, msg) }, onDone = { ok, text, rid -> finishDictation(n, ok, text, rid) })
+    }
+
+    private fun newJob(): Int {
+        busySince = SystemClock.elapsedRealtime()
+        return ++job
+    }
+
+    private fun status(n: Int, msg: String) = h.post { if (n == job) statusView?.text = msg }
+
+    /** A slow network must not lock the mic: a second tap after a while frees it. */
+    private fun stopWaiting() {
+        if (SystemClock.elapsedRealtime() - busySince < STOP_WAITING_MS) return
+        job++
+        busy = false
+        resetUi("Stopped waiting. Tap the orb to speak again.")
     }
 
     /** Types the result; a failed one keeps its audio, so offer Retry right here. */
-    private fun finishDictation(ok: Boolean, text: String, id: String) {
+    private fun finishDictation(n: Int, ok: Boolean, text: String, id: String) {
         h.post {
+            if (n != job) { // the user stopped waiting: keep the words, leave the keys alone
+                if (ok && text.isNotBlank()) {
+                    Clip.copy(applicationContext, text)
+                    Toast.makeText(applicationContext, "Late reply copied. Long-press a text box to paste.", Toast.LENGTH_LONG).show()
+                }
+                return@post
+            }
             busy = false
             show(BubbleView.Mode.IDLE)
             if (ok && text.isNotBlank() && board?.askingAi == true) { // spoken while "Ask AI" is open
@@ -1084,6 +1121,8 @@ class WisprImeService : InputMethodService() {
         const val ADS = false
         private const val AD_DP = 50
         private const val KEEP_LISTENING_MS = 8000L
+        private const val STOP_WAITING_MS = 5000L
+        private const val PANEL_WAIT_MS = 4000L
         private const val READY = "Tap the orb and speak"
         private const val HOST = "appassets.androidplatform.net"
         private val ACCENT = Color.parseColor("#E8620A")

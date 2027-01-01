@@ -3,6 +3,11 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
+## NOW: keyboard stuck (owner, branch fix/keyboard-stuck, not released)
+Fixed: mini window page that never draws lay over the keys; mic ignored taps while writing; 2-thread pool queued dictations.
+Not reproduced: keyboard not opening on box tap. Next: CI device test, screenshots for owner, then release on his OK.
+TinyASR asked as default only if better than Whisper large-v3: FLEURS hi 60 clips WER 11.6 (Gemini transcribe 0.9 vs tiny 8.0 on 5). Whisper comparison needs a Groq key.
+
 ## NOW: v5.9.14 stable released (backup key Save/Test/Remove, optional Google voice backup). Not tried with a real Google or second Groq key; owner to test on his phone.
 ## Earlier: v5.9.10 stable tagged (5.9.9 content + in-app What's new fixed). Verify assets of release v5.9.10.
 Rule: update the newsDlg list in web/index.html on every release, not only RELEASE_NOTES.md.
