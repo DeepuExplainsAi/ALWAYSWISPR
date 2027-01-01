@@ -6,13 +6,17 @@
 - A link to the project on GitHub inside the app, and smoother open and close animations.
 - Windows, macOS, Linux: choose the pill size (50% to 300%) in Settings. Fixed: the pill could grow while being dragged.
 - ASR covers 70+ languages and is on by default: without internet, dictation keeps working. You can switch it off in Settings.
+- Dictation works without a Groq key. With a key, AI also fixes words ASR misheard.
+
+### Fixed
+- Much shorter waits on a slow network: if AI does not answer, your words are typed as heard.
 
 ### Android: install any ONE
 | APK | What you get |
 | --- | --- |
-| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.10.0.apk` | Full keyboard with voice, AI, emoji and clipboard. |
-| **Voice keyboard**<br>`Keyboard-Wispr-v5.10.0.apk` | Voice only, WITHOUT Accessibility. |
-| **Orb**<br>`Wispr-Orb-v5.10.0.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.10.1.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice keyboard**<br>`Keyboard-Wispr-v5.10.1.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.10.1.apk` | WITH Accessibility: an orange orb over your own keyboard. |
 
 Installing one replaces the other; your key and settings stay. If Play Protect warns: More details, then Install anyway.
 

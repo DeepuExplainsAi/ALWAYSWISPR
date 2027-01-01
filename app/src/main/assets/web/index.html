@@ -477,7 +477,10 @@ dialog.sheet:not([open])::backdrop{opacity:0}
       <li>A link to the project on GitHub, and smoother open and close animations.</li>
       <li>PC: choose the pill size in Settings. Dragging the pill no longer makes it grow.</li>
       <li>ASR covers 70+ languages and is on by default: no internet, dictation keeps working. Switch it off in Settings.</li>
+      <li>Dictation works without a Groq key. With a key, AI also fixes words ASR misheard.</li>
     </ul>
+    <h3>Fixed</h3>
+    <ul class="news"><li>Much shorter waits on a slow network: if AI does not answer, your words are typed as heard.</li></ul>
     <div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
   </div>
 </dialog>
@@ -539,7 +542,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
     <div class="group">
       <span class="eyebrow">Text</span>
       <div class="row" id="pillRow" hidden><label for="pillSize">Pill size<small id="pillNote"></small></label><input type="range" id="pillSize" min="50" max="300" step="10"></div>
-      <div class="row" id="asrRow"><label for="asrSw">ASR<small>On by default: your voice is turned into text right on your device, even without internet. With a Groq key, AI then polishes it. Without a key, ASR works on its own. Turn it off to use online Whisper large-v3. 70+ languages (each one except Hindi downloads about 35 MB once).</small></label><input type="checkbox" class="switch" id="asrSw"></div>
+      <div class="row" id="asrRow"><label for="asrSw">ASR<small>On by default: your voice is turned into text right on your device, even without internet. With a Groq key, AI then polishes it. Without a key, ASR works on its own. Turn it off to use online Whisper large-v3. For Hindi and Indian languages keep it on; for English and other languages keep it on or off, as you like. 70+ languages (each one except Hindi downloads about 35 MB once).</small></label><input type="checkbox" class="switch" id="asrSw"></div>
       <div class="row"><label for="hindiSw">Hindi script (हिन्दी)<small>Off = Hinglish, always: “kal meeting hai”. On = Devanagari: “कल मीटिंग है”.</small></label><input type="checkbox" class="switch" id="hindiSw"></div>
       <div class="row"><label>Writes in<small id="writesIn">Hinglish</small></label></div>
       <div class="row"><label for="fixWrite">Fix misheard words<small>Write mode: repairs words the mic got wrong when you speak fast. Never rewords.</small></label><input type="checkbox" class="switch" id="fixWrite"></div>
@@ -570,7 +573,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
     <div class="group">
       <p class="about"><strong>Wispr</strong> · v<span id="ver"></span> · Uses your own Groq key; Groq's own limits apply.</p>
       <p class="legal" id="legal">Copyright &copy; 2026 Deepu Gupta · Licensed under the Apache License 2.0</p>
-      <a class="repo" href="https://github.com/DeepuExplainsAi/ALWAYSWISPR" target="_blank" rel="noopener"><b>DeepuExplainsAi / ALWAYSWISPR ↗</b><span>github.com/DeepuExplainsAi/ALWAYSWISPR</span><span>AI keyboard and voice typing. No internet? Turn ASR on.</span><span>⭐ Like the project? Give it a star.</span></a>
+      <a class="repo" href="https://github.com/DeepuExplainsAi/ALWAYSWISPR" target="_blank" rel="noopener"><b>DeepuExplainsAi / ALWAYSWISPR ↗</b><span>github.com/DeepuExplainsAi/ALWAYSWISPR</span><span>AI keyboard and voice typing. No internet? Keep ASR on.</span><span>⭐ Like the project? Give it a star.</span></a>
     </div>
   </div>
 </dialog>

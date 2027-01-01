@@ -42,7 +42,7 @@ object Updater {
     const val ACTION_STATUS = "com.deepugupta.wispr.UPDATE_STATUS"
     private const val API = "https://api.github.com/repos/"
     private const val WEB = "https://github.com/"
-    private const val APP_GAP_MS = 6L * 60 * 60 * 1000      // app open: at most every 6 h
+    private const val APP_GAP_MS = 10L * 60 * 1000          // app open: at most every 10 min
     private const val BG_GAP_MS = 2L * 60 * 60 * 1000       // bubble/background: at most every 2 h
     private const val RETRY_GAP_MS = 60L * 60 * 1000        // after a failed background check: 1 h
     private const val MAX_APK = 200L * 1024 * 1024

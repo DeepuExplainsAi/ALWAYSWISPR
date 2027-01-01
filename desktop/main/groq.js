@@ -167,7 +167,7 @@ async function chat(key, model, system, text, customBase, quick) {
     { role: "user", content: `<dictation>\n${text}\n</dictation>` },
   ];
   const maxOut = Math.min(4096, text.length * 2 + 1536);
-  const ms = quick ? Math.min(25000, 12000 + text.length * 5) : 45000;
+  const ms = quick ? Math.min(25000, 7000 + text.length * 10) : 45000;
   return complete(key, model, msgs, 0.1, maxOut, customBase, ms);
 }
 

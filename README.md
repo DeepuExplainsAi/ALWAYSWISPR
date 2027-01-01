@@ -141,7 +141,7 @@ The Advanced Whisper Keyboard is a full typing keyboard with voice typing, AI ch
 
 ## ASR: dictation without internet
 
-**ASR is on by default.** Your voice is turned into text right on your device, even without internet. With a Groq key, AI then polishes it; without a key, ASR works on its own. Turn it off to use Whisper large-v3 online. Hindi, English and 70+ languages; Hindi is built in, each other language downloads about 35 MB once.
+**ASR is on by default.** Your voice is turned into text right on your device, even without internet. With a Groq key, AI then polishes it; without a key, ASR works on its own. Turn it off to use Whisper large-v3 online. For Hindi and Indian languages keep it on; for English and other languages keep it on or off, as you like. Hindi, English and 70+ languages; Hindi is built in, each other language downloads about 35 MB once.
 
 ## Hindi and Hinglish voice typing keyboard
 
