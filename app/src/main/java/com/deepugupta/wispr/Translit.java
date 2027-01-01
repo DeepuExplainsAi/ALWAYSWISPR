@@ -115,7 +115,19 @@ public final class Translit {
             }
             return b.toString();
         }
-        return deva(w);
+        String english = LOAN.get(plain(w));
+        return english != null ? english : deva(w);
+    }
+
+    /** Spelling differences that don't change the word: nukta, the English "o" and the nasal dot. */
+    private static String plain(String w) { return w.replace("\u093C", "").replace('\u0949', '\u094B').replace('\u0901', '\u0902'); }
+
+    private static final java.util.Map<String, String> LOAN = new java.util.HashMap<>();
+    static {
+        for (String pair : Prompts.LOANWORDS.split(" ")) {
+            String[] p = pair.split(":");
+            LOAN.put(plain(p[0]), p[1]);
+        }
     }
 
     // one akshara: consonant cluster/vowel with a vowel sound (or none)

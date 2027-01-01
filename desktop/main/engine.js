@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const { randomUUID } = require("node:crypto");
 const crypto = require("./crypto");
 const Groq = require("./groq");
+const Gemini = require("./gemini");
 const { GroqError } = Groq;
 const Models = require("./models");
 const P = require("./prompts");
@@ -12,6 +13,9 @@ const Translit = require("./translit");
 const TranscriptCore = require("./transcript_core");
 const Cooldown = require("./cooldown");
 const Parallel = require("./parallel");
+const Points = require("./points");
+const Asr = require("./asr");
+const Ai = require("./ai");
 
 const DELAYS = [1500, 3000, 6000, 10000, 15000];
 const HINDI_SCRIPT = /[\u0900-\u097F]/;
@@ -48,15 +52,17 @@ async function transcribeAny(st, key, audio, lang, prompt, mime) {
   const chosen = st.str("stt");
   const baseUrl = st.str("baseUrl");
   let last = null;
-  let heardNothing = false;
-  for (const m of Cooldown.preferHealthy(Models.sttChain(chosen))) {
+  const blank = new Set();
+  for (const [id, m, k] of Cooldown.routes(st, key, Models.sttChain(chosen))) {
+    if (blank.has(m)) continue;
+    if (blank.size === 2) break; // silence: one second opinion, not the whole list
     try {
-      const t = await Groq.transcribe(key, audio, m, lang, prompt, mime, baseUrl);
+      const t = await Groq.transcribe(k, audio, m, lang, prompt, mime, baseUrl, null, st.str("speaks"));
       if (t.trim()) return t;
-      heardNothing = true; // one model's blank is another's sentence
+      blank.add(m); // one model's blank is another's sentence
     } catch (e) {
       if (e instanceof GroqError && e.code === 429) {
-        Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+        Cooldown.setCooldown(id, e.retryAfterMs, e.isDailyLimit);
         last = e;
         continue;
       }
@@ -64,14 +70,20 @@ async function transcribeAny(st, key, audio, lang, prompt, mime) {
       last = e;
     }
   }
-  if (heardNothing) return "";
+  if (blank.size) return "";
+  // Groq's limit is used up: the user's Google key, if there is one. If that fails too, report Groq's error.
+  const google = st.str("gkey");
+  if (last?.code === 429 && google && !baseUrl) {
+    const t = await Gemini.transcribe(google, audio, mime || "audio/webm").catch(() => "");
+    if (t) { st.countUse(true); return t; }
+  }
   throw last || new GroqError("No speech model available.", false);
 }
 
 function whisperPrompt(st, lang) {
   // Auto and English get no example sentence: Whisper copied it into the text and stuck to one language.
-  const style = { hinglish: P.HINGLISH_HINT, hi: P.HI_HINT }[lang];
-  const vocab = st.vocabulary().slice(0, 40).join(", ");
+  const style = { hinglish: P.HINGLISH_HINT, hi: P.HI_HINT, bho: P.BHOJPURI_HINT }[lang];
+  const vocab = [...new Set([...st.vocabulary()])].slice(0, 40).join(", ");
   const p = [style, vocab && `Words: ${vocab}.`].filter(Boolean).join(" ");
   return p.slice(0, 600) || null;
 }
@@ -84,14 +96,21 @@ async function chatAnyGuarded(st, key, system, rawText, isTranslateMode = false)
   const vocab = st.vocabulary().slice(0, 40).join(", ");
   const enrichedSystem = vocab ? `${system}\nCustom vocabulary (preserve exact spelling when spoken): ${vocab}` : system;
 
-  for (const m of Cooldown.preferHealthy(Models.textChain(chosen))) {
+  // the user's default AI first, if they asked for it here too; Groq is the backup
+  if (st.bool("aiAll")) {
+    const out = await Ai.cleanup(st, enrichedSystem, rawText);
+    if (out) return TranscriptCore.applyPostProcessGuards(rawText, out, enrichedSystem, isTranslateMode);
+  }
+  if (!key) throw new GroqError("Add a Groq key, or make Gemini the default, for this mode.", false);
+
+  for (const [id, m, k] of Cooldown.routes(st, key, Models.textChain(chosen))) {
     try {
-      const llmOut = await Groq.chat(key, m, enrichedSystem, rawText, baseUrl);
+      const llmOut = await Groq.chat(k, m, enrichedSystem, rawText, baseUrl);
       const guarded = TranscriptCore.applyPostProcessGuards(rawText, llmOut, enrichedSystem, isTranslateMode);
       return guarded;
     } catch (e) {
       if (e instanceof GroqError && e.code === 429) {
-        Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+        Cooldown.setCooldown(id, e.retryAfterMs, e.isDailyLimit);
         last = e;
         continue;
       }
@@ -109,8 +128,7 @@ async function forceRoman(st, key, text, onStatus) {
   return Translit.hasNonLatinIndic(second) ? Translit.toRoman(second) : second;
 }
 
-async function shape(st, key, raw, onStatus) {
-  const mode = st.str("mode");
+async function shape(st, key, raw, mode, onStatus) {
   const lang = st.str("lang");
   const deva = st.bool("deva");
   const fix = st.bool("fixWrite");
@@ -125,6 +143,14 @@ async function shape(st, key, raw, onStatus) {
     if (!t) return "";
     return target === "hinglish" ? forceRoman(st, key, t, onStatus) : t;
   }
+  if (lang === "bho") {
+    let t = raw;
+    try {
+      if (mode === "polish") t = await call((deva ? P.POLISH_NATIVE : P.POLISH_HINGLISH) + P.BHOJPURI, raw);
+      else if (fix) t = await call(P.FIX_ONLY + P.BHOJPURI, raw);
+    } catch { /* typed as heard */ }
+    return deva || !t ? t : forceRoman(st, key, t, onStatus);
+  }
   const roman = lang === "hinglish" || ((lang === "auto" || lang === "en") && !deva);
   if (roman) {
     const auto = lang === "auto";
@@ -135,7 +161,10 @@ async function shape(st, key, raw, onStatus) {
       if (mode === "polish") first = await call(polish, raw);
       else if (needs) first = await call(P.ROMAN, raw);
       else if (fix) first = await call(P.FIX_ONLY, raw);
-    } catch { return Translit.toRoman(raw); }
+    } catch {
+      const t = Translit.toRoman(raw);
+      return mode === "polish" ? Points.layout(t) : t;
+    }
     if (!first) return "";
     if (auto && !hasHindiScript(first)) return first;
     return forceRoman(st, key, first, onStatus);
@@ -145,7 +174,7 @@ async function shape(st, key, raw, onStatus) {
   try {
     if (mode !== "polish") t = fix ? await call(P.FIX_ONLY, raw) : raw;
     else t = await call(native ? P.POLISH_NATIVE : P.POLISH, raw);
-  } catch { t = raw; }
+  } catch { t = mode === "polish" ? Points.layout(raw) : raw; }
   if (!t) return "";
   if (native && Translit.hasArabic(t)) {
     const src = t;
@@ -164,13 +193,13 @@ async function editText(st, selectedText, voiceCommand, onStatus = noop) {
     const baseUrl = st.str("baseUrl");
     const out = await withRetry(onStatus, async () => {
       let last = null;
-      for (const m of Cooldown.preferHealthy(Models.textChain(st.str("llm")))) {
+      for (const [id, m, k] of Cooldown.routes(st, key, Models.textChain(st.str("llm")))) {
         try {
-          const res = await Groq.commandTransform(key, m, selectedText, voiceCommand, P.COMMAND_MODE, baseUrl);
+          const res = await Groq.commandTransform(k, m, selectedText, voiceCommand, P.COMMAND_MODE, baseUrl);
           return TranscriptCore.sanitizePostProcessed(res, selectedText);
         } catch (e) {
           if (e instanceof GroqError && e.code === 429) {
-            Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+            Cooldown.setCooldown(id, e.retryAfterMs, e.isDailyLimit);
             last = e;
             continue;
           }
@@ -192,23 +221,44 @@ async function work(st, id, onStatus = noop) {
   running.add(id);
   try {
     const key = st.apiKey;
-    if (!key) throw new GroqError("Add your Groq / API key in the Wispr app first.", false, { auth: true });
+    const lang = st.str("lang");
+    const local = st.bool("asr") && Asr.available() && Asr.LANGS.includes(lang);
+    const google = st.bool("aiAll") && st.str("aiProvider") === "google" && !!st.str("gkey");
+    if (!key && !local && !google) throw new GroqError("Add your Groq / API key in the Wispr app first.", false, { auth: true });
     const item = st.item(id);
     if (!item) throw new GroqError("That recording is gone.", false);
     st.patchItem(id, (o) => { o.status = "pending"; delete o.err; });
+    const mode = item.mode || st.str("mode");
     let raw = item.raw || "";
     if (!raw) {
       const f = st.audioPath(id);
       if (!fs.existsSync(f)) throw new GroqError("Audio for this one is missing.", false);
       const audio = crypto.decrypt(fs.readFileSync(f));
-      const lang = st.str("lang");
       const prompt = whisperPrompt(st, lang);
-      raw = await withRetry(onStatus, () => transcribeAny(st, key, audio, lang, prompt, item.mime));
+      const online = async () => {
+        if (google) {
+          const t = await Gemini.transcribe(st.str("gkey"), audio, item.mime || "audio/webm").catch(() => "");
+          if (t) { st.countUse(true); return t; }
+        }
+        if (!key) throw new GroqError("Couldn't recognise this one. Add a Groq key for online backup.", false, { auth: true });
+        return withRetry(onStatus, () => transcribeAny(st, key, audio, lang, prompt, item.mime));
+      };
+      // the ASR switch: on this computer, online only if that fails. Off: online, this computer when that cannot be reached
+      if (local) {
+        raw = await Asr.transcribe(audio);
+        if (!raw?.trim()) { onStatus("ASR couldn't do this one: using online…"); raw = await online(); }
+      } else {
+        try { raw = await online(); } catch (e) {
+          if ((!e.retryable && e.code !== 429) || !Asr.LANGS.includes(lang)) throw e;
+          raw = await Asr.transcribe(audio);
+          if (!raw?.trim()) throw e;
+        }
+      }
       if (!raw.trim()) throw new NoSpeech();
       st.patchItem(id, (o) => { o.raw = raw; });
     }
-    let shaped = await shape(st, key, raw, onStatus);
-    if (st.str("mode") === "polish") shaped = Parallel.layout(shaped);
+    let shaped = await shape(st, key, raw, mode, onStatus);
+    if (mode === "polish") shaped = Parallel.layout(shaped);
     if (!shaped.trim()) throw new NoSpeech();
     const text = st.applySpell(shaped);
     st.patchItem(id, (o) => { o.status = "ok"; o.text = text; delete o.raw; });

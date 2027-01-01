@@ -27,7 +27,7 @@ import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.Toast
 
 /**
- * The Wispr bubble, modelled on how Wispr Flow works on Android:
+ * The Wispr bubble:
  *  - an orange orb floats above ANY keyboard whenever a text box is focused;
  *  - tap it -> it opens into  [X]  [waveform]  [✓];  ✓ stops, Groq writes it, and it is typed where you were;
  *  - HOLD it -> the mini Wispr window (modes, Hindi toggle, AI models, AI chat, Understand screen)
@@ -472,6 +472,7 @@ class BubbleService : AccessibilityService() {
     private fun setState(s: St) {
         st = s
         val v = view ?: return
+        v.keepScreenOn = s == St.REC
         val before = lp.gravity
         if (s == St.REC) placeCentre() else if (centred) placeSide()
         v.setMode(

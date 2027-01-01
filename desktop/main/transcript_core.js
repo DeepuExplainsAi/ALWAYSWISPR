@@ -2,6 +2,8 @@
 // Wispr by Deepu Gupta. SPDX-License-Identifier: Apache-2.0
 
 const Translit = require("./translit");
+const Prompts = require("./prompts.generated");
+const { langName } = require("./prompts");
 
 const HALLUCINATION_NO_SPEECH_THRESHOLD = 0.1;
 const MIN_CHARS_TO_DISTRUST_EMPTY = 12;
@@ -144,21 +146,27 @@ function isHallucination(text, segments) {
 }
 
 /** Whisper's own signs of a bad segment: unsure non-speech, or a repetition loop. */
-const isJunkSegment = (s) => (s.no_speech_prob > 0.6 && s.avg_logprob < -1) || s.compression_ratio > 3;
+const isJunkSegment = (s) => (s.no_speech_prob > 0.6 && s.avg_logprob < -1) || s.compression_ratio > 2.4;
 
 /** On unclear audio Whisper writes back the style hint it was given. */
 function isHintEcho(text, hint, segments) {
   const n = normalizeCredit(text);
-  return n.split(" ").length >= 5 && ` ${normalizeCredit(hint)} `.includes(` ${n} `) &&
-    (segments || []).some((s) => s.no_speech_prob >= HALLUCINATION_NO_SPEECH_THRESHOLD);
+  return n.split(" ").length >= 3 && ` ${normalizeCredit(hint)} `.includes(` ${n} `) &&
+    (segments || []).some((s) => s.text?.trim() !== "" && s.no_speech_prob >= HALLUCINATION_NO_SPEECH_THRESHOLD);
 }
 
 /** The language to force when the user picked English/Hindi/Hinglish but Whisper heard something else; else null. */
-function retryLanguage(body, lang) {
+function retryLanguage(body, lang, speaks = "") {
   let heard = "";
   try { heard = String(JSON.parse(body).language || "").toLowerCase(); } catch {}
   // Auto: Whisper often takes Hindi for Punjabi, or writes it in Urdu script. Ask again as Hindi.
-  if (lang === "auto") return ["punjabi", "pa", "urdu", "ur"].includes(heard) ? "hi" : null;
+  // A language outside the ones the user speaks is a wrong guess too (Hindi once came out as Vietnamese).
+  if (lang === "auto") {
+    const mine = speaks.split(",").filter(Boolean).map((c) => (c === "bho" || c === "hinglish" ? "hi" : c));
+    if (!heard || mine.some((c) => heard === c || heard === langName(c).toLowerCase())) return null;
+    if (mine.length) return mine.includes("hi") ? "hi" : mine.find((c) => c !== "en") || "en";
+    return ["punjabi", "pa", "urdu", "ur"].includes(heard) ? "hi" : null;
+  }
   if (!["en", "hi", "hinglish"].includes(lang)) return null;
   if (!heard || ["english", "hindi", "urdu", "en", "hi", "ur"].includes(heard)) return null;
   return lang === "en" ? "en" : "hi";
@@ -246,23 +254,45 @@ function appearsToHaveExecutedInstruction(rawTranscript, cleanedTranscript, isTr
 
 /** Rough sound of each word, so "मीटिंग" / "miting" / "meeting" compare equal. */
 const sounds = (text) => Translit.toRoman(String(text || "")).toLowerCase().replace(/ph/g, "f").replace(/w/g, "v")
-  .split(/[^\p{L}]+/u).filter(Boolean).map((w) => w[0] + w.slice(1).replace(/[aeiouy]/g, "").replace(/(.)\1+/g, "$1"));
+  .split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).map((w) => w[0] + w.slice(1).replace(/[aeiouy]/g, "").replace(/(.)\1+/g, "$1"));
 
-const CORRECTION = /\b(sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\b|सॉरी|मतलब|नहीं नहीं|काट|हटा/i;
+const CORRECTION = /\b(?:sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata|chhodo|chodo|rehne do|leave him)\b|सॉरी|मतलब|नहीं नहीं|काट|हटा|छोड़ो|रहने दो/i;
 
-/** The model replied to the speaker, or dropped a big part of what was said. */
-const REPLY = /^\W*(thank|thanks|you're welcome|you are welcome|welcome|sure|no problem|my pleasure|happy to|glad)\b/i;
+const HINDI_WORDS = new Set("hai hain nahi nahin mein hun vahan mujhe mera meri aur bhi kya lekin wahan yahan aap tum raha rahi tha thi hoga liye ka ki ke ko se karna jana jaana lana chalna".split(" "));
+const hindiWords = (t) => Translit.toRoman(t).toLowerCase().split(/[^a-z]+/).filter((w) => HINDI_WORDS.has(w)).length;
 
+/** Spoken Hindi came back as English. */
+function translated(raw, out) {
+  const said = hindiWords(raw.split(new RegExp(CORRECTION.source, "i")).pop()); // taken-back words do not count
+  return said >= 3 && !Translit.hasNonLatinIndic(out) && hindiWords(out) < said * 0.4;
+}
+
+// Cleanup may fix words and drop fillers or taken-back words, never write its own text: at least half
+// must survive, and new words stay a small part. Across scripts sounds can't be compared, so only length holds.
+function rewritten(raw, out) {
+  const said = sounds(stripFillers(raw)), written = sounds(out.replace(/^\s*(?:\d+[.)]|-) /gm, ""));
+  // a list drops the counting words, and a correction drops what was taken back
+  const shorter = CORRECTION.test(raw) || /^\s*(?:\d+[.)]|-) /m.test(out);
+  if (said.length >= 4 && written.length * (shorter ? 4 : 2) < said.length) return true;
+  if (Translit.hasNonLatinIndic(raw)) return false;
+  const left = new Map();
+  for (const w of said) left.set(w, (left.get(w) || 0) + 1);
+  let added = 0;
+  for (const w of written) { const n = left.get(w) || 0; if (n) left.set(w, n - 1); else added++; }
+  return added > Math.max(1, Math.floor(written.length / 3));
+}
+
+const SPOKEN_MARK = /\b(?:comma|full stop|question mark|new line|next line|new paragraph)\b/g;
+const words = (text) => stripFillers(text).toLowerCase().replace(SPOKEN_MARK, " ").replace(/(?<=\d),(?=\d)|['’]/g, "")
+  .split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w && !["um", "uh", "hmm"].includes(w));
+const SCRIPTS = [/^\p{Script=Latin}/u, /^\p{Script=Devanagari}/u, /^\p{Script=Arabic}/u, /^\p{Script=Gurmukhi}/u];
+const script = (word) => SCRIPTS.findIndex((r) => r.test(word));
+
+// Cleanup may only punctuate, capitalise and change script: every spoken word stays, in its place.
+// A word in another script can't be compared, so only the count holds it.
 function changedWhatWasSaid(raw, out) {
-  const said = sounds(stripFillers(raw)), written = sounds(out);
-  if (!said.length || !written.length) return false;
-  const heard = new Set(said);
-  // spellings can't be compared across scripts ("क्वेश्चन" -> "question"), so there only look for a reply
-  if (Translit.hasNonLatinIndic(raw) && !Translit.hasNonLatinIndic(out)) {
-    if (REPLY.test(out) && !/थैंक|धन्यवाद|शुक्रिया|श्योर|वेलकम|شکریہ/.test(raw)) return true;
-  } else if (written.filter((w) => heard.has(w)).length < written.length * 0.4) return true;
-  if (/[?？]\s*$/.test(raw) && !/[?？]/.test(out) && written.filter((w) => heard.has(w)).length < written.length * 0.7) return true;
-  return said.length >= 20 && written.length < said.length * 0.35 && !CORRECTION.test(raw);
+  const said = words(raw), written = words(out);
+  return said.length !== written.length || said.some((w, i) => w !== written[i] && script(w) === script(written[i]));
 }
 
 function applyPostProcessGuards(...args) {
@@ -289,8 +319,16 @@ function guard(rawTranscript, llmOutput, systemPrompt, isTranslateMode = false) 
   if (appearsToHaveExecutedInstruction(rawTranscript, cleaned, isTranslateMode)) {
     return { text: rawTranscript, isEmptyFiller: false, rejectedReason: "instruction_execution" };
   }
-  if (!isTranslateMode && changedWhatWasSaid(rawTranscript, cleaned)) {
+  if (!isTranslateMode && translated(rawTranscript, cleaned)) {
+    return { text: rawTranscript, rejectedReason: "translated" };
+  }
+  // Romanising may split or join words, so a change of script is held by length only
+  const typing = !Translit.hasNonLatinIndic(rawTranscript) && [Prompts.FIX_ONLY, Prompts.ROMAN, Prompts.TO_DEVANAGARI].some((p) => systemPrompt.startsWith(p));
+  if (typing && changedWhatWasSaid(rawTranscript, cleaned)) {
     return { text: rawTranscript, isEmptyFiller: false, rejectedReason: "changed_meaning" };
+  }
+  if (!isTranslateMode && !typing && rewritten(rawTranscript, cleaned)) {
+    return { text: rawTranscript, isEmptyFiller: false, rejectedReason: "rewritten" };
   }
   return { text: cleaned, isEmptyFiller: false, rejectedReason: null };
 }

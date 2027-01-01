@@ -22,6 +22,11 @@ object Notif {
     private const val CH_UPD = "wispr_updates"
     private const val ID_UPD = 44
     private const val ID_PAUSED = 46
+    const val ID_SIGNIN = 47
+
+    fun signingIn(ctx: Context): Notification = Notification.Builder(ctx, CH)
+        .setSmallIcon(R.drawable.ic_stat_mic).setContentTitle("Waiting for sign-in")
+        .setContentText("Finish in the browser, then come back").setContentIntent(openApp(ctx)).build()
 
     private fun nm(ctx: Context): NotificationManager = ctx.getSystemService(NotificationManager::class.java)
 

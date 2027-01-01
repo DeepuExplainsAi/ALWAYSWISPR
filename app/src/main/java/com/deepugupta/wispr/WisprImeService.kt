@@ -39,8 +39,11 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import android.widget.ImageView
 import android.widget.ImageButton
+import com.deepugupta.wispr.kb.Board
+import com.deepugupta.wispr.kb.Themes
 import android.view.inputmethod.ExtractedTextRequest
 import android.graphics.Typeface
 import androidx.webkit.WebViewAssetLoader
@@ -60,6 +63,9 @@ class WisprImeService : InputMethodService() {
     private lateinit var recorder: Recorder
     private var recording = false
     private var busy = false
+    private var busySince = 0L
+    /** Bumped for every dictation sent and when the user stops waiting: older replies no longer touch the keys. */
+    private var job = 0
     /** App that was being typed into when the recording was sent. */
     private var target: String? = null
     private var panelOpen = false
@@ -72,6 +78,8 @@ class WisprImeService : InputMethodService() {
     private var sideKeys: List<View> = emptyList()
     private var panelBox: FrameLayout? = null
     private var panelWeb: WebView? = null
+    /** The full typing keyboard, only in the Advanced build. */
+    private var board: Board? = null
 
     private val levelRun = object : Runnable {
         override fun run() {
@@ -88,13 +96,17 @@ class WisprImeService : InputMethodService() {
         getSystemService(ClipboardManager::class.java)?.addPrimaryClipChangedListener(clipWatch)
     }
 
-    private val clipWatch = ClipboardManager.OnPrimaryClipChangedListener { ClipHistory.capture(applicationContext) }
+    private val clipWatch = ClipboardManager.OnPrimaryClipChangedListener {
+        if (board?.secret != true) ClipHistory.capture(applicationContext)
+        board?.update()
+    }
     private var deleteKey: DeleteKey? = null
 
     override fun onCreateInputView(): View {
+        if (store.str("kbTheme") == "auto") store.put("kbDark", resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
         val c = colors()
         val outer = FrameLayout(this).apply {
-            setBackgroundColor(c.bg)
+            if (BuildConfig.ADVANCED) background = Themes.background(context, store.str("kbTheme"), c.bg, store.str("kbBright").toIntOrNull() ?: 60) else setBackgroundColor(c.bg)
             // Android 15+ draws the keyboard behind the navigation bar: keep the bottom row above it.
             reserveNavBar(this, 0)
             setOnApplyWindowInsetsListener { v, insets ->
@@ -103,6 +115,16 @@ class WisprImeService : InputMethodService() {
                 insets
             }
         }
+        // Gboard stops the photo above the navigation bar
+        if (BuildConfig.ADVANCED && store.str("kbTheme") == Themes.PHOTO) outer.foreground = object : android.graphics.drawable.Drawable() {
+            val black = android.graphics.Paint().apply { color = Color.BLACK }
+            override fun draw(c: android.graphics.Canvas) = c.drawRect(0f, (bounds.bottom - outer.paddingBottom).toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat(), black)
+            override fun setAlpha(alpha: Int) {}
+            override fun setColorFilter(filter: android.graphics.ColorFilter?) {}
+            @Deprecated("Deprecated in Java")
+            override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+        }
+        if (BuildConfig.ADVANCED) return advancedView(outer)
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), dp(8), dp(8), dp(8))
@@ -168,6 +190,20 @@ class WisprImeService : InputMethodService() {
         val status = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         status.addView(statusView, LinearLayout.LayoutParams(0, -1, 1f))
         status.addView(retryKey, LinearLayout.LayoutParams(-2, dp(30)))
+        if (Asr.available) status.addView(TextView(this).apply {
+            text = "ASR"
+            contentDescription = "On-phone speech recognition"
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            fun paint() {
+                isSelected = store.bool("asr")
+                background = round(if (isSelected) c.strong else c.key, 14)
+                setTextColor(if (isSelected) c.onStrong else c.ink)
+            }
+            paint()
+            setOnClickListener { store.put("asr", !store.bool("asr")); paint(); if (store.bool("asr")) Asr.warm(context) }
+            pressable()
+        }, LinearLayout.LayoutParams(dp(46), dp(32)))
         status.addView(iconKey(R.drawable.kb_clipboard, "Clipboard", c.key, c.ink) { if (!recording && !busy) openMiniPanel("clip") }.apply {
             setPadding(dp(11), dp(6), dp(11), dp(6))
         }, 0, LinearLayout.LayoutParams(dp(42), dp(32)))
@@ -196,25 +232,7 @@ class WisprImeService : InputMethodService() {
         sideKeys = listOf(edit, delete)
         stage.addView(edit, FrameLayout.LayoutParams(dp(56), dp(48), Gravity.START or Gravity.CENTER_VERTICAL))
         stage.addView(delete, FrameLayout.LayoutParams(dp(56), dp(48), Gravity.END or Gravity.CENTER_VERTICAL))
-        orb = BubbleView(this).apply {
-            var downX = 0f
-            setOnTouchListener { v, e ->
-                if (e.action == MotionEvent.ACTION_DOWN) downX = e.x
-                when (e.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> v.press(true)
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.press(false)
-                }
-                false
-            }
-            setOnClickListener {
-                when {
-                    busy -> {}
-                    !recording -> startRecording()
-                    zoneAt(downX) == BubbleView.Zone.CANCEL -> cancelRecording()
-                    zoneAt(downX) == BubbleView.Zone.DONE -> stopAndDictate()
-                }
-            }
-        }
+        orb = BubbleView(this).also(::wireOrb)
         stage.addView(orb, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         box.addView(stage, LinearLayout.LayoutParams(-1, dp(68)))
 
@@ -234,14 +252,89 @@ class WisprImeService : InputMethodService() {
         bottom.addView(iconKey(R.drawable.kb_enter, "Enter", c.key, c.ink) { sendKeyChar('\n') }, LinearLayout.LayoutParams(0, dp(52), 0.8f))
         box.addView(bottom, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
 
+        return withPanel(outer, box)
+    }
+
+    private fun withPanel(outer: FrameLayout, box: View): View {
         panelBox = FrameLayout(this).apply { visibility = View.GONE }
+        hideAd()
         panelWeb?.destroy()
         panelWeb = null
+        pendingSearch = ""
         panelOpen = false
 
-        outer.addView(box, FrameLayout.LayoutParams(-1, -2))
-        outer.addView(panelBox, FrameLayout.LayoutParams(-1, panelHeight(300)))
+        outer.addView(box, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        outer.addView(panelBox, FrameLayout.LayoutParams(-1, panelHeight(300), Gravity.BOTTOM))
         return outer
+    }
+
+    private fun advancedView(outer: FrameLayout): View {
+        val b = Board(this, object : Board.Host {
+            override fun panel(tab: String) {
+                if (recording || busy) return
+                if (tab == "gif" && BuildConfig.KLIPY_KEY.isNotEmpty()) pendingSearch = JSONObject().put("kind", "gifs").put("q", 0).toString()
+                openMiniPanel(if (tab == "gif") "emoji" else tab)
+            }
+            override fun switchKeyboard() = this@WisprImeService.switchKeyboard()
+            override fun openApp() = openWispr(null)
+            override fun askPhotos() = openWispr("shots")
+            override fun ask(text: String): Boolean {
+                if (recording || busy) return false
+                askInPanel(text)
+                return true
+            }
+            override fun rebuild() {
+                if (recording || busy) return
+                setInputView(onCreateInputView())
+                board?.start(currentInputEditorInfo)
+                board?.openMenu() // the setting that was tapped stays in view
+                tintNavBar()
+            }
+            override fun markForDelete(n: Int?) = this@WisprImeService.markForDelete(n)
+            override fun search(kind: String, query: String): Boolean {
+                if (recording || busy) return false
+                pendingSearch = JSONObject().put("kind", kind).put("q", query).toString()
+                openMiniPanel("emoji")
+                return true
+            }
+        })
+        board = b
+        deleteKey = null
+        modeButtons = emptyList()
+        b.build(store.bool("kbDark"))
+        b.warm()
+        keyboardBox = b.view
+        statusView = b.status
+        retryKey = b.retry
+        orb = b.mic.also(::wireOrb)
+        sideKeys = listOf(b.row)
+        b.view.layoutParams = FrameLayout.LayoutParams(-1, -2)
+        return withPanel(outer, b.view)
+    }
+
+    private fun wireOrb(o: BubbleView) {
+        var downX = 0f
+        o.setOnTouchListener { v, e ->
+            if (e.action == MotionEvent.ACTION_DOWN) downX = e.x
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> v.press(true)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.press(false)
+            }
+            false
+        }
+        o.setOnClickListener {
+            when {
+                busy -> stopWaiting()
+                !recording -> startRecording()
+                o.zoneAt(downX) == BubbleView.Zone.CANCEL -> cancelRecording()
+                o.zoneAt(downX) == BubbleView.Zone.DONE -> stopAndDictate()
+            }
+        }
+    }
+
+    override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        board?.update()
     }
 
     private var swipeCursor = -1
@@ -279,6 +372,12 @@ class WisprImeService : InputMethodService() {
         }
     }
 
+    /** Ask AI from the keyboard: asked and answered in the keyboard's chat; Insert or Copy from there. */
+    private fun askInPanel(question: String) {
+        pendingAsk = question
+        openMiniPanel("chat")
+    }
+
     /** Never cover the whole screen with a text box of our own: the app's box stays visible. */
     override fun onEvaluateFullscreenMode() = false
 
@@ -300,8 +399,10 @@ class WisprImeService : InputMethodService() {
 
     private fun dropPanel() {
         panelBox?.removeAllViews()
+        hideAd()
         panelWeb?.destroy()
         panelWeb = null
+        pendingSearch = ""
     }
 
     private class Palette(val bg: Int, val key: Int, val ink: Int, val hint: Int, val strong: Int, val onStrong: Int)
@@ -309,6 +410,9 @@ class WisprImeService : InputMethodService() {
     /** Dark by default, like Gboard. */
     private fun colors(): Palette {
         fun c(hex: String) = Color.parseColor(hex)
+        // the Advanced keyboard wears Gboard's greys
+        if (BuildConfig.ADVANCED) return if (store.bool("kbDark")) Palette(c("#1E1F20"), c("#37393B"), c("#E3E3E3"), c("#A8A8A8"), c("#E3E3E3"), c("#1F1F1F"))
+        else Palette(c("#ECEFF1"), c("#FFFFFF"), c("#1F1F1F"), c("#5F6368"), c("#1F1F1F"), c("#FFFFFF"))
         return if (store.bool("kbDark")) Palette(c("#1B1B1F"), c("#303036"), c("#F4F4F5"), c("#B4B4BC"), c("#F4F4F5"), c("#18181B"))
         else Palette(c("#F1F2F4"), c("#FFFFFF"), c("#18181B"), c("#55555C"), c("#2B2B31"), c("#FFFFFF"))
     }
@@ -317,7 +421,10 @@ class WisprImeService : InputMethodService() {
     private fun tintNavBar() {
         if (Build.VERSION.SDK_INT < 30) return
         val light = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-        window.window?.insetsController?.setSystemBarsAppearance(if (store.bool("kbDark")) 0 else light, light)
+        val photo = BuildConfig.ADVANCED && store.str("kbTheme") == Themes.PHOTO
+        @Suppress("DEPRECATION")
+        if (photo) window.window?.navigationBarColor = Color.BLACK // the picture ends above the bar
+        window.window?.insetsController?.setSystemBarsAppearance(if (photo || store.bool("kbDark")) 0 else light, light)
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
@@ -329,20 +436,32 @@ class WisprImeService : InputMethodService() {
             setInputView(onCreateInputView())
             if (busy) { show(BubbleView.Mode.WORK); statusView?.text = "Writing it down…" } // still finishing the last one
             keyboardBox?.popIn()
+            board?.buzz()
         }
-        ClipHistory.capture(applicationContext)
+        board?.start(info, restarting)
+        if (store.bool("asr")) Asr.warm(this)
+        if (recording) {
+            // Another app (even the home screen, for a moment) gets the same short wait; ✓ there only copies.
+            val back = info?.packageName == spokeIn
+            h.removeCallbacks(leftRun)
+            if (!back) h.postDelayed(leftRun, KEEP_LISTENING_MS)
+            show(BubbleView.Mode.REC); statusView?.text = "Listening… tap ✓ to ${if (back) "type" else "copy"}"; awake(true)
+        }
+        if (board?.secret != true) ClipHistory.capture(applicationContext)
         keyboardBox?.rootView?.requestApplyInsets()
         tintNavBar()
     }
 
     private fun toggleTheme() {
         if (recording || busy) return
+        store.put("kbTheme", "")
         store.put("kbDark", !store.bool("kbDark"))
         setInputView(onCreateInputView())
         tintNavBar()
     }
 
     private fun showMode() {
+        board?.showMode()
         val c = colors()
         val mode = store.str("mode")
         modeButtons.forEach { (id, b) ->
@@ -383,6 +502,7 @@ class WisprImeService : InputMethodService() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun ensurePanelWeb(tab: String): WebView {
         panelWeb?.let { return it }
+        pageReady = false
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
@@ -403,6 +523,11 @@ class WisprImeService : InputMethodService() {
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             }
             webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    pageReady = true
+                    pageShow?.invoke()
+                }
+
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                     loader.shouldInterceptRequest(request.url)
 
@@ -431,23 +556,109 @@ class WisprImeService : InputMethodService() {
         return wv
     }
 
+    @Volatile private var pendingSearch = ""
+    private var pendingAsk = ""
+
+    private var adWeb: WebView? = null
+
+    /** A KLIPY ad inside the GIF results, never over the typing keys. Its own WebView with no bridge: ad code must never reach typing. */
+    private fun showAd(html: String) {
+        val box = panelBox ?: return
+        hideAd()
+        val ad = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    if (!request.isForMainFrame) return false
+                    // only a tap leaves the keyboard, never the ad on its own
+                    if (request.hasGesture() && request.url.scheme == "https")
+                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, request.url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    return true
+                }
+
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    hideAd()
+                    return true
+                }
+            }
+            loadDataWithBaseURL("https://api.klipy.com/", "<meta name=viewport content='width=device-width'><body style='margin:0;display:flex;justify-content:center'>$html", "text/html", "utf-8", null)
+        }
+        // the clip is laid over the scrolling list, so the ad slides under its edges with the GIFs
+        val clip = FrameLayout(this).apply { visibility = View.INVISIBLE }
+        clip.addView(ad, FrameLayout.LayoutParams(-1, dp(AD_DP)))
+        box.addView(clip, FrameLayout.LayoutParams(-1, 0))
+        adWeb = ad
+    }
+
+    private fun moveAd(top: Int, listTop: Int, listHeight: Int) {
+        val ad = adWeb ?: return
+        val clip = ad.parent as View
+        val at = (panelWeb?.top ?: 0) + dp(listTop)
+        val p = clip.layoutParams as FrameLayout.LayoutParams
+        if (p.height != dp(listHeight) || p.topMargin != at) clip.layoutParams = p.apply { height = dp(listHeight); topMargin = at }
+        ad.translationY = dp(top).toFloat()
+        clip.visibility = View.VISIBLE
+    }
+
+    private fun hideAd() {
+        val ad = adWeb ?: return
+        adWeb = null
+        panelBox?.removeView(ad.parent as View)
+        (ad.parent as? FrameLayout)?.removeView(ad)
+        ad.destroy()
+    }
+
     private fun openMiniPanel(tab: String) {
+        if (tab == "theme") { closeMiniPanel(); openThemes(); return }
         panelOpen = true
+        hideAd()
+        // the same height as the keys it replaces, so the app behind never jumps
+        board?.keysHeight?.takeIf { it > 0 }?.let { h -> panelBox?.let { it.layoutParams = it.layoutParams.apply { height = if (tab == "emoji") h + dp(48) else h } } }
         val loaded = panelWeb != null
         ensurePanelWeb(tab)
-        keyboardBox?.visibility = View.GONE
-        panelBox?.visibility = View.VISIBLE
-        panelBox?.popIn()
-        if (loaded) panelJs("window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})")
+        val box = panelBox ?: return
+        val web = panelWeb ?: return
+        box.animate().cancel()
+        box.alpha = 0f
+        box.visibility = View.VISIBLE
+        // the keys stay until the page has drawn the wanted screen, so no other screen ever flashes
+        pageShow = {
+            web.evaluateJavascript("window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})") {
+                web.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+                    override fun onComplete(requestId: Long) {
+                        if (!panelOpen) return
+                        // the keys stay under the rising panel: no blank flash between the two
+                        box.popIn { if (panelOpen) keyboardBox?.visibility = View.GONE }
+                    }
+                })
+            }
+        }
+        if (loaded && pageReady) pageShow?.invoke()
+        h.removeCallbacks(panelStuck)
+        h.postDelayed(panelStuck, PANEL_WAIT_MS)
     }
+
+    /** The unseen page lies over the keys and takes every touch: if it never draws, give the keys back. */
+    private val panelStuck = Runnable {
+        if (panelOpen && panelBox?.alpha == 0f) {
+            settle()
+            statusView?.text = "Couldn't open that. Try again."
+        }
+    }
+
+    private var pageReady = false
+    private var pageShow: (() -> Unit)? = null
 
     private fun closeMiniPanel() {
         panelOpen = false
-        panelJs("window.WisprPanelTab&&WisprPanelTab('home')") // stops its mic
+        hideAd()
+        keyboardBox?.visibility = View.VISIBLE // already there as the panel fades away
         panelBox?.popOut {
+            panelJs("window.WisprPanelTab&&WisprPanelTab('home')") // stops its mic; only once out of sight
             panelBox?.visibility = View.GONE
-            keyboardBox?.visibility = View.VISIBLE
-            keyboardBox?.popIn()
             showMode()
         }
     }
@@ -531,8 +742,27 @@ class WisprImeService : InputMethodService() {
         }
 
         /** Emoji keys type and delete without closing the window. */
-        @JavascriptInterface fun type(text: String) { h.post { currentInputConnection?.commitText(text, 1) } }
+        @JavascriptInterface fun type(text: String) { h.post { currentInputConnection?.commitText(text, 1); board?.used(text) } }
         @JavascriptInterface fun backspace() { h.post { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) } }
+
+        @JavascriptInterface fun klipyKey(): String = BuildConfig.KLIPY_KEY
+        @JavascriptInterface fun openThemes() { h.post { closeMiniPanel(); this@WisprImeService.openThemes() } }
+
+        @JavascriptInterface fun adHeight(): Int = if (ADS && BuildConfig.ADVANCED) AD_DP else 0
+        @JavascriptInterface fun showAd(html: String) { h.post { if (panelOpen) this@WisprImeService.showAd(html) } }
+        @JavascriptInterface fun moveAd(top: Int, listTop: Int, listHeight: Int) { h.post { this@WisprImeService.moveAd(top, listTop, listHeight) } }
+        @JavascriptInterface fun hideAd() { h.post { this@WisprImeService.hideAd() } }
+        @JavascriptInterface fun startSearch(kind: String) { h.post { closeMiniPanel(); board?.startSearch(kind) } }
+        /** What the keys searched for, handed over once. */
+        @JavascriptInterface fun canSearch(): Boolean = board != null
+        @JavascriptInterface fun takeSearch(): String = pendingSearch.also { pendingSearch = "" }
+        @JavascriptInterface fun sendMedia(kind: String, gif: String, webp: String) {
+            h.post {
+                // close now: by the time the download ends the panel may be recording something else
+                closeMiniPanel()
+                Media.send(this@WisprImeService, kind == "gifs", gif, webp) { if (it.isNotEmpty()) statusView?.text = it }
+            }
+        }
 
         @JavascriptInterface fun hasTarget(): Boolean = currentInputConnection != null
 
@@ -555,8 +785,34 @@ class WisprImeService : InputMethodService() {
         @JavascriptInterface fun copy(text: String): Boolean = Clip.copy(applicationContext, text)
 
         @JavascriptInterface fun clips(): String = JSONArray(ClipHistory.list(applicationContext)).toString()
+        @JavascriptInterface fun clipTimes(): String = JSONArray(ClipHistory.listTimes(applicationContext)).toString()
+        @JavascriptInterface fun del(action: Int, x: Float) { h.post { board?.delete(action, x * resources.displayMetrics.density) } }
+        @JavascriptInterface fun takeAsk(): String = pendingAsk.also { pendingAsk = "" }
+        @JavascriptInterface fun openAi() { h.post { closeMiniPanel(); openWispr("ai") } }
+        @JavascriptInterface fun pins(): String = JSONArray(ClipHistory.pins(applicationContext)).toString()
+        @JavascriptInterface fun pinClip(text: String) = ClipHistory.togglePin(applicationContext, text)
         @JavascriptInterface fun removeClip(text: String) = ClipHistory.remove(applicationContext, text)
         @JavascriptInterface fun clearClips() = ClipHistory.clear(applicationContext)
+        @JavascriptInterface fun images(): String = JSONArray(ClipHistory.images(applicationContext).map {
+            JSONObject().put("name", it.name).put("src", ClipHistory.thumb(it)).put("at", it.lastModified())
+        }).toString()
+        @JavascriptInterface fun removeImage(name: String) { ClipHistory.image(applicationContext, name)?.delete() }
+        @JavascriptInterface fun sendImage(name: String) {
+            h.post {
+                val file = ClipHistory.image(applicationContext, name) ?: return@post
+                closeMiniPanel()
+                if (!Media.insert(this@WisprImeService, file)) statusView?.text = "This box does not take pictures"
+            }
+        }
+
+        @JavascriptInterface fun aiModels(provider: String, id: String) {
+            Engine.io {
+                val list = runCatching { Ai.models(store, provider) }.getOrDefault(emptyList())
+                panelCb(id, true, JSONObject().put("cur", store.str(modelKey(provider))).put("list", JSONArray(list)).toString())
+            }
+        }
+        @JavascriptInterface fun pickModel(provider: String, model: String) { store.put(modelKey(provider), model) }
+        private fun modelKey(provider: String) = when (provider) { "gpt" -> "gptModel"; "or" -> "orModel"; "cx" -> "cxModel"; else -> "chatModel" }
 
         @JavascriptInterface fun chatHistory(): String = Assistant.historyJson()
 
@@ -590,7 +846,7 @@ class WisprImeService : InputMethodService() {
             if (!Perms.mic(applicationContext)) return false
             if (recorder.isRecording) return true
             val ok = recorder.start()
-            if (ok) Beep.play(applicationContext, true)
+            if (ok) { Beep.play(applicationContext, true); h.post { awake(true) } }
             return ok
         }
 
@@ -598,6 +854,7 @@ class WisprImeService : InputMethodService() {
 
         @JavascriptInterface fun voiceStop(id: String) {
             val f = recorder.stop()
+            h.post { awake(false) }
             Beep.play(applicationContext, false)
             if (f == null) {
                 panelCb(id, false, "Too short. Speak a little longer.")
@@ -611,7 +868,7 @@ class WisprImeService : InputMethodService() {
             )
         }
 
-        @JavascriptInterface fun voiceCancel() { recorder.cancel() }
+        @JavascriptInterface fun voiceCancel() { recorder.cancel(); h.post { awake(false) } }
 
         @JavascriptInterface fun sizePreset(preset: String) {
             h.post {
@@ -649,6 +906,7 @@ class WisprImeService : InputMethodService() {
     /** Orb, pill or spinning orb. The side keys make room for the pill. */
     private fun show(mode: BubbleView.Mode) {
         orb?.setMode(mode)
+        board?.recording(mode == BubbleView.Mode.REC)
         sideKeys.forEach {
             val hide = mode == BubbleView.Mode.REC
             if (!hide && it.visibility != View.VISIBLE) { it.alpha = 0f; it.animate().alpha(1f).setDuration(220) }
@@ -656,11 +914,27 @@ class WisprImeService : InputMethodService() {
         }
     }
 
+    private fun openThemes() {
+        runCatching { startActivity(Intent(this, ThemeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }
+    }
+
     private fun openWispr(ask: String?) {
         val i = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (ask != null) i.putExtra("ask", ask)
         runCatching { startActivity(i) }
     }
+
+    private var spokeIn: String? = null
+
+    /** The screen must not switch off while someone is speaking. */
+    private fun awake(on: Boolean) {
+        val f = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        window.window?.run { if (on) addFlags(f) else clearFlags(f) }
+    }
+
+    /** The keyboard stayed away: stop listening and keep the words (copied and in History), never type them elsewhere. */
+    private val leftRun = Runnable { stopAndDictate(left = true) }
+    private val maxRun = Runnable { stopAndDictate() } // a forgotten mic must not hold the screen on
 
     private fun startRecording() {
         if (!Perms.mic(this)) {
@@ -678,6 +952,9 @@ class WisprImeService : InputMethodService() {
             return
         }
         recording = true
+        spokeIn = currentInputEditorInfo?.packageName
+        awake(true)
+        h.postDelayed(maxRun, 15 * 60 * 1000L)
         retryKey?.visibility = View.GONE
         Beep.play(this, true)
         show(BubbleView.Mode.REC)
@@ -689,15 +966,21 @@ class WisprImeService : InputMethodService() {
     private fun cancelRecording() {
         if (!recording) return
         recording = false
+        awake(false)
         h.removeCallbacks(levelRun)
+        h.removeCallbacks(leftRun)
+        h.removeCallbacks(maxRun)
         recorder.cancel()
         resetUi("Cancelled")
     }
 
-    private fun stopAndDictate() {
+    private fun stopAndDictate(left: Boolean = false) {
         if (!recording) return
         recording = false
+        awake(false)
         h.removeCallbacks(levelRun)
+        h.removeCallbacks(leftRun)
+        h.removeCallbacks(maxRun)
         val file = recorder.stop()
         Beep.play(this, false)
         if (file == null) {
@@ -710,15 +993,18 @@ class WisprImeService : InputMethodService() {
             return
         }
         busy = true
-        target = currentInputEditorInfo?.packageName
+        target = if (left || currentInputEditorInfo?.packageName != spokeIn) null else spokeIn // null: matches no app, so it is copied
         show(BubbleView.Mode.WORK)
         statusView?.text = "Writing it down…"
+        val n = newJob()
+        val asking = board?.askingAi == true
         Engine.submit(
             applicationContext,
             file,
-            typedSoFar(),
-            onStatus = { msg -> h.post { statusView?.text = msg } },
-            onDone = ::finishDictation
+            if (asking || left || currentInputEditorInfo?.packageName != spokeIn) "" else typedSoFar(),
+            asMode = "write".takeIf { asking },
+            onStatus = { msg -> status(n, msg) },
+            onDone = { ok, text, id -> finishDictation(n, ok, text, id) }
         )
     }
 
@@ -729,21 +1015,56 @@ class WisprImeService : InputMethodService() {
         retryKey?.visibility = View.GONE
         show(BubbleView.Mode.WORK)
         statusView?.text = "Writing it down…"
-        Engine.retry(applicationContext, id, onStatus = { msg -> h.post { statusView?.text = msg } }, onDone = ::finishDictation)
+        val n = newJob()
+        Engine.retry(applicationContext, id, onStatus = { msg -> status(n, msg) }, onDone = { ok, text, rid -> finishDictation(n, ok, text, rid) })
+    }
+
+    private fun newJob(): Int {
+        busySince = SystemClock.elapsedRealtime()
+        return ++job
+    }
+
+    private fun status(n: Int, msg: String) = h.post { if (n == job) statusView?.text = msg }
+
+    /** A slow network must not lock the mic: a second tap after a while frees it. */
+    private fun stopWaiting() {
+        if (SystemClock.elapsedRealtime() - busySince < STOP_WAITING_MS) return
+        job++
+        busy = false
+        resetUi("Stopped waiting. Tap the orb to speak again.")
     }
 
     /** Types the result; a failed one keeps its audio, so offer Retry right here. */
-    private fun finishDictation(ok: Boolean, text: String, id: String) {
+    private fun finishDictation(n: Int, ok: Boolean, text: String, id: String) {
         h.post {
+            if (n != job) { // the user stopped waiting: keep the words, leave the keys alone
+                if (ok && text.isNotBlank()) {
+                    Clip.copy(applicationContext, text)
+                    Toast.makeText(applicationContext, "Late reply copied. Long-press a text box to paste.", Toast.LENGTH_LONG).show()
+                }
+                return@post
+            }
             busy = false
             show(BubbleView.Mode.IDLE)
+            if (ok && text.isNotBlank() && board?.askingAi == true) { // spoken while "Ask AI" is open
+                val typed = board?.typedQuestion().orEmpty()
+                board?.endSearch()
+                askInPanel(listOf(typed, text).filter { it.isNotEmpty() }.joinToString(" "))
+                return@post
+            }
             if (ok && text.isNotBlank()) {
                 // Switched apps while it was writing: never type into the other app.
-                if (currentInputEditorInfo?.packageName == target) commitDirect(text)
-                else { Clip.copy(applicationContext, text); resetUi("You changed apps, so it was copied. Long-press to paste.") }
+                if (target != null && currentInputEditorInfo?.packageName == target) commitDirect(text)
+                else {
+                    Clip.copy(applicationContext, text)
+                    val msg = "Copied. Long-press a text box to paste."
+                    resetUi(msg)
+                    if (target == null) Toast.makeText(applicationContext, msg, Toast.LENGTH_LONG).show()
+                }
                 return@post
             }
             resetUi(text.ifBlank { "Didn't catch that. Try again." })
+            if (text.contains("limit", true)) offerPhoneVoice()
             if (id.isNotEmpty()) retryKey?.apply {
                 setOnClickListener { retryDictation(id) }
                 visibility = View.VISIBLE
@@ -765,7 +1086,22 @@ class WisprImeService : InputMethodService() {
     private fun typedSoFar(): String =
         if (secretBox()) "" else currentInputConnection?.getTextBeforeCursor(400, 0)?.toString().orEmpty()
 
+    /** The AI limit is used up: the phone's own voice typing still works. */
+    private fun offerPhoneVoice() {
+        if (Build.VERSION.SDK_INT < 28) return
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        val (id, voice) = imm.enabledInputMethodList.firstNotNullOfOrNull { ime ->
+            imm.getEnabledInputMethodSubtypeList(ime, true).firstOrNull { it.mode == "voice" }?.let { ime.id to it }
+        } ?: return
+        statusView?.apply {
+            append(" Tap here for phone voice typing.")
+            setOnClickListener { setOnClickListener(null); isClickable = false; switchInputMethod(id, voice) }
+        }
+    }
+
     private fun resetUi(msg: String) {
+        statusView?.setOnClickListener(null)
+        statusView?.isClickable = false
         show(BubbleView.Mode.IDLE)
         statusView?.text = msg
     }
@@ -773,23 +1109,35 @@ class WisprImeService : InputMethodService() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
 
     override fun onFinishInputView(finishingInput: Boolean) {
-        // Leaving the app frees the mic; the next app starts with a normal keyboard.
-        if (recording) cancelRecording() else recorder.cancel()
+        pendingSearch = "" // never carried into another text box
+        // A keyboard that drops away for a moment (screen off, popup) must not stop the listening.
+        if (recording) { h.removeCallbacks(leftRun); h.postDelayed(leftRun, KEEP_LISTENING_MS) }
+        else { recorder.cancel(); awake(false) } // the mini window's mic
         settle()
         super.onFinishInputView(finishingInput)
     }
 
     override fun onDestroy() {
         h.removeCallbacks(levelRun)
+        h.removeCallbacks(leftRun)
         deleteKey?.stop()
         getSystemService(ClipboardManager::class.java)?.removePrimaryClipChangedListener(clipWatch)
+        board?.close()
+        hideAd()
         panelWeb?.destroy()
         panelWeb = null
-        if (recording) recorder.cancel()
+        pendingSearch = ""
+        if (recording) stopAndDictate(left = true) // switched to another keyboard: keep the words
         super.onDestroy()
     }
 
     companion object {
+        /** Off at the owner's wish (test ads); true brings the one GIF-tab ad back. */
+        const val ADS = false
+        private const val AD_DP = 50
+        private const val KEEP_LISTENING_MS = 8000L
+        private const val STOP_WAITING_MS = 5000L
+        private const val PANEL_WAIT_MS = 4000L
         private const val READY = "Tap the orb and speak"
         private const val HOST = "appassets.androidplatform.net"
         private val ACCENT = Color.parseColor("#E8620A")

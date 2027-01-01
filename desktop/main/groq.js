@@ -43,6 +43,8 @@ function parseWait(v) {
   return Cooldown.parseDurationMs(v) || 0;
 }
 
+const usage = { on: () => {}, left: () => {} }; // the app counts answered requests
+
 async function exec(path, init, customBase) {
   let res, body;
   try {
@@ -51,7 +53,12 @@ async function exec(path, init, customBase) {
   } catch {
     throw new GroqError("Couldn't reach AI provider. Check your internet.", true);
   }
-  if (res.ok) return body;
+  const left = res.headers?.get("x-ratelimit-remaining-requests"), limit = res.headers?.get("x-ratelimit-limit-requests");
+  if (left && limit) usage.left(path.endsWith("transcriptions"), `${left}/${limit}`);
+  if (res.ok) {
+    if (path.endsWith("transcriptions")) usage.on(true); else if (path.endsWith("completions")) usage.on(false);
+    return body;
+  }
   const code = res.status;
   let wait = 0;
   let isDaily = false;
@@ -72,7 +79,7 @@ async function exec(path, init, customBase) {
   if (code === 401) throw new GroqError(`Provider didn't accept this key (401). ${apiMsg || "It may be deleted or mistyped."}`, false, { auth: true, code });
   if (code === 403) throw new GroqError(`Provider blocked the request (403). ${apiMsg || "Your account or network may be restricted."} Turn off VPN / try another network.`, false, { auth: true, code });
   if (code === 429 && dailyFlag)
-    throw new GroqError("Today's free limit for this model is used up. Switching to fallback model…", false, { code, retryAfterMs: wait, isDailyLimit: true });
+    throw new GroqError(`Daily free limit used up.${wait > 60000 ? ` Try again in ${Math.floor(wait / 3600000)}h ${Math.floor(wait / 60000) % 60}m.` : ""}`, false, { code, retryAfterMs: wait, isDailyLimit: true });
   if (code === 429) throw new GroqError("Free-plan rate limit hit, cooling down…", true, { code, retryAfterMs: wait, isDailyLimit: false });
   if (code === 413) throw new GroqError("Too big for provider. Try a shorter recording / smaller text.", false, { code });
   if (code === 408 || (code >= 500 && code <= 599)) throw new GroqError("Provider is busy right now.", true, { code });
@@ -97,17 +104,17 @@ async function listModels(key, customBase) {
   return new Set((data || []).filter((o) => o.active !== false && o.id).map((o) => o.id));
 }
 
-async function transcribe(key, audio, model, lang, prompt, mime = "audio/webm", customBase, force = null) {
+async function transcribe(key, audio, model, lang, prompt, mime = "audio/webm", customBase, force = null, speaks = "") {
   const f = new FormData();
   f.append("file", new Blob([audio], { type: mime }), `speech.${mime.includes("mp4") ? "m4a" : mime.includes("wav") ? "wav" : "webm"}`);
   f.append("model", model);
   f.append("response_format", TranscriptCore.responseFormat(model));
   f.append("temperature", "0");
-  const wl = force || (["auto", "or", "en", "hi", "hinglish"].includes(lang) ? null : lang);
+  const wl = force || (lang === "bho" ? "hi" : ["auto", "or", "en", "hi", "hinglish"].includes(lang) ? null : lang);
   if (wl) f.append("language", wl);
   if (prompt && prompt.trim()) f.append("prompt", prompt);
   const body = await exec("audio/transcriptions", { method: "POST", headers: auth(key), body: f }, customBase);
-  const again = !force && TranscriptCore.retryLanguage(body, lang);
+  const again = !force && TranscriptCore.retryLanguage(body, lang, speaks);
   if (again) return transcribe(key, audio, model, lang, prompt, mime, customBase, again);
   try {
     return TranscriptCore.parseTranscriptionResponse(body, prompt);
@@ -173,7 +180,7 @@ async function commandTransform(key, model, selectedText, voiceCommand, commandP
   return complete(key, model, msgs, 0.2, maxOut, customBase);
 }
 
-module.exports = { search,
+module.exports = { usage, search,
   DEFAULT_BASE,
   resolveBase,
   GroqError,

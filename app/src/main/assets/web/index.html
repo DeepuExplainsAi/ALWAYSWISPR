@@ -9,7 +9,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; media-src data:; base-uri 'none'; form-action 'none'">
 <meta name="author" content="Deepu Gupta">
 <meta name="copyright" content="Copyright 2026 Deepu Gupta. Apache-2.0">
 <title>Wispr</title>
@@ -194,7 +194,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 dialog.sheet{overscroll-behavior:contain}
 #newsCard{border:2px solid var(--accent);border-radius:var(--r-lg);background:var(--surface);padding:var(--space-md);margin-bottom:var(--space-md);animation:up .45s var(--ease-out)}
 #newsCard h2{font-size:1.15rem;font-weight:800}
-#newsBody{max-height:40vh;overflow:auto;overscroll-behavior:contain;margin-bottom:var(--space-md)}
+#newsBody{max-height:26vh;overflow:auto;overscroll-behavior:contain;margin-bottom:var(--space-md)}
 #newsBody h3{font-size:.9rem;margin-top:var(--space-md)}
 #newsCard .btn{width:100%}
 dialog.sheet{
@@ -268,6 +268,20 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 .upd .notes.open{max-height:40vh;overflow:auto}
 .news li{margin-bottom:6px}
 .news b{color:var(--ink)}
+#aiCard{margin:0 0 var(--space-md) auto;min-height:40px;padding:0 14px;border:1px solid var(--accent);border-radius:999px;font-size:.8125rem;font-weight:700}
+.aitabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--sunk);border-radius:var(--r-md);padding:4px}
+.aitabs button{min-height:40px;border-radius:var(--r-sm);font-size:.75rem;font-weight:700;color:var(--ink-2);min-width:0}
+.aitabs button[aria-pressed="true"]{background:var(--surface);color:var(--ink)}
+.aihelp{font-size:.8125rem;color:var(--ink-2);margin-bottom:var(--space-md)}
+.aistate{margin:var(--space-md) 0;font-size:.875rem;font-weight:700;overflow-wrap:anywhere}
+.aistate.bad{color:#d4483b}
+#aiDlg label{display:block;font-size:.8125rem;color:var(--ink-2);margin-top:var(--space-md)}
+#aiDlg input:not(.switch){width:100%;min-width:0;min-height:44px;margin-top:6px;padding:0 12px;border:1px solid var(--ink-3);border-radius:var(--r-sm);background:transparent;color:var(--ink);font:inherit}
+.aifield{display:flex;gap:8px;align-items:flex-end}#aiPick{flex:1;min-width:0;min-height:44px}
+#aiDlg .row{margin-top:var(--space-md)}
+#aiDlg .row label{margin-top:0}
+#aiDlg .btn:not(.sm){width:100%;margin-top:var(--space-md)}
+#aiDlg details{margin:var(--space-md) 0;font-size:.8125rem}
 .news{margin:4px 0 10px;padding-left:18px;font-size:.8125rem;color:var(--ink-2)}
 .upd .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bar2{height:6px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent);overflow:hidden}
@@ -288,6 +302,8 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 .tip{font-size:.8125rem;color:var(--ink-2);background:var(--sunk);border-radius:var(--r-sm);padding:var(--space-sm);margin:var(--space-xs) 0}
 .tip .link{min-height:0;color:var(--accent-press);text-decoration:underline}
 .recent li.fail p{color:var(--err)}
+.recent li button.listen{color:var(--accent-press);font-size:.8125rem}
+.recent li audio{width:100%}
 .recent li.pend p{color:var(--ink-3)}
 .legal{font-size:.75rem;color:var(--ink-3);line-height:1.45}
 </style>
@@ -317,6 +333,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       <span class="arrow hidden" id="toArrow">→</span>
       <label class="pill hidden" id="targetPill"><span>Write in</span><select id="target" aria-label="Translate into"></select></label>
     </div>
+      <button class="link" id="speaksBtn" style="justify-self:start">Languages you speak</button>
   </section>
 
   <main id="main">
@@ -340,6 +357,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 
     <!-- workspace -->
     <section id="work" class="hidden" style="display:flex;flex-direction:column;flex:1">
+      <button class="hidden" id="aiCard">✨ AI keyboard setup</button>
       <section class="hidden" id="newsCard" aria-label="What's new">
         <h2>✨ <span id="newsCardTitle">What's new</span></h2>
         <p style="font-size:.8125rem;color:var(--ink-2)">Scroll inside this card to read everything.</p>
@@ -400,77 +418,67 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 <div class="toast" id="toast" role="status"></div>
 
 <!-- Shown once after each update. Rewrite this list for every release. "Fixed" holds only verified fixes. -->
+<dialog class="sheet" id="aiDlg" aria-labelledby="aiTitle">
+  <div class="sheet-in">
+    <div class="sheet-head"><h2 id="aiTitle">AI keyboard</h2><button class="link" id="aiClose">Done</button></div>
+    <p class="aihelp">Pick who answers Ask AI. If it fails, the other connected ones take over.</p>
+    <div class="aitabs" id="aiTabs"><button data-ai="gpt">ChatGPT</button><button data-ai="google">Gemini</button><button data-ai="or">OpenRouter</button><button data-ai="cx">Custom</button><button data-ai="groq">Groq</button></div>
+    <p class="aistate" id="aiStatus" role="status"></p>
+    <div data-pane="gpt">
+      <button class="btn accent" data-connect="gpt">Continue with ChatGPT</button>
+      <label>Model<input data-key="gptModel" placeholder="Automatic" autocomplete="off"></label>
+    </div>
+    <div data-pane="google">
+      <label>Google AI Studio key <button class="link" data-url="https://aistudio.google.com/apikey">Get free key ↗</button><span class="aifield"><input data-key="google" type="password" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
+    </div>
+    <div data-pane="or">
+      <label>API key <button class="link" data-url="https://openrouter.ai/keys">Get key ↗</button><span class="aifield"><input data-key="orKey" type="password" placeholder="sk-or-…" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
+      <button class="btn accent" data-save="or">Connect</button>
+      <label>Model<input data-key="orModel" placeholder="openrouter/free" autocomplete="off"></label>
+    </div>
+    <div data-pane="cx">
+      <label>Server URL<span class="aifield"><input data-key="cxUrl" placeholder="https://…/v1/" inputmode="url" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
+      <label>API key<span class="aifield"><input data-key="cxKey" type="password" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
+      <label>Model<span class="aifield"><input data-key="cxModel" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
+    </div>
+    <div data-pane="groq">
+      <label>Groq key (also used for voice) <button class="link" data-url="https://console.groq.com/keys">Get free key ↗</button><span class="aifield"><input data-key="groq" type="password" placeholder="gsk_…" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
+    </div>
+    <label id="aiPickRow">Models available now<span class="aifield"><select id="aiPick"></select><button class="btn sm" type="button" id="aiRefresh">↻ Refresh</button></span></label>
+    <div class="row"><label for="aiAll">Use for Polish &amp; Translate too<small>Groq stays the backup. With Gemini, speech goes to it as well.</small></label><input type="checkbox" class="switch" id="aiAll"></div>
+    <button class="btn" id="aiTest">Test connection</button>
+    <button class="btn" id="aiForget">Disconnect</button>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="speaksDlg" aria-labelledby="speaksTitle">
+  <div class="sheet-in">
+    <h2 id="speaksTitle">Which languages do you speak?</h2>
+    <p class="legal">Auto detect picks only from these. You can change them in Settings.</p>
+    <div id="speaksList" style="display:grid;gap:10px;max-height:50dvh;overflow:auto"></div>
+    <button class="btn accent" id="speaksOk">Done</button>
+  </div>
+</dialog>
+
 <dialog class="sheet" id="newsDlg" aria-labelledby="newsTitle">
   <div class="sheet-in">
     <h2 id="newsTitle">What's new</h2>
     <h3>New</h3>
     <ul class="news">
-      <li>Teach a word: type it, say it your way, and Wispr writes it correctly.</li>
-      <li>Web search button in AI chat. Tap it to turn search on or off.</li>
-      <li>Insert or copy AI chat answers.</li>
-      <li>Edit: Insert and Copy buttons for the result.</li>
-      <li>Edit: Clear button to empty the box.</li>
-      <li data-phone>Edit: Cut button. Tap the words you do not want, then tap Done.</li>
-      <li data-phone>Clipboard history: tap a copied text to insert it.</li>
-      <li data-phone>Clipboard history: remove one item, or Clear all.</li>
-      <li data-phone>Emoji key on the keyboard, with its own Delete button.</li>
-      <li data-phone>Delete key: hold it to keep deleting, and it moves on to whole words.</li>
-      <li data-phone>Delete key: swipe left to select words, lift your finger to remove them.</li>
-      <li data-phone>Delete key: swipe back right to keep some of those words.</li>
-      <li>Settings: Show or Hide your saved API key.</li>
-      <li>Settings: Copy your API key with one tap.</li>
-      <li>Settings: paste a new key and it is checked and saved by itself.</li>
-      <li>Settings: link to get a free Groq key.</li>
-      <li data-phone>Settings: turn off permissions you gave.</li>
-      <li data-phone>Settings: switch to another keyboard.</li>
-      <li data-phone>Set Wispr as your default keyboard, from the home screen or Settings.</li>
-      <li data-phone>Uninstalling offers “Keep app data” so your key and settings can stay.</li>
-      <li>This What's new card after every update.</li>
-      <li>Settings: open What's new again with the View button.</li>
+      <li>ASR switch: speech is recognised on your own device (Hindi and Hinglish), also without internet. Off by default.</li>
+      <li>Gemini can be your default AI, also for Polish, Translate and speech.</li>
+      <li>Quota in Settings: requests used today and in 7 days, what Groq says is left, and a refresh button.</li>
+      <li>Polish writes bullet points, numbered points or highlights when you ask, or when what you say calls for it.</li>
     </ul>
     <h3>Improved</h3>
     <ul class="news">
-      <li>The mic is closed together with the mini window, Settings or the app.</li>
-      <li data-phone>Text is only typed into the app you spoke in, also with the orb.</li>
-      <li>On PC, a dictation you stop waiting for is still copied.</li>
-      <li>Polish arranges your words into lists, numbered points and paragraphs.</li>
-      <li>Repeated or contrasting sentences go on separate lines in Polish.</li>
-      <li>Better at half-said, fast or misheard words.</li>
-      <li>Your spelling rules now change whole words only.</li>
-      <li>AI web search knows today's date and finds current answers.</li>
-      <li>Hinglish on Auto detect stays in Roman letters.</li>
-      <li>Smoother animations when the app, buttons and tabs open.</li>
-      <li>Settings closes smoothly.</li>
-      <li data-phone>Smaller mini window, so your text stays visible.</li>
-      <li data-phone>Steadier keyboard when you switch between apps.</li>
-      <li data-phone>The keyboard opens fresh every time.</li>
-      <li data-phone>More space between the emoji and clipboard row and the ABC key.</li>
-      <li>Retry listens to your recording again after “Didn't catch that”.</li>
-      <li>Your key and history are encrypted on your device. Audio and text go only to Groq over HTTPS.</li>
-    </ul>
-    <h3>Fixed</h3>
-    <ul class="news">
-      <li>Hindi was sometimes written with wrong spellings, like “Kl mjhe bink” (Urdu script mix-up).</li>
-      <li>A spoken question is no longer typed raw just because the “?” was dropped.</li>
-      <li>On PC, a stuck “Working…” can be stopped with the shortcut key.</li>
-      <li>Edit text did not work. on PC</li>
-      <li>The mic could stay on after closing the mini window or Settings.</li>
-      <li data-phone>After a restart, saved settings, key and history could be lost.</li>
-      <li data-phone>After switching apps, text could be typed into the wrong app.</li>
-      <li data-phone>When the AI limit is over, a message now tells you.</li>
-      <li>A busy AI model no longer changes the model you picked.</li>
-      <li>Translate now asks you to retry instead of typing untranslated text.</li>
-      <li data-phone>The new update notification did not come when the app was closed.</li>
-      <li data-phone>An old “Didn't catch that” message and Retry button stayed on the keyboard.</li>
-      <li data-phone>Edit said “pasted” but nothing appeared.</li>
-      <li>A selected button can be turned off by tapping it again.</li>
-      <li>Some Hindi words came out joined together.</li>
-      <li>Text and buttons no longer get cut off on small screens.</li>
-      <li>Web search no longer fails with “Tool choice is required”.</li>
-      <li>“Check what's live on Groq” works in the mini window.</li>
-      <li>The page behind Settings no longer scrolls.</li>
-      <li>Saved data is no longer overwritten if it cannot be unlocked once.</li>
-      <li>The What's new card now appears after updating.</li>
+      <li>Without internet, common English words stay English in Hinglish, and spoken points become a numbered list in Polish.</li>
+      <li data-phone>Typing and opening the keyboard: words and copied text are now saved in the background.</li>
+      <li data-phone>A new sentence starts with a capital letter in more apps.</li>
+      <li data-phone>After picking a suggestion, punctuation joins the word, without a space before it.</li>
+      <li data-phone>Tapping the mic while it is still writing frees it; late text is copied to the clipboard.</li>
+      <li data-phone>A slow dictation no longer holds up the next one.</li>
+      <li data-phone>A mini window that does not load no longer stays over the keys.</li>
     </ul>
     <div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
   </div>
@@ -480,6 +488,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   <div class="sheet-in">
     <div class="grab"></div>
     <div class="sheet-head"><h2 id="setTitle">Settings</h2><button class="icon-btn" id="closeSettings" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <button class="btn hidden" id="aiSet" style="margin-bottom:var(--space-md)">✨ AI keyboard setup</button>
 
     <div class="group">
       <span class="eyebrow">Groq API key</span>
@@ -487,10 +496,23 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
         <input id="keyEdit" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false" aria-label="Groq API key">
         <button id="keyShow">Show</button><button id="keyCopy">Copy</button>
       </div>
+      <div style="display:flex;gap:16px"><button class="link" id="keyConnect">Connect new key</button><button class="link" id="keyTest">Test</button></div>
       <p class="status" id="keyEditStatus" style="margin:-8px 0 0"></p>
       <p class="legal" style="margin-top:-8px">Free key: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></p>
-      <p class="legal" style="margin-top:-8px">Saved only on this phone. Audio and text go only to Groq, with your key.</p>
+      <p class="legal" style="margin-top:-8px">Saved only on this phone. Audio and text go to Groq with your key; if you add a Google key, audio also goes to Google when Groq's limit is reached. GIF and sticker searches, where offered, go to KLIPY, which may show ads there.</p>
       <button class="link" id="removeKey" style="justify-self:start;color:var(--err)">Remove key from this device</button>
+      <span class="eyebrow">Backup Groq key (optional)</span>
+      <input class="field" id="key2" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false" aria-label="Backup Groq API key">
+      <div style="display:flex;gap:16px"><button class="link" id="key2Save">Save</button><button class="link" id="key2Test">Test</button><button class="link" id="key2Remove" style="color:var(--err)">Remove</button></div>
+      <p class="legal" style="margin-top:-8px">Only one extra backup key, for your own personal use. It is used when the first key reaches its limit.</p>
+      <p class="status" id="key2Status" style="margin:-8px 0 0"></p>
+      <span class="eyebrow">Google key, voice backup (optional)</span>
+      <input class="field" id="gkey" type="password" placeholder="Paste your Google AI Studio key" autocomplete="off" spellcheck="false" aria-label="Google API key">
+      <div style="display:flex;gap:16px"><button class="link" id="gkeySave">Save</button><button class="link" id="gkeyTest">Test</button><button class="link" id="gkeyRemove" style="color:var(--err)">Remove</button></div>
+      <p class="legal" style="margin-top:-8px">Used for voice when Groq's limit is reached. Free: 300 a day. Google may use free-tier audio to improve its products. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get key</a></p>
+      <p class="status" id="gkeyStatus" style="margin:-8px 0 0"></p>
+      <p class="legal" id="usage" style="margin-top:-8px;white-space:pre-line"></p>
+      <button class="link" id="quotaRefresh">↻ Refresh quota</button>
       <div class="row"><label for="sttModel">Speech engine<small>Large v3 is most accurate for fast speech</small></label>
         <select class="sel" id="sttModel"></select></div>
       <div class="row"><label for="llmModel">Polish &amp; translate<small>Groq text model</small></label>
@@ -565,10 +587,25 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   /* ---------- data ---------- */
   const LANGS = [
     ["auto","Auto detect"],["en","English only"],["bn","বাংলা Bengali"],["ta","தமிழ் Tamil"],["te","తెలుగు Telugu"],
-    ["mr","मराठी Marathi"],["gu","ગુજરાતી Gujarati"],["kn","ಕನ್ನಡ Kannada"],["ml","മലയാളം Malayalam"],["pa","ਪੰਜਾਬੀ Punjabi"],
+    ["bho","भोजपुरी Bhojpuri"],["mr","मराठी Marathi"],["gu","ગુજરાતી Gujarati"],["kn","ಕನ್ನಡ Kannada"],["ml","മലയാളം Malayalam"],["pa","ਪੰਜਾਬੀ Punjabi"],
     ["or","ଓଡ଼ିଆ Odia"],["as","অসমীয়া Assamese"],["ur","اردو Urdu"],["ne","नेपाली Nepali"],["sd","سنڌي Sindhi"],["si","සිංහල Sinhala"],
     ["ar","العربية Arabic"],["es","Español"],["fr","Français"],["de","Deutsch"],["pt","Português"],["ru","Русский"],
-    ["zh","中文 Chinese"],["ja","日本語 Japanese"],["ko","한국어 Korean"],["id","Bahasa Indonesia"]
+    ["zh","中文 Chinese"],["ja","日本語 Japanese"],["ko","한국어 Korean"],["id","Bahasa Indonesia"],
+    ["af","Afrikaans"], ["sq","Shqip Albanian"], ["am","አማርኛ Amharic"], ["hy","Հայերեն Armenian"], ["az","Azərbaycan Azerbaijani"],
+    ["ba","Башҡорт Bashkir"], ["eu","Euskara Basque"], ["be","Беларуская Belarusian"], ["bs","Bosanski Bosnian"], ["br","Brezhoneg Breton"],
+    ["bg","Български Bulgarian"], ["my","မြန်မာ Burmese"], ["yue","粵語 Cantonese"], ["ca","Català Catalan"], ["hr","Hrvatski Croatian"],
+    ["cs","Čeština Czech"], ["da","Dansk Danish"], ["nl","Nederlands Dutch"], ["et","Eesti Estonian"], ["fo","Føroyskt Faroese"],
+    ["tl","Filipino"], ["fi","Suomi Finnish"], ["gl","Galego Galician"], ["ka","Ქართული Georgian"], ["el","Ελληνικά Greek"],
+    ["ht","Haitian Creole"], ["ha","Hausa"], ["haw","ʻŌlelo Hawaiʻi Hawaiian"], ["he","עברית Hebrew"], ["hu","Magyar Hungarian"],
+    ["is","Íslenska Icelandic"], ["it","Italiano Italian"], ["jv","Jawa Javanese"], ["kk","Қазақ тілі Kazakh"], ["km","ខ្មែរ Khmer"],
+    ["lo","ລາວ Lao"], ["la","Latin"], ["lv","Latviešu Latvian"], ["ln","Lingála Lingala"], ["lt","Lietuvių Lithuanian"],
+    ["lb","Lëtzebuergesch Luxembourgish"], ["mk","Македонски Macedonian"], ["mg","Malagasy"], ["ms","Melayu Malay"], ["mt","Malti Maltese"],
+    ["mi","Māori"], ["mn","Монгол Mongolian"], ["no","Norsk Norwegian"], ["nn","Norsk nynorsk Norwegian Nynorsk"], ["oc","Occitan"],
+    ["ps","پښتو Pashto"], ["fa","فارسی Persian"], ["pl","Polski Polish"], ["ro","Română Romanian"], ["sa","संस्कृत भाषा Sanskrit"],
+    ["sr","Српски Serbian"], ["sn","ChiShona Shona"], ["sk","Slovenčina Slovak"], ["sl","Slovenščina Slovenian"], ["so","Soomaali Somali"],
+    ["su","Basa Sunda Sundanese"], ["sw","Kiswahili Swahili"], ["sv","Svenska Swedish"], ["tg","Тоҷикӣ Tajik"], ["tt","Татар Tatar"],
+    ["th","ไทย Thai"], ["bo","བོད་སྐད་ Tibetan"], ["tr","Türkçe Turkish"], ["tk","Türkmen dili Turkmen"], ["uk","Українська Ukrainian"],
+    ["uz","O‘zbek Uzbek"], ["vi","Tiếng Việt Vietnamese"], ["cy","Cymraeg Welsh"], ["yi","ייִדיש Yiddish"], ["yo","Èdè Yorùbá Yoruba"]
   ];
   const TARGETS = [["hinglish","Hinglish (Roman Hindi)"], ["hi","हिन्दी Hindi (Devanagari)"], ...LANGS.filter(l => l[0] !== "auto").map(([c,n]) => [c, c === "en" ? "English" : n])];
   const langName = c => c === "hinglish" ? "Hinglish" : c === "hi" ? "Hindi" : (LANGS.find(l => l[0] === c) || [,"English"])[1].replace(/^\S+\s(?=[A-Z])/,"").replace(" only","").replace(/\s*\(.*\)$/,"");
@@ -587,6 +624,8 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   window.WisprOnResume = () => { S = JSON.parse(N.getSettings()); applyTheme(); route(); loadH(); };
   const stopTeach = () => { if (!teaching) return; teaching = false; N.cancelRec(); $("teachBtn").textContent = "Say it"; $("teachMsg").textContent = ""; };
   window.WisprBack = () => {
+    if ($("aiDlg").open) { $("aiDlg").close(); return true; }
+    if ($("speaksDlg").open) { $("speaksDlg").close(); return true; }
     if ($("newsDlg").open) { $("newsDlg").close(); return true; }
     if ($("settings").open) { $("settings").close(); return true; }
     if (recording) { cancel(); return true; }
@@ -606,6 +645,17 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
 
   /* ---------- UI setup ---------- */
   const fill = (sel, list, val) => { sel.innerHTML = list.map(([c,n]) => `<option value="${c}">${n}</option>`).join(""); sel.value = val; };
+  function askSpeaks(){
+    const mine = String(S.speaks || "hi,en").split(",");
+    $("speaksList").innerHTML = [["hi","Hindi / Hinglish"], ["en","English"], ...LANGS.filter(l => !["auto","en"].includes(l[0]))]
+      .map(([c,n]) => `<label><input type="checkbox" value="${c}"${mine.includes(c) ? " checked" : ""}> ${n}</label>`).join("");
+    $("speaksDlg").showModal();
+  }
+  $("speaksOk").onclick = () => {
+    set("speaks", [...$("speaksList").querySelectorAll(":checked")].map(i => i.value).join(",")); set("askedSpeaks", true); $("speaksDlg").close();
+  };
+  $("speaksBtn").onclick = askSpeaks;
+  if (!S.askedSpeaks) askSpeaks();
   fill($("lang"), LANGS, S.lang); fill($("target"), TARGETS, S.target);
   $("lang").onchange = e => { set("lang", e.target.value); writesIn(); };
   function writesIn(){
@@ -853,13 +903,19 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     $("recent").innerHTML = H.map((h,i) => {
       if (h.status === "ok") return `<li><button data-i="${i}"><p>${esc(h.text)}</p><small>${ago(h.t)}</small></button></li>`;
       if (h.status === "pending" && Date.now() - h.t < 180000) return `<li class="pend"><button disabled><p>Writing it down…</p><small>${ago(h.t)}</small></button></li>`;
-      return `<li class="fail"><button data-retry="${i}"><p>${esc(h.err || "Didn't finish. Audio is saved.")}</p><small>Tap to retry</small></button></li>`;
+      return `<li class="fail"><button data-retry="${i}"><p>${esc(h.err || "Didn't finish. Audio is saved.")}</p><small>Tap to retry</small></button><button class="listen" data-play="${i}">▶ Listen to your recording</button></li>`;
     }).join("");
     $("emptyNote").classList.toggle("hidden", H.length > 0);
     $("clearHist").classList.toggle("hidden", !H.length);
   }
   $("recent").onclick = async e => {
     const b = e.target.closest("button"); if (!b || b.disabled) return;
+    if (b.dataset.play !== undefined){
+      const a = N.getAudio(H[b.dataset.play].id); if (!a) return toast("No audio saved");
+      const p = document.createElement("audio"); p.controls = true; p.autoplay = true;
+      p.src = `data:audio/${a.startsWith("UklGR") ? "wav" : a.startsWith("GkXf") ? "webm" : "mp4"};base64,${a}`;
+      b.replaceWith(p); return;
+    }
     if (b.dataset.retry !== undefined){
       const h = H[b.dataset.retry]; if (!h || busy || recording) return;
       busy = true; setState("work");
@@ -901,9 +957,38 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     $("hindiSw").checked = !!S.deva; writesIn();
     renderPerms();
     fillKey();
+    showBackup();
     dlg.showModal();
   };
   // One box: the saved key sits in it (dots), pasting over it saves the new one.
+  const showBackup = () => {
+    S = JSON.parse(N.getSettings());
+    showQuota(false);
+    for (const b of backups) {
+      $(b.id).value = "";
+      $(b.id).placeholder = S[b.has] ? "Saved. Paste a new key to replace it" : b.hint;
+      $(b.id + "Status").textContent = "";
+    }
+  };
+  const backups = [
+    { id: "key2", save: "groq2", has: "hasBackup", hint: "gsk_…", ok: v => v.startsWith("gsk_") && v !== N.revealKey(), bad: "Paste a different Groq key, starting with gsk_" },
+    { id: "gkey", save: "google", has: "hasGoogle", hint: "Paste your Google AI Studio key", ok: v => !v.startsWith("gsk_") && !/\s/.test(v), bad: "That isn't a Google key" },
+  ];
+  for (const b of backups) {
+    const msg = (cls, m) => { $(b.id + "Status").className = "status " + cls; $(b.id + "Status").textContent = m; };
+    // Saves what is in the box; false if it is not a usable key.
+    const save = () => {
+      const v = $(b.id).value.trim();
+      if (!v) return true;
+      if (!b.ok(v)) { msg("err", b.bad); return false; }
+      N.aiSave(b.save, v); showBackup(); msg("ok", "Key saved ✓");
+      return true;
+    };
+    $(b.id).onchange = save;
+    $(b.id + "Save").onclick = () => { if (save()) S[b.has] ? msg("ok", "Key saved ✓") : msg("err", "Paste the key first."); };
+    $(b.id + "Test").onclick = () => { if (save()) S[b.has] ? testSaved(b.id, msg) : msg("err", "No key saved yet."); };
+    $(b.id + "Remove").onclick = () => { N.aiSave(b.save, ""); showBackup(); msg("ok", "Key removed"); };
+  }
   const peekKey = on => { $("keyEdit").type = on ? "text" : "password"; $("keyShow").textContent = on ? "Hide" : "Show"; };
   const fillKey = () => { $("keyEdit").value = S.hasKey ? N.revealKey() : ""; peekKey(false); };
   $("keyShow").onclick = () => peekKey($("keyEdit").type === "password");
@@ -920,6 +1005,25 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   $("keyEdit").onpaste = () => setTimeout(saveKey, 0);
   $("keyEdit").onchange = saveKey;
   $("keyEdit").onkeydown = e => { if (e.key === "Enter") saveKey(); };
+  const keyMsg = (cls, m) => { $("keyEditStatus").className = "status " + cls; $("keyEditStatus").textContent = m; };
+  $("keyConnect").onclick = () => {
+    const v = $("keyEdit").value.trim();
+    if (v && !(S.hasKey && v === N.revealKey())) return saveKey();
+    $("keyEdit").value = ""; $("keyEdit").focus(); keyMsg("", "Paste the new key here. The old one stays until the new one is accepted.");
+  };
+  const showQuota = async live => {
+    if (live) $("usage").textContent = "Checking…";
+    try { $("usage").textContent = await call(id => N.quota(id, live)); } catch (e) { $("usage").textContent = e.message; }
+  };
+  $("quotaRefresh").onclick = () => showQuota(true);
+  const testSaved = async (which, msg) => {
+    msg("wait", "Testing with Groq…");
+    try {
+      const r = await call(id => N.testKey(id, which));
+      r === "unreachable" ? msg("err", "Couldn't reach Groq. Check the internet and test again.") : msg("ok", "Key works ✓");
+    } catch (e) { msg("err", e.message); }
+  };
+  $("keyTest").onclick = () => S.hasKey ? testSaved("", keyMsg) : keyMsg("err", "No key saved yet.");
   dlg.addEventListener("close", () => { stopTeach(); $("keyEdit").value = ""; peekKey(false); });
   // close as softly as it opens (X, tap outside, back button)
   const closeSheet = () => { dlg.classList.add("closing"); setTimeout(() => { dlg.classList.remove("closing"); dlg.close(); }, 240); };
@@ -993,6 +1097,66 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   const seeNews = () => { localStorage.setItem("seenNews", ver); $("newsCard").classList.add("hidden"); };
   $("newsOk").onclick = () => { seeNews(); $("newsDlg").close(); };
   $("newsCardOk").onclick = seeNews;
+  if (N.aiState) { // phone only
+    let ai = {};
+    const names = { gpt: "ChatGPT", or: "OpenRouter", cx: "Your server", groq: "Groq" };
+    const show = (note, ok) => {
+      ai = JSON.parse(N.aiState());
+      const id = ai.provider, el = $("aiStatus");
+      document.querySelectorAll("[data-ai]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ai === id)));
+      document.querySelectorAll("[data-pane]").forEach(p => p.hidden = p.dataset.pane !== id);
+      document.querySelectorAll("#aiDlg [data-key]").forEach(i => {
+        if (i === document.activeElement) return;
+        if (i.type === "password") { i.value = ""; if (ai[i.dataset.key === "orKey" ? "or" : i.dataset.key === "cxKey" ? "cx" : i.dataset.key === "google" ? "google" : "groq"]) i.placeholder = "Saved ✓"; }
+        else i.value = ai[i.dataset.key] || "";
+      });
+      el.textContent = note || (ai[id] ? names[id] + " is connected ✓" : names[id] + " is not connected");
+      el.classList.toggle("bad", ok === false);
+      $("aiAll").checked = !!ai.aiAll;
+      $("aiForget").hidden = !ai[id] || id === "groq";
+    };
+    const fill = list => {
+      const now = ai[ai.provider + "Model"] || "";
+      const all = now && !list.includes(now) ? [now, ...list] : list;
+      $("aiPick").replaceChildren(new Option("Automatic", ""), ...all.map(m => new Option(m.endsWith(":free") ? m + " (free)" : m, m)));
+      $("aiPick").value = now;
+    };
+    let asked = false;
+    const load = () => { fill([]); if (N.aiModels) N.aiModels(ai.provider); };
+    window.WisprModelList = (id, list) => {
+      if (id !== ai.provider) return;
+      fill(list);
+      if (!list.length && asked) show("No model list. Connect first, then Refresh.", false);
+      asked = false;
+    };
+    $("aiRefresh").onclick = e => { e.preventDefault(); asked = true; show("Fetching models…"); load(); };
+    $("aiPick").onchange = e => { N.aiSave(ai.provider + "Model", e.target.value); show("Saved ✓"); };
+    const open = () => { show(); load(); if (!$("aiDlg").open) $("aiDlg").showModal(); };
+    window.WisprOpenAi = open;
+    window.WisprAi = json => { const s = JSON.parse(json); show(s.note, s.ok); if (s.note && s.ok) load(); };
+    $("aiCard").classList.remove("hidden");
+    $("aiCard").onclick = open;
+    $("aiSet").classList.remove("hidden");
+    $("aiSet").onclick = () => { $("settings").close(); open(); };
+    $("aiClose").onclick = () => $("aiDlg").close();
+    $("aiTabs").onclick = e => { const b = e.target.closest("button"); if (b) { N.aiSave("aiProvider", b.dataset.ai); show(); load(); } };
+    $("aiDlg").addEventListener("change", e => { const k = e.target.dataset.key; if (k) { N.aiSave(k, e.target.value); e.target.blur(); show("Saved ✓"); load(); } });
+    $("aiAll").onchange = e => { N.aiSave("aiAll", e.target.checked ? "1" : ""); show("Saved ✓"); };
+    $("aiDlg").addEventListener("click", e => {
+      const d = e.target.dataset;
+      if (d.url) { e.preventDefault(); N.aiLink(d.url); }
+      else if (d.save) {
+        const i = $("aiDlg").querySelector('[data-key="orKey"]');
+        if (i.value) N.aiSave("orKey", i.value);
+        N.aiSave("aiProvider", d.save); show("Testing…"); N.aiTest(d.save);
+      }
+      else if (d.connect) { show("Finish signing in in the browser…"); N.aiConnect(d.connect); }
+      else if ("paste" in d) { e.preventDefault(); const i = e.target.parentNode.querySelector("input"); const t = N.aiPaste(); if (!t) return show("Copy it first", false); N.aiSave(i.dataset.key, t); show("Saved ✓"); load(); }
+    });
+    $("aiTest").onclick = () => { show("Testing…"); N.aiTest(ai.provider); };
+    $("aiForget").onclick = () => { N.aiForget(ai.provider); show(); };
+    if (N.aiWanted()) open();
+  }
   $("newsOpen").onclick = () => $("newsDlg").showModal();
   if (!S.hasKey) seeNews(); else if (localStorage.getItem("seenNews") !== ver) {
     $("newsBody").append(...[...$("newsDlg").querySelectorAll("h3, ul.news")].map(e => e.cloneNode(true)));

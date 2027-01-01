@@ -63,7 +63,15 @@ function parseRateLimit(headers) {
   return { ms: DEFAULT_REPROBE_MS, isDaily: false };
 }
 
-module.exports = {
+/** [cooldown id, model, key]: each model on the main key, then on the backup one, which has its own limit if it is another account. */
+function routes(st, key, models) {
+  const k2 = st.str("key2");
+  const backup = k2 && k2 !== key && !st.str("baseUrl") ? k2 : null;
+  const all = new Map(models.flatMap((m) => [[m, [m, m, key]], ...(backup ? [[`${m}#backup`, [`${m}#backup`, m, backup]]] : [])]));
+  return preferHealthy([...all.keys()]).map((id) => all.get(id));
+}
+
+module.exports = { routes,
   MAX_COOLDOWN_MS,
   isInCooldown,
   setCooldown,

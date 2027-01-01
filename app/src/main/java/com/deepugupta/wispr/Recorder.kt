@@ -44,8 +44,15 @@ class Recorder(private val ctx: Context) {
     fun start(): Boolean {
         if (mr != null) return true
         silent = true
-        for (c in configs) if (tryStart(c)) return true
+        for (c in configs) if (tryStart(c)) { warmUp(); return true }
         return false
+    }
+
+    /** Opens the connection while you speak, so the first message doesn't pay for it (or time out). */
+    private fun warmUp() {
+        val st = Store.get(ctx)
+        val key = st.apiKey.ifBlank { return }
+        Thread { runCatching { Groq.verify(key, st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }) } }.start()
     }
 
     private fun tryStart(c: Cfg): Boolean {

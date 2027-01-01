@@ -12,3 +12,12 @@ Third-party components (bundled via Gradle, each under the Apache License 2.0):
   - OkHttp (Square, Inc.)
   - AndroidX WebKit (The Android Open Source Project)
 Speech and AI features call the Groq API (groq.com) with the user's own key.
+
+The "advanced" keyboard word list (app/src/advanced/assets/dict/en.txt) is derived from the Android Open Source Project
+LatinIME en_US word list, Copyright (c) The Android Open Source Project, Apache License 2.0.
+
+Keyboard layouts and accents for extra languages (kb/MoreLangs.kt) come from FlorisBoard,
+Copyright the FlorisBoard contributors, Apache License 2.0.
+
+On-phone speech recognition: tinyasr (https://github.com/dkaraush/tinyasr), Apache-2.0, models included.
+Voice activity detection: Silero VAD, MIT. Test clip: Google FLEURS, CC BY 4.0.

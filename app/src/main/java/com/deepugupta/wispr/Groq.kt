@@ -73,11 +73,14 @@ object Groq {
         return k.filter { it.code in 33..126 }
     }
 
-    private fun exec(req: Request): String {
+    private fun exec(req: Request, seconds: Long = 0): String {
         var waitMs = 0L
         var isDaily = false
         val (code, body) = try {
-            http.newCall(req).execute().use { r ->
+            http.newCall(req).apply { if (seconds > 0) timeout().timeout(seconds, TimeUnit.SECONDS) }.execute().use { r ->
+                val left = r.header("x-ratelimit-remaining-requests")
+                val limit = r.header("x-ratelimit-limit-requests")
+                if (left != null && limit != null) onQuota(req.url.encodedPath.endsWith("/transcriptions"), "$left/$limit")
                 if (r.code == 429) {
                     val rl = CooldownManager.parseRateLimit(
                         r.header("x-ratelimit-remaining-requests"),
@@ -93,7 +96,11 @@ object Groq {
         } catch (e: IOException) {
             throw GroqError("Couldn't reach AI provider. Check your internet.", true)
         }
-        if (code in 200..299) return body
+        if (code in 200..299) {
+            val path = req.url.encodedPath
+            if (path.endsWith("/transcriptions")) onUse(true) else if (path.endsWith("/completions")) onUse(false)
+            return body
+        }
         val err = runCatching { JSONObject(body).getJSONObject("error") }.getOrNull()
         val apiMsg = err?.optString("message")?.takeIf { it.isNotBlank() }
         val apiCode = err?.optString("code").orEmpty()
@@ -106,7 +113,8 @@ object Groq {
             code == 401 -> GroqError("Provider didn't accept this key (401). ${apiMsg ?: "It may be deleted or mistyped."}", false, auth = true, code = code)
             code == 403 -> GroqError("Provider blocked the request (403). ${apiMsg ?: "Your account or network may be restricted."} Turn off VPN / try mobile data.", false, auth = true, code = code)
             code == 429 && dailyFlag ->
-                GroqError("Today's free limit for this model is used up. Switching to fallback model…", false, code = code, retryAfterMs = waitMs, isDailyLimit = true)
+                // 60 s is the parser's "unknown", so no time is claimed then
+                GroqError("Daily free limit used up.${if (waitMs > 60_000) " Try again in ${waitMs / 3_600_000}h ${waitMs / 60_000 % 60}m." else ""}", false, code = code, retryAfterMs = waitMs, isDailyLimit = true)
             code == 429 -> GroqError("Free-plan rate limit hit, cooling down…", true, code = code, retryAfterMs = waitMs, isDailyLimit = false)
             code == 413 -> GroqError("Too big for provider. Try a shorter recording / smaller text.", false, code = code)
             code == 408 || code in 500..599 -> GroqError("Provider is busy right now.", true, code = code)
@@ -120,8 +128,13 @@ object Groq {
     private fun get(key: String, path: String, baseUrl: String = DEFAULT_BASE): String =
         exec(Request.Builder().url(normalizeBase(baseUrl) + path).header("Authorization", "Bearer $key").get().build())
 
-    private fun postJson(key: String, path: String, body: JSONObject, baseUrl: String = DEFAULT_BASE): String =
-        exec(Request.Builder().url(normalizeBase(baseUrl) + path).header("Authorization", "Bearer $key").post(body.toString().toRequestBody(JSON_TYPE)).build())
+    private fun postJson(key: String, path: String, body: JSONObject, baseUrl: String = DEFAULT_BASE, seconds: Long = 0): String =
+        exec(Request.Builder().url(normalizeBase(baseUrl) + path).header("Authorization", "Bearer $key").post(body.toString().toRequestBody(JSON_TYPE)).build(), seconds)
+
+    /** Told about every answered request (true: voice), for the usage count. */
+    var onUse: (Boolean) -> Unit = {}
+    /** Told what the provider says is left today, as "left/limit". */
+    var onQuota: (Boolean, String) -> Unit = { _, _ -> }
 
     fun verify(key: String, baseUrl: String = DEFAULT_BASE) { get(key, "models", baseUrl) }
 
@@ -141,7 +154,7 @@ object Groq {
      * Transcribes audio using verbose_json (for Whisper models) so TranscriptCore can inspect
      * segment-level no_speech_prob and filter silence hallucinations accurately.
      */
-    fun transcribe(key: String, audio: ByteArray, model: String, lang: String, prompt: String?, baseUrl: String = DEFAULT_BASE, force: String? = null): String {
+    fun transcribe(key: String, audio: ByteArray, model: String, lang: String, prompt: String?, baseUrl: String = DEFAULT_BASE, force: String? = null, speaks: String = ""): String {
         val fmt = TranscriptCore.responseFormat(model)
         val wav = audio.size > 4 && String(audio, 0, 4) == "RIFF" // a quiet recording that Louder turned up
         val b = MultipartBody.Builder().setType(MultipartBody.FORM)
@@ -149,13 +162,13 @@ object Groq {
             .addFormDataPart("model", model)
             .addFormDataPart("response_format", fmt)
             .addFormDataPart("temperature", "0")
-        val wl = force ?: when (lang) { "auto", "or", "en", "hi", "hinglish" -> null; else -> lang }
+        val wl = force ?: when (lang) { "bho", "hinglish" -> "hi"; "auto", "or", "en", "hi" -> null; else -> lang }
         if (wl != null) b.addFormDataPart("language", wl)
         if (!prompt.isNullOrBlank()) b.addFormDataPart("prompt", prompt)
         val req = Request.Builder().url(normalizeBase(baseUrl) + "audio/transcriptions")
             .header("Authorization", "Bearer $key").post(b.build()).build()
-        val body = exec(req)
-        val again = if (force == null) TranscriptCore.retryLanguage(body, lang) else null
+        val body = exec(req, minOf(180L, 20 + audio.size / 8000L)) // allows an 8 KB/s uplink, not 3 minutes of silence
+        val again = if (force == null) TranscriptCore.retryLanguage(body, lang, speaks) else null
         if (again != null) return transcribe(key, audio, model, lang, prompt, baseUrl, again)
         return try {
             TranscriptCore.parseTranscriptionResponse(body, prompt)
@@ -165,12 +178,14 @@ object Groq {
     }
 
     /** Dictation clean-up / translation: one system prompt + the dictated text. */
-    fun chat(key: String, model: String, system: String, text: String, baseUrl: String = DEFAULT_BASE): String {
+    fun chat(key: String, model: String, system: String, text: String, baseUrl: String = DEFAULT_BASE, quick: Boolean = false): String {
         val msgs = JSONArray()
             .put(JSONObject().put("role", "system").put("content", system))
             .put(JSONObject().put("role", "user").put("content", "<dictation>\n$text\n</dictation>"))
-        val maxOut = (text.length * 2 + 1536).coerceAtMost(4096)
-        return complete(key, model, msgs, 0.1, maxOut, baseUrl)
+        // a small ceiling: the free plan counts it against the per-minute limit
+        val maxOut = (text.length + 1024).coerceAtMost(4096)
+        val seconds = if (quick) (12 + text.length / 200L).coerceAtMost(25) else 0
+        return complete(key, model, msgs, 0.0, maxOut, baseUrl, seconds, whole = true)
     }
 
     /** Edit Mode: transform selected text with a spoken voice command. */
@@ -180,16 +195,23 @@ object Groq {
             .put(JSONObject().put("role", "system").put("content", Prompts.COMMAND_MODE))
             .put(JSONObject().put("role", "user").put("content", userMsg))
         val maxOut = (selectedText.length * 2 + 768).coerceIn(512, 4096)
-        return complete(key, model, msgs, 0.2, maxOut, baseUrl)
+        return complete(key, model, msgs, 0.2, maxOut, baseUrl, whole = true)
     }
 
     /**
      * Any chat/completions call. Sends optional reasoning params first and retries without them if refused.
      */
-    fun complete(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, baseUrl: String = DEFAULT_BASE): String = try {
-        completeOnce(key, model, messages, temperature, maxTokens, extras = true, baseUrl = baseUrl)
+    fun complete(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, baseUrl: String = DEFAULT_BASE, seconds: Long = 0, whole: Boolean = false): String = try {
+        completeOnce(key, model, messages, temperature, maxTokens, extras = true, baseUrl = baseUrl, seconds = seconds, whole = whole)
     } catch (e: GroqError) {
-        if (e.badParam) completeOnce(key, model, messages, temperature, maxTokens, extras = false, baseUrl = baseUrl) else throw e
+        if (e.badParam) completeOnce(key, model, messages, temperature, maxTokens, extras = false, baseUrl = baseUrl, seconds = seconds, whole = whole) else throw e
+    }
+
+    /** Chat on any OpenAI-compatible server: only the fields they all accept. */
+    fun plain(key: String, model: String, messages: JSONArray, baseUrl: String, maxTokens: Int = 0): String {
+        val body = JSONObject().put("model", model).put("messages", messages)
+        if (maxTokens > 0) body.put("max_tokens", maxTokens) // else OpenRouter reserves the model's maximum and asks for credits
+        return reply(postJson(key, "chat/completions", body, baseUrl))
     }
 
     /** A chat answer that looks things up on the web first. */
@@ -206,20 +228,22 @@ object Groq {
         }
     }
 
-    private fun completeOnce(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, extras: Boolean, baseUrl: String): String {
+    private fun completeOnce(key: String, model: String, messages: JSONArray, temperature: Double, maxTokens: Int, extras: Boolean, baseUrl: String, seconds: Long, whole: Boolean): String {
         val p = JSONObject().put("model", model).put("messages", messages)
             .put("temperature", temperature).put("max_completion_tokens", maxTokens)
         if (extras) {
-            if (model.startsWith("openai/gpt-oss")) p.put("reasoning_effort", if (model.endsWith("120b")) "medium" else "low")
+            if (model.startsWith("openai/gpt-oss")) p.put("reasoning_effort", "low")
             if (model.startsWith("qwen/")) p.put("reasoning_format", "hidden")
         }
-        return reply(postJson(key, "chat/completions", p, baseUrl))
+        return reply(postJson(key, "chat/completions", p, baseUrl, seconds), whole)
     }
 
-    private fun reply(body: String): String {
-        val out = try {
-            JSONObject(body).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content")
-        } catch (e: Exception) { throw GroqError("Provider sent a bad reply.", true) }
+    /** [whole]: a reply cut at the token limit is an error, never half a dictation. */
+    private fun reply(body: String, whole: Boolean = false): String {
+        val choice = try { JSONObject(body).getJSONArray("choices").getJSONObject(0) }
+        catch (e: Exception) { throw GroqError("Provider sent a bad reply.", true) }
+        if (whole && choice.optString("finish_reason") == "length") throw GroqError("The AI reply was cut off.", false)
+        val out = choice.optJSONObject("message")?.optString("content") ?: throw GroqError("Provider sent a bad reply.", true)
         val clean = out.replace(Regex("<think>[\\s\\S]*?</think>"), "").trim()
         if (clean.isEmpty()) throw GroqError("Provider sent an empty reply.", true)
         return clean

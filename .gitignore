@@ -14,3 +14,7 @@ desktop/renderer/
 
 !desktop/build/
 desktop/smoke/
+
+# built by scripts/build-asr.sh
+app/src/main/assets/asr/
+app/src/main/jniLibs/

@@ -9,7 +9,10 @@ const crypto = require("./crypto");
 const { Store } = require("./store");
 const Engine = require("./engine");
 const Assistant = require("./assistant");
+const Ai = require("./ai");
 const Groq = require("./groq");
+const Asr = require("./asr");
+const Gemini = require("./gemini");
 const { GroqError } = Groq;
 const Models = require("./models");
 const Updater = require("./updater");
@@ -388,7 +391,7 @@ async function syncModels() {
 }
 
 // ---------- bridge (same method names as the Android WebView bridges) ----------
-const publicSettings = () => st.publicJson({ version: VERSION, owner: "Deepu Gupta" });
+const publicSettings = () => st.publicJson({ version: VERSION, owner: "Deepu Gupta", asrOk: Asr.available() });
 const reply = (wc, id) => (ok, text) => { if (!wc.isDestroyed()) wc.send("cb", id, ok, text); };
 const status = (wc, id) => (m) => { if (!wc.isDestroyed()) wc.send("status", id, m); };
 
@@ -399,6 +402,7 @@ const common = {
     try { value = JSON.parse(v); } catch { return false; }
     if (k === "hotkey" || k === "panelKey") return typeof value === "string" && setShortcut(k, value);
     const ok = st.putFromUi(k, value);
+    if (ok && k === "asr" && value) Asr.warm();
     if (ok && k === "autostart") applyAutostart(!!value);
     return ok;
   },
@@ -406,14 +410,52 @@ const common = {
   copy(text) { clipboard.writeText(String(text)); return true; },
 };
 
+const aiState = (note, ok) => JSON.stringify({
+  provider: st.str("aiProvider"), gpt: Ai.signedIn(st), or: !!st.str("orKey"), cx: !!st.str("cxUrl"), groq: !!st.apiKey,
+  google: !!st.str("gkey"), googleModel: st.str("googleModel"), aiAll: st.bool("aiAll"),
+  groqModel: st.str("chatModel"), gptModel: st.str("gptModel"), orModel: st.str("orModel"), cxUrl: st.str("cxUrl"), cxModel: st.str("cxModel"), note, ok,
+});
+const toPage = (wc, code) => { if (!wc.isDestroyed()) wc.send("js", code); };
+const aiJob = async (wc, done, work) => {
+  let note = done, ok = true;
+  try { await work(); } catch (e) { note = e.message || "Failed"; ok = false; }
+  toPage(wc, `window.WisprAi&&WisprAi(${JSON.stringify(aiState(note, ok))})`);
+};
+const aiBridge = {
+  aiState: () => aiState(),
+  aiWanted: () => false,
+  aiPaste: () => clipboard.readText(),
+  aiLink: (url) => { if (String(url).startsWith("https://")) shell.openExternal(url); },
+  aiSave(key, value) {
+    const v = String(value).trim();
+    if (key === "groq") { if (v) st.apiKey = v; }
+    else if (key === "groq2") st.put("key2", v);
+    else if (key === "google") st.put("gkey", v);
+    else if (key === "aiAll") st.put("aiAll", v === "1");
+    else if (key === "orKey" || key === "cxKey") { if (v) st.put(key, v); }
+    else if (key === "groqModel") { if (v) st.put("chatModel", v); }
+    else if (["aiProvider", "googleModel", "gptModel", "orModel", "cxUrl", "cxModel"].includes(key)) st.put(key, v);
+  },
+  aiForget(id) { for (const k of { gpt: ["gpt"], google: ["gkey"], or: ["orKey"], cx: ["cxUrl", "cxKey", "cxModel"] }[id] || []) st.put(k, ""); },
+  aiConnect: (id, wc) => aiJob(wc, "Connected ✓", () => Ai.signIn(st, id, (url) => shell.openExternal(url))),
+  aiTest: (id, wc) => aiJob(wc, "Working ✓ the model replied", () => Ai.test(st, id)),
+  async quota(id, live, wc) { reply(wc, id)(true, await Ai.quota(st, live)); },
+  async aiModels(id, wc) {
+    const list = await Ai.models(st, id).catch(() => []);
+    toPage(wc, `window.WisprModelList&&WisprModelList(${JSON.stringify(id)},${JSON.stringify(list)})`);
+  },
+};
+
 let clips;
 const bridge = {
   main: {
     ...common,
+    ...aiBridge,
     perms: () => JSON.stringify(perms()),
     requestPerm: requestPerm,
     notice: () => NOTICE,
     getHistory: () => st.historyJson(),
+    getAudio: (id) => { try { return crypto.decrypt(fs.readFileSync(st.audioPath(id))).toString("base64"); } catch { return ""; } },
     clearHistory: () => st.clearHistory(),
     share: (text) => { clipboard.writeText(String(text)); },
     removeKey: () => { st.apiKey = ""; },
@@ -436,6 +478,11 @@ const bridge = {
         if (e instanceof GroqError && e.retryable) { st.apiKey = key; done(true, "saved-unverified"); } // offline / Groq busy: first dictation re-checks
         else done(false, e.message || "Couldn't verify the key");
       }
+    },
+    async testKey(id, which, wc) {
+      const done = reply(wc, id);
+      try { await (which === "gkey" ? Gemini.verify(st.str(which)) : Groq.verify(which ? st.str(which) : st.apiKey, st.str("baseUrl") || undefined)); done(true, "ok"); }
+      catch (e) { e instanceof GroqError && e.retryable ? done(true, "unreachable") : done(false, e.message || "Couldn't verify the key"); }
     },
     async retry(itemId, id, wc) {
       const r = await Engine.retry(st, itemId, status(wc, id));
@@ -475,6 +522,8 @@ const bridge = {
 };
 
 const kindOf = (e) => BrowserWindow.fromWebContents(e.sender)?.kind;
+
+ipcMain.on("asr", (e) => { e.returnValue = st.bool("asr"); });
 
 ipcMain.on("sync", (e, name, args) => {
   const fn = bridge[kindOf(e)]?.[name];
@@ -539,6 +588,9 @@ app.on("window-all-closed", () => {}); // lives in the tray
 if (gotLock) app.whenReady().then(() => {
   crypto.init(app.getPath("userData"), require("electron").safeStorage);
   st = new Store(app.getPath("userData"));
+  Groq.usage.on = (voice) => st.countUse(voice);
+  Groq.usage.left = (voice, left) => st.put(voice ? "qVoice" : "qText", left);
+  if (st.bool("asr")) Asr.warm();
   clips = require("./clips").make(app.getPath("userData"), clipboard);
   setInterval(() => clips.poll(), 1000); // desktop systems have no "clipboard changed" event
   Engine.env.online = () => require("electron").net.isOnline();

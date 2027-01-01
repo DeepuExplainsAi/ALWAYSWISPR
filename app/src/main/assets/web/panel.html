@@ -11,7 +11,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data: https://static.klipy.com https://static1.klipy.com https://static2.klipy.com; connect-src https://api.klipy.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Wispr</title>
 <style>
 :root{
@@ -72,6 +72,10 @@ button{background:none;border:0;cursor:pointer}
 .big:disabled{opacity:.5}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .note{font-size:.78rem;color:var(--ink-3);margin-top:8px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{position:relative;height:62px;border-radius:14px;border:2px solid var(--line);font-size:1.6rem}
+.tile[aria-pressed="true"]{border-color:var(--ink);border-width:3px}
+.tile i{position:absolute;right:8px;bottom:8px;width:14px;height:14px;border-radius:50%}
 
 /* chat */
 #t-chat{display:flex;flex-direction:column;height:100%}
@@ -107,8 +111,36 @@ button{background:none;border:0;cursor:pointer}
 .words span{padding:3px 2px;border-radius:6px;cursor:pointer}
 .words span.x{background:var(--accent);color:#fff;text-decoration:line-through}
 .egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:2px}
-.egrid button{height:40px;font-size:1.45rem}
-#emojiDel{position:sticky;bottom:0;margin-top:8px;min-height:40px}
+.egrid button{height:44px;font-size:1.7rem;overflow:hidden}
+.airow{display:flex;gap:4px;margin-bottom:6px}
+.airow button{flex:1 1 auto;min-width:0;white-space:nowrap;min-height:30px;border-radius:999px;background:var(--sunk);font-size:.7rem;font-weight:700}
+.airow button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+#aiAccounts{flex:none;width:34px}
+.egrid h4{grid-column:1/-1;margin:8px 2px 2px;font-size:.75rem;color:var(--ink-3)}
+body.emo .top,body.emo .tabs{display:none}
+body.keys.chat .top,body.keys.chat .tabs,body.keys.clip .tabs{display:none}
+body.keys.chat .body{padding:8px 8px 8px}
+#aiClose{display:none;flex:none;width:34px}
+body.keys.chat #aiClose{display:block}
+#t-emoji{display:flex;flex-direction:column;height:100%}
+#t-emoji.hidden{display:none}
+.ebar{display:flex;gap:4px;flex:none}
+.egrid.media{display:block;columns:2;column-gap:6px}
+.egrid.media button{display:block;width:100%;height:auto;margin-bottom:6px;break-inside:avoid}
+.egrid.media img{display:block;width:100%;border-radius:8px}
+#ecats{overflow-x:auto}
+#ecats .word{flex:none;min-height:30px;padding:0 9px;font-size:.75rem}
+body.emo .card{border:0;border-radius:0}
+#ecats button:not(.word){filter:grayscale(1)}
+/* scrolling down gives the list the bottom bar's room, as Gboard does */
+#ebottom{height:40px;overflow:hidden;transition:height .15s}
+#ebottom.away{height:0}
+.ebar button{flex:1;min-height:40px;border-radius:999px;font-size:1.1rem;font-weight:700}
+.ebar button[aria-pressed="true"]{background:var(--sunk)}
+#emojiScroll{flex:1;min-height:0;overflow-y:auto}
+#tones{position:fixed;left:8px;right:8px;bottom:52px;display:flex;flex-wrap:wrap;justify-content:center;background:var(--sunk);border-radius:16px;padding:4px}
+#tones.hidden{display:none}
+#tones button{width:44px;height:44px;font-size:1.7rem}
 
 /* models */
 .mlist{display:grid;gap:6px}
@@ -130,6 +162,8 @@ button{background:none;border:0;cursor:pointer}
 .chip:nth-child(n+4),.clip:nth-child(n+4),#t-home>:nth-child(n+4){animation-delay:120ms}
 .m:last-child,.result{animation:rise .34s var(--ease) backwards}
 .chip[aria-pressed="true"],#webBtn[aria-pressed="true"]{animation:pop .3s var(--ease)}
+#thinking:not(.busy)::after{content:"…";display:inline-block;width:1.2em;overflow:hidden;vertical-align:bottom;animation:dots 1.2s steps(4) infinite}
+@keyframes dots{from{width:0}to{width:1.6em}}
 @keyframes rise{from{opacity:0;transform:translateY(8px) scale(.97)}}
 @keyframes pop{50%{transform:scale(1.07)}}
 @keyframes tabIn{from{opacity:0;transform:translateY(10px)}}
@@ -137,6 +171,7 @@ button{transition:transform .18s var(--ease),background-color .18s}
 button:active{transform:scale(.95)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <div class="card" role="dialog" aria-label="Wispr mini window">
@@ -170,6 +205,10 @@ button:active{transform:scale(.95)}
         <div><b>Hindi script (हिन्दी)</b><small id="hindiNote">Off = Hinglish: “kal meeting hai”</small></div>
         <input type="checkbox" class="switch" id="hindiSw" aria-label="Hindi script">
       </div>
+      <div class="row hidden" id="asrRow">
+        <div><b>ASR: recognise on this device</b><small>Hindi and Hinglish, works offline</small></div>
+        <input type="checkbox" class="switch" id="asrSw" aria-label="ASR on this device">
+      </div>
       <button class="big go" id="dictate" style="margin-top:6px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg><span id="dictLbl">Speak into the text box</span></button>
       <div class="two">
         <button class="big soft" data-go="edit">Edit text</button>
@@ -177,17 +216,20 @@ button:active{transform:scale(.95)}
       </div>
       <button class="big soft hidden" id="clipOpen" data-go="clip" style="margin-top:8px">Clipboard history</button>
       <p class="note">Wispr only adds text where your cursor is. It never deletes what's already in your note.</p>
-      <p class="note">🔒 Your API key and history are encrypted on this device. Audio and text are sent only to Groq, over encrypted HTTPS, for processing. No Wispr server, no account, no tracking.</p>
+      <p class="note">🔒 Your API key and history are encrypted on this device. Audio and text are sent to Groq over encrypted HTTPS; if you add a Google key, audio also goes to Google when Groq's limit is reached. GIF and sticker searches, where offered, go to KLIPY. No Wispr server, no account.</p>
     </section>
 
     <!-- CHAT -->
     <section id="t-chat" class="hidden">
+      <div class="airow hidden" id="airow"><button id="aiClose" aria-label="Back to keyboard">←</button><button data-ai="gpt">ChatGPT</button><button data-ai="google">Gemini</button><button data-ai="or">OpenRouter</button><button data-ai="cx">Custom</button><button data-ai="groq">Groq</button><button id="aiAccounts" aria-label="Set up and test">⚙</button></div>
+      <div class="chips hidden" id="aiModels" aria-label="Model"></div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <div class="vlive hidden" id="vlive" role="status"><i></i><span id="vliveT">Listening… 0:00</span></div>
       <div class="composer">
         <button class="cbtn mic" id="vbtn" aria-label="Speak your question" data-on="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></button>
-        <button class="cbtn mic" id="webBtn" aria-label="Search the web" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+        <button class="cbtn mic" id="webBtn" aria-label="Search the web" aria-pressed="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
         <textarea id="q" rows="1" placeholder="Ask anything…" aria-label="Message"></textarea>
+        <button class="cbtn mic delkey hidden" data-del aria-label="Delete">⌫</button>
         <button class="cbtn send" id="send" aria-label="Send" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
       </div>
     </section>
@@ -210,17 +252,28 @@ button:active{transform:scale(.95)}
       </div>
     </section>
 
+    <section id="t-theme" class="hidden"></section>
+
     <!-- EMOJI (opened by the keyboard's emoji key) -->
     <section id="t-emoji" class="hidden">
-      <div class="egrid" id="emojis"></div>
-      <button class="big soft" id="emojiDel">⌫ Delete</button>
+      <div class="ebar" id="ecats"></div>
+      <div id="emojiScroll"><div class="egrid" id="emojis"></div></div>
+      <div id="tones" class="hidden"></div>
+      <div class="ebar" id="ebottom">
+        <button id="emojiAbc">ABC</button>
+        <button data-kind="emoji" aria-label="Emoji" aria-pressed="true">☺</button>
+        <button data-kind="gifs" aria-label="GIF" aria-pressed="false">GIF</button>
+        <button data-kind="stickers" aria-label="Stickers" aria-pressed="false">▣</button>
+        <button data-kind="kao" aria-label="Text faces" aria-pressed="false">:-)</button>
+        <button id="emojiDel" data-del aria-label="Delete">⌫</button>
+      </div>
     </section>
 
     <!-- CLIPBOARD (opened by the keyboard's clipboard key) -->
     <section id="t-clip" class="hidden">
       <div class="lbl">Clipboard · tap to insert</div>
       <div id="clipList"></div>
-      <button class="big soft" id="clipClear" style="margin-top:10px">Clear all</button>
+      <button class="big soft" id="clipClear" style="margin-top:10px">Clear all (pinned stay)</button>
     </section>
 
     <!-- MODELS -->
@@ -236,12 +289,14 @@ button:active{transform:scale(.95)}
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="emoji.js"></script>
 <script>
 /* Wispr by Deepu Gupta. Copyright 2026 Deepu Gupta. SPDX-License-Identifier: Apache-2.0 */
 (() => {
   "use strict";
   const N = window.WisprPanel;
   if (!N) return;
+  if (location.hash === "#tab=emoji") { document.body.classList.add("emo"); document.getElementById("t-home").classList.add("hidden"); document.getElementById("t-emoji").classList.remove("hidden"); }
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   let S = JSON.parse(N.getSettings());
@@ -260,9 +315,22 @@ button:active{transform:scale(.95)}
   /* languages (same list as the app) */
   const LANGS = [
     ["auto","Auto detect"],["en","English"],["bn","বাংলা"],["ta","தமிழ்"],["te","తెలుగు"],
-    ["mr","मराठी"],["gu","ગુજરાતી"],["kn","ಕನ್ನಡ"],["ml","മലയാളം"],["pa","ਪੰਜਾਬੀ"],["or","ଓଡ଼ିଆ"],["as","অসমীয়া"],["ur","اردو"],
+    ["bho","भोजपुरी"],["mr","मराठी"],["gu","ગુજરાતી"],["kn","ಕನ್ನಡ"],["ml","മലയാളം"],["pa","ਪੰਜਾਬੀ"],["or","ଓଡ଼ିଆ"],["as","অসমীয়া"],["ur","اردو"],
     ["ne","नेपाली"],["sd","سنڌي"],["si","සිංහල"],["ar","العربية"],["es","Español"],["fr","Français"],["de","Deutsch"],["pt","Português"],
-    ["ru","Русский"],["zh","中文"],["ja","日本語"],["ko","한국어"],["id","Indonesia"]
+    ["ru","Русский"],["zh","中文"],["ja","日本語"],["ko","한국어"],["id","Indonesia"],
+    ["af","Afrikaans"], ["sq","Shqip"], ["am","አማርኛ"], ["hy","Հայերեն"], ["az","Azərbaycan"], ["ba","Башҡорт"],
+    ["eu","Euskara"], ["be","Беларуская"], ["bs","Bosanski"], ["br","Brezhoneg"], ["bg","Български"], ["my","မြန်မာ"],
+    ["yue","粵語"], ["ca","Català"], ["hr","Hrvatski"], ["cs","Čeština"], ["da","Dansk"], ["nl","Nederlands"],
+    ["et","Eesti"], ["fo","Føroyskt"], ["tl","Filipino"], ["fi","Suomi"], ["gl","Galego"], ["ka","Ქართული"],
+    ["el","Ελληνικά"], ["ht","Haitian Creole"], ["ha","Hausa"], ["haw","ʻŌlelo Hawaiʻi"], ["he","עברית"], ["hu","Magyar"],
+    ["is","Íslenska"], ["it","Italiano"], ["jv","Jawa"], ["kk","Қазақ тілі"], ["km","ខ្មែរ"], ["lo","ລາວ"],
+    ["la","Latin"], ["lv","Latviešu"], ["ln","Lingála"], ["lt","Lietuvių"], ["lb","Lëtzebuergesch"], ["mk","Македонски"],
+    ["mg","Malagasy"], ["ms","Melayu"], ["mt","Malti"], ["mi","Māori"], ["mn","Монгол"], ["no","Norsk"],
+    ["nn","Norsk nynorsk"], ["oc","Occitan"], ["ps","پښتو"], ["fa","فارسی"], ["pl","Polski"], ["ro","Română"],
+    ["sa","संस्कृत भाषा"], ["sr","Српски"], ["sn","ChiShona"], ["sk","Slovenčina"], ["sl","Slovenščina"], ["so","Soomaali"],
+    ["su","Basa Sunda"], ["sw","Kiswahili"], ["sv","Svenska"], ["tg","Тоҷикӣ"], ["tt","Татар"], ["th","ไทย"],
+    ["bo","བོད་སྐད་"], ["tr","Türkçe"], ["tk","Türkmen dili"], ["uk","Українська"], ["uz","O‘zbek"], ["vi","Tiếng Việt"],
+    ["cy","Cymraeg"], ["yi","ייִדיש"], ["yo","Èdè Yorùbá"]
   ];
   const TARGETS = [["hinglish","Hinglish"], ["hi","हिन्दी Hindi"], ...LANGS.filter(l => l[0] !== "auto")];
 
@@ -272,20 +340,28 @@ button:active{transform:scale(.95)}
     const on = el.querySelector('[aria-pressed="true"]'); if (on) on.scrollIntoView({inline:"center", block:"nearest"});
   }
 
+  /* ---------- keyboard themes ---------- */
   /* ---------- tabs ---------- */
   let tab = "home";
   function go(t){
+    mediaNo++; if (N.hideAd) N.hideAd(); // a late ad must not land on another tab
     tab = t;
     // leaving a tab never leaves the mic open
     if (vOn) stopVoice(true);
     if (editVoice) { editVoice = false; N.voiceCancel(); }
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
-    ["home","edit","chat","models","clip","emoji"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
+    ["home","edit","chat","models","clip","emoji","theme"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
     if (t === "home") renderHome();
     if (t === "edit") renderEdit();
-    if (t === "chat") renderChat();
+    if (t === "chat") { markAi(); renderChat(); const ask = N.takeAsk ? N.takeAsk() : ""; if (ask) { q.value = ask; send(); } }
     if (t === "models") renderModels();
     if (t === "clip") renderClip();
+    if (t === "theme" && N.openThemes) N.openThemes();
+    document.body.classList.toggle("emo", t === "emoji");
+    document.body.classList.toggle("keys", !!(N.canSearch && N.canSearch()));
+    document.body.classList.toggle("chat", t === "chat");
+    document.body.classList.toggle("clip", t === "clip");
+    if (t === "emoji") renderEmoji();
     if (t !== "chat") { $("q").blur(); }
   }
   document.querySelector(".tabs").onclick = e => { const b = e.target.closest("button"); if (b) go(b.dataset.tab); };
@@ -307,6 +383,8 @@ button:active{transform:scale(.95)}
     chips($("langChips"), LANGS, S.lang, v => set("lang", v));
     chips($("targetChips"), TARGETS, S.target, v => set("target", v));
     renderHindi();
+    $("asrRow").classList.toggle("hidden", !S.asrOk);
+    $("asrSw").checked = !!S.asr;
     $("dictLbl").textContent = N.hasTarget() ? "Speak into the text box" : "Speak (tap a text box first)";
   }
   function renderHindi(){
@@ -319,6 +397,7 @@ button:active{transform:scale(.95)}
     const on = e.target.checked; set("deva", on);
     renderHome(); toast(on ? "Hindi in Devanagari" : "Hindi in Hinglish (Roman)");
   };
+  $("asrSw").onchange = e => { set("asr", e.target.checked); toast(e.target.checked ? "ASR on" : "ASR off"); };
   $("dictate").onclick = () => N.dictate();
 
   /* ---------- chat ---------- */
@@ -328,7 +407,7 @@ button:active{transform:scale(.95)}
   function renderChat(extra){
     const box = $("msgs");
     if (!chat.length && !extra){
-      box.innerHTML = `<div class="empty"><b>Wispr AI</b>Chat on any screen with your Groq key. Type, or tap the mic and speak Hinglish, Hindi or any language.<div class="sugs">${SUGS.map(s => `<button class="chip" data-sug="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>`;
+      box.innerHTML = `<div class="empty"><b>Wispr AI</b>Chat on any screen with ChatGPT, OpenRouter or Groq. Type, or tap the mic and speak Hinglish, Hindi or any language.<div class="sugs">${SUGS.map(s => `<button class="chip" data-sug="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>`;
       return;
     }
     box.innerHTML = chat.map((m,i) => m.role === "user"
@@ -344,7 +423,7 @@ button:active{transform:scale(.95)}
     if (b.dataset.act === "copy") { N.copy(m.text); toast("Copied"); }
     else N.insert(m.text);
   };
-  let web = false;
+  let web = true;
   if (typeof N.searchChat !== "function") $("webBtn").classList.add("hidden");
   $("webBtn").onclick = () => { web = !web; $("webBtn").setAttribute("aria-pressed", String(web)); toast(web ? "Web search on" : "Web search off"); };
   const q = $("q");
@@ -355,13 +434,18 @@ button:active{transform:scale(.95)}
   q.addEventListener("blur", () => { if (typeof N.sourceText !== "function") N.keyboard(false); });
   q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
   $("send").onclick = send;
+  if (N.openAi) {
+    $("airow").classList.remove("hidden");
+    $("aiAccounts").onclick = () => N.openAi();
+    $("airow").onclick = e => { if (e.target.id === "aiClose") return $("close").onclick(); const id = e.target.dataset.ai; if (id) { set("aiProvider", id); markAi(); } };
+  }
   async function send(){
     const text = q.value.trim(); if (!text || chatBusy) return;
     chatBusy = true; q.value = ""; syncSend();
     chat.push({role:"user", text});
-    renderChat(`<div class="m w" id="thinking">${web ? "Searching the web…" : "Thinking…"}</div>`);
+    renderChat(`<div class="m w" id="thinking">${web ? "Searching the web" : "Thinking"}</div>`);
     try {
-      const a = await call(id => web ? N.searchChat(text, id) : N.chat(text, id), m => { const t = $("thinking"); if (t) t.textContent = m; });
+      const a = await call(id => web ? N.searchChat(text, id) : N.chat(text, id), m => { const t = $("thinking"); if (t) { t.textContent = m; t.classList.add("busy"); } });
       chat.push({role:"assistant", text:a});
       renderChat();
     } catch (e) {
@@ -494,20 +578,190 @@ button:active{transform:scale(.95)}
   $("cutWords").onclick = e => { if (e.target.tagName === "SPAN") e.target.classList.toggle("x"); };
 
   /* ---------- emoji (keyboard) ---------- */
-  const EMOJI = "😀 😃 😄 😁 😆 😅 😂 🤣 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😋 😛 😜 🤪 😝 🤗 🤭 🤫 🤔 😐 😑 😶 😏 😒 🙄 😬 😌 😔 😪 😴 😷 🤒 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🥳 😎 🤓 😕 😟 🙁 😮 😲 😳 🥺 😧 😨 😰 😢 😭 😱 😖 😣 😞 😓 😩 😫 😤 😡 😠 🤬 💀 👻 🤖 🙈 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💕 💯 💥 🔥 ✨ ⭐ 🎉 🎊 🎂 🎁 🏆 👍 👎 👌 ✌️ 🤞 🤟 🤙 👈 👉 👆 👇 ☝️ ✋ 👋 👏 🙌 🤝 🙏 💪 👀 🚀 ✅ ❌ ❓ ❗".split(" ");
-  $("emojis").innerHTML = EMOJI.map(e => `<button>${e}</button>`).join("");
-  $("emojis").onclick = e => { if (e.target.tagName === "BUTTON" && N.type) N.type(e.target.textContent); };
-  $("emojiDel").onclick = () => N.backspace && N.backspace();
+  const KAO = ":-) :-( ;-) :-D :-P :-O :-| :-/ :'( <3 ^_^ ^.^ -_- >_< T_T o_O ಠ_ಠ ¯\\_(ツ)_/¯ (╯°□°)╯︵┻━┻ ┬─┬ノ(º_ºノ) (ʘ‿ʘ) (◕‿◕) (づ｡◕‿‿◕｡)づ (¬‿¬) ʕ•ᴥ•ʔ (ง'̀-'́)ง (｡♥‿♥｡) (ಥ﹏ಥ) ᕙ(⇀‸↼)ᕗ \\(^o^)/".split(" ");
+  const seen = () => { try { return JSON.parse(localStorage.getItem("emojiRecent")) || []; } catch { return []; } };
+  // Newer emoji the phone's font cannot draw are left out: no empty boxes.
+  const pen = document.createElement("canvas").getContext("2d");
+  pen.font = "20px sans-serif";
+  const one = pen.measureText("😀").width;
+  // a glyph the font lacks is as wide as an unassigned code point; an unjoined sequence is wider than one emoji
+  const none = pen.measureText("\u{10FFFF}").width;
+  const drawable = e => { const w = pen.measureText(e).width; return w !== none && w < one * 1.5; };
+  let kind = "emoji", groups = null;
+  function emojiList(){
+    groups = groups || (window.EMOJI || []).map(([icon, name, list]) => [icon, name, list.map(x => x.split(" ")).filter(v => drawable(v[0]))]);
+    return groups;
+  }
+  const keys = (list, cls) => list.map(v => `<button${cls || ""} data-t="${esc(v.join(" "))}">${esc(v[0])}</button>`).join("");
+  // GIFs and stickers come from KLIPY; only builds that carry a key show the two buttons.
+  const klipy = N.klipyKey ? N.klipyKey() : "";
+  document.querySelectorAll('[data-kind="gifs"],[data-kind="stickers"]').forEach(b => b.hidden = !klipy);
+  const TAGS = ["Trending", "Happy", "LOL", "Love", "Sad", "Angry", "Wow", "Thank you", "Namaste", "Bollywood"];
+  let mediaNo = 0, media = [];
+  function who(){
+    try {
+      let id = localStorage.getItem("klipyUser");
+      if (!id) localStorage.setItem("klipyUser", id = Math.random().toString(36).slice(2));
+      return id;
+    } catch { return "wispr"; }
+  }
+  async function renderMedia(at){
+    const no = ++mediaNo, sort = kind;
+    const words = typeof at === "string" ? at : at ? TAGS[at] : "";
+    $("ecats").innerHTML = (N.canSearch && N.canSearch() ? `<button class="word" data-find="1" style="white-space:nowrap;flex:none">🔍 Search</button>` : "") + TAGS.map((t, i) => `<button class="word" data-at="${i}" aria-pressed="${i === at}">${t}</button>`).join("");
+    $("emojis").innerHTML = "<h4>Loading…</h4>";
+    const q = words ? `search?q=${encodeURIComponent(words)}&` : "trending?";
+    try {
+      const h = sort === "gifs" && N.adHeight ? N.adHeight() : 0; // one place only: the GIF tab
+      const ad = h ? `&ad-min-width=50&ad-max-width=${innerWidth}&ad-min-height=${h}&ad-max-height=${h}&ad-os=android` : "";
+      const r = await fetch(`https://api.klipy.com/api/v1/${encodeURIComponent(klipy)}/${sort}/${q}per_page=24&customer_id=${who()}${ad}`);
+      if (!r.ok) throw new Error(r.status);
+      const all = (await r.json()).data.data, list = all.filter(x => x.file);
+      if (no !== mediaNo) return;
+      const ad1 = h && N.showAd ? all.findIndex(x => x.type === "ad" && x.content) : -1;
+      media = list.map(x => ({ title: x.title, show: x.file.sm.webp.url, gif: x.file.md.gif.url, webp: x.file.md.webp.url }));
+      const cells = media.map((m, i) => `<button data-m="${i}" aria-label="${esc(m.title || "Image")}"><img src="${esc(m.show)}" alt="" loading="lazy"></button>`);
+      // KLIPY's own place in the results, spanning both columns.
+      if (ad1 >= 0) cells.splice(ad1, 0, `<div id="adSlot" style="column-span:all;height:${h}px;margin-bottom:6px"></div>`);
+      $("emojis").innerHTML = cells.join("");
+      if (ad1 >= 0) { N.showAd(all[ad1].content); moveAd(); }
+    } catch {
+      if (no !== mediaNo) return;
+      $("emojis").innerHTML = `<h4><button class="word">Could not load. Check the internet. ↻ Retry</button></h4>`;
+      $("emojis").querySelector("button").onclick = e => { e.stopPropagation(); renderMedia(at); };
+    }
+  }
+  // The ad is a separate native view (ad code must not see the bridge) that follows its slot.
+  function moveAd(){
+    const slot = $("adSlot");
+    if (!slot || !N.moveAd) return;
+    const view = $("emojiScroll").getBoundingClientRect();
+    N.moveAd(Math.round(slot.getBoundingClientRect().top - view.top), Math.round(view.top), Math.round(view.height));
+  }
+  $("emojiScroll").addEventListener("scroll", moveAd, { passive: true });
+  new ResizeObserver(moveAd).observe($("emojis"));
+  function renderEmoji(at){
+    mediaNo++;
+    if (N.hideAd) N.hideAd();
+    const found = N.takeSearch ? N.takeSearch() : "";
+    if (found) {
+      const s = JSON.parse(found);
+      kind = s.kind;
+      at = s.q;
+      document.querySelectorAll("[data-kind]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.kind === kind)));
+    }
+    const kao = kind === "kao", pictures = kind === "gifs" || kind === "stickers";
+    $("emojis").classList.toggle("media", pictures);
+    $("tones").classList.add("hidden");
+    $("ecats").classList.toggle("hidden", kao);
+    $("emojis").style.gridTemplateColumns = kao ? "1fr 1fr" : "";
+    if (pictures) renderMedia(at ?? 0);
+    else if (kao) $("emojis").innerHTML = KAO.map(k => `<button data-k="${esc(k)}">${esc(k)}</button>`).join("");
+    else {
+      // every section in one scroll, like Gboard; the icons above jump between them
+      const recent = ["🕘", "Recent", seen().map(e => [e])];
+      const parts = [recent, ...emojiList()].map((g, i) => [i - 1, ...g]).filter(g => g[3].length);
+      $("ecats").innerHTML = parts.map(([i, icon]) => `<button data-at="${i}">${icon}</button>`).join("");
+      const part = ([i, , name, list]) => `<h4 data-at="${i}">${esc(name)}</h4>` + keys(list);
+      $("emojis").innerHTML = parts.slice(0, 2).map(part).join("");
+      const no = mediaNo;
+      let n = 2;
+      const more = () => { if (no === mediaNo && n < parts.length) { $("emojis").insertAdjacentHTML("beforeend", part(parts[n++])); requestAnimationFrame(more); } };
+      requestAnimationFrame(more);
+    }
+    $("emojiScroll").scrollTop = 0;
+    $("ebottom").classList.remove("away");
+    markSection();
+  }
+  function markSection(){
+    if (kind !== "emoji") return;
+    const top = $("emojiScroll").getBoundingClientRect().top + 8;
+    const on = [...$("emojis").querySelectorAll("h4")].filter((h, i) => !i || h.getBoundingClientRect().top <= top).pop();
+    [...$("ecats").children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.at === on?.dataset.at)));
+  }
+  function typeEmoji(e){
+    if (!N.type) return;
+    N.type(e);
+    try { localStorage.setItem("emojiRecent", JSON.stringify([e, ...seen().filter(x => x !== e)].slice(0, 32))); } catch {}
+  }
+  let hold = 0, held = false;
+  const release = () => clearTimeout(hold);
+  $("emojis").onpointerdown = e => {
+    held = false;
+    const v = (e.target.dataset.t || "").split(" ");
+    if (v.length > 1) hold = setTimeout(() => { held = true; $("tones").innerHTML = v.map(x => `<button>${x}</button>`).join(""); $("tones").classList.remove("hidden"); }, 350);
+  };
+  $("emojis").onpointerup = $("emojis").onpointercancel = release;
+  // hidden after a short move down; back only after a longer move up, and always at the top
+  let turn = 0, last = 0; // turn: where the scroll last changed direction
+  $("emojiScroll").onscroll = () => {
+    release();
+    markSection();
+    const y = $("emojiScroll").scrollTop, bar = $("ebottom").classList;
+    if ((y - last) * (last - turn) < 0) turn = last;
+    last = y;
+    if (y <= 0 || turn - y > 60) bar.remove("away");
+    else if (y - turn > 16) bar.add("away");
+  };
+  $("emojis").oncontextmenu = e => e.preventDefault();
+  $("emojis").onclick = e => {
+    const d = e.target.closest("button")?.dataset || {};
+    if (d.m) { const m = media[+d.m]; N.sendMedia(kind, m.gif, m.webp); }
+    else if (d.k) { if (N.type) N.type(d.k); }
+    else if (d.t && !held) { $("tones").classList.add("hidden"); typeEmoji(d.t.split(" ")[0]); }
+  };
+  $("tones").onclick = e => { if (e.target.tagName !== "BUTTON") return; typeEmoji(e.target.textContent); $("tones").classList.add("hidden"); };
+  $("ecats").onclick = e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.find) N.startSearch(kind);
+    else if (kind === "emoji") {
+      const h = $("emojis").querySelector(`h4[data-at="${b.dataset.at}"]`);
+      if (!h) return;
+      $("emojiScroll").scrollTop += h.getBoundingClientRect().top - $("emojiScroll").getBoundingClientRect().top;
+      markSection();
+    } else renderEmoji(+b.dataset.at);
+  };
+  document.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => {
+    kind = b.dataset.kind;
+    document.querySelectorAll("[data-kind]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    renderEmoji();
+  });
+  $("emojiAbc").onclick = () => N.close();
+  // the keyboard's own delete key: hold to repeat, swipe left to cut words
+  document.querySelectorAll("[data-del]").forEach(b => {
+    if (!N.del) return;
+    b.classList.remove("hidden");
+    let down = false;
+    const end = (e, action) => { if (down) { down = false; N.del(action, e.clientX); } };
+    b.style.touchAction = "none";
+    b.onpointerdown = e => { if (e.button) return; down = true; b.setPointerCapture(e.pointerId); N.del(0, e.clientX); };
+    b.onpointermove = e => { if (down) N.del(2, e.clientX); };
+    b.onpointerup = e => end(e, 1);
+    b.onpointercancel = e => end(e, 3);
+    b.onclick = e => { if (!e.detail) { N.del(0, 0); N.del(1, 0); } }; // screen readers
+    b.oncontextmenu = e => e.preventDefault();
+  });
 
   /* ---------- clipboard (keyboard and PC) ---------- */
   function renderClip(){
     const list = JSON.parse(N.clips());
-    $("clipList").innerHTML = list.map((t,i) => `<div class="clip"><button class="ct" data-i="${i}"><span>${esc(t)}</span></button><button class="ibtn" data-del="${i}" aria-label="Remove">✕</button></div>`).join("")
-      || `<p class="note">Nothing yet. Text you copy shows up here.</p>`;
-    $("clipClear").classList.toggle("hidden", !list.length);
+    const pins = N.pins ? JSON.parse(N.pins()) : [];
+    $("clipList").innerHTML = list.map((t,i) => `<div class="clip"><button class="ct" data-i="${i}"><span>${esc(t)}</span></button>${N.pins ? `<button class="ibtn" data-pin="${i}" aria-label="Pin" aria-pressed="${pins.includes(t)}" style="opacity:${pins.includes(t) ? 1 : .35}">📌</button>` : ""}<button class="ibtn" data-del="${i}" aria-label="Remove">✕</button></div>`).join("")
+      || "";
+    const at = N.clipTimes ? JSON.parse(N.clipTimes()) : [];
+    [...$("clipList").children].forEach((el, i) => { el.dataset.at = at[i] || 0; el.dataset.pinned = +pins.includes(list[i]); });
+    const pics = N.images ? JSON.parse(N.images()) : [];
+    $("clipList").insertAdjacentHTML("afterbegin", pics.map(p => `<div class="clip" data-at="${p.at || 0}"><button class="ct" data-img="${esc(p.name)}"><img src="${esc(p.src)}" alt="Copied picture" style="max-height:90px;max-width:100%;border-radius:8px"></button><button class="ibtn" data-unimg="${esc(p.name)}" aria-label="Remove">✕</button></div>`).join(""));
+    $("clipList").append(...[...$("clipList").children].sort((a, b) => (b.dataset.pinned || 0) - (a.dataset.pinned || 0) || b.dataset.at - a.dataset.at));
+    if (!list.length && !pics.length) $("clipList").innerHTML = `<p class="note">Nothing yet. Text and pictures you copy show up here.</p>`;
+    $("clipClear").classList.toggle("hidden", !list.length && !pics.length);
     $("clipList").onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.del != null) { N.removeClip(list[+b.dataset.del]); renderClip(); }
+      if (b.dataset.img) N.sendImage(b.dataset.img);
+      else if (b.dataset.unimg) { N.removeImage(b.dataset.unimg); renderClip(); }
+      else if (b.dataset.pin != null) { N.pinClip(list[+b.dataset.pin]); renderClip(); }
+      else if (b.dataset.del != null) { N.removeClip(list[+b.dataset.del]); renderClip(); }
       else N.insert(list[+b.dataset.i]);
     };
   }
@@ -516,6 +770,23 @@ button:active{transform:scale(.95)}
   if (IME) {
     $("editSrc").readOnly = true; $("editOwn").classList.add("hidden");
     $("sizeBtn").classList.add("hidden"); $("q").readOnly = true;
+    if (N.startSearch && N.canSearch()) $("q").onclick = () => N.startSearch("ai"); // typed on the keys
+  }
+
+  function markAi(){
+    S = JSON.parse(N.getSettings());
+    document.querySelectorAll("#airow [data-ai]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ai === S.aiProvider)));
+    showModels();
+  }
+  async function showModels(){
+    const id = S.aiProvider, el = $("aiModels");
+    if (!N.aiModels) return;
+    el.classList.add("hidden");
+    const { cur, list } = JSON.parse(await call(cb => N.aiModels(id, cb)));
+    if (id !== S.aiProvider) return;
+    const ids = [...new Set([cur, ...list])].filter(m => /^[\w.:~\/-]+$/.test(m)).slice(0, 60);
+    el.classList.toggle("hidden", !ids.length);
+    chips(el, ids.map(m => [m, m]), cur, m => N.pickModel(id, m));
   }
 
   /* ---------- models ---------- */
@@ -542,7 +813,7 @@ button:active{transform:scale(.95)}
   loadModels(); renderHome(); syncSend();
   const h = new URLSearchParams(location.hash.slice(1));
   const t0 = h.get("tab");
-  go(["home","edit","chat","models","emoji"].includes(t0) || (t0 === "clip" && typeof N.clips === "function") ? t0 : "home");
+  go(["home","edit","chat","models","emoji","theme"].includes(t0) || (t0 === "clip" && typeof N.clips === "function") ? t0 : "home");
 })();
 </script>
 </body>

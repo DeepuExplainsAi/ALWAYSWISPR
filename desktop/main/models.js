@@ -5,16 +5,16 @@ const m = (id, label, note, kind, o = {}) => ({ id, label, note, kind, preview: 
 const ALL = [
   m("whisper-large-v3", "Whisper Large v3", "Most accurate, best for fast speech", "stt"),
   m("whisper-large-v3-turbo", "Whisper v3 Turbo", "Fastest", "stt"),
-  m("qwen/qwen3.8-27b", "Qwen 3.8 27B", "Best for Hinglish, translate and chat (default)", "text", { preview: true }),
-  m("openai/gpt-oss-120b", "GPT-OSS 120B", "Backup when the default hits its limit", "text"),
+  m("qwen/qwen3.8-27b", "Qwen 3.8 27B", "Best for chat (default), backup for dictation", "text", { preview: true }),
+  m("openai/gpt-oss-120b", "GPT-OSS 120B", "Cleans up and translates dictation (default)", "text"),
   m("openai/gpt-oss-20b", "GPT-OSS 20B", "Fastest replies", "text"),
   m("qwen/qwen3.6-27b", "Qwen 3.6 27B", "Strong multilingual", "text", { preview: true }),
 ];
 
 const DEFAULT_STT = "whisper-large-v3";
 const FAST_STT = "whisper-large-v3-turbo";
-const DEFAULT_LLM = "qwen/qwen3.8-27b";
-const BACKUP_LLM = "openai/gpt-oss-120b";
+const DEFAULT_LLM = "openai/gpt-oss-120b";
+const BACKUP_LLM = "qwen/qwen3.8-27b";
 
 const DEAD = new Set([
   "groq/compound", "groq/compound-mini",

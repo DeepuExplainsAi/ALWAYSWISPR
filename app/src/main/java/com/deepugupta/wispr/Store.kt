@@ -60,10 +60,45 @@ class Store private constructor(private val app: Context) {
                 settings.put("schema", 5)
                 changed = true
             }
+            if (settings.optInt("schema", 0) < 6) {
+                // GPT-OSS 120B now cleans up dictation: move those still on the old default.
+                if (settings.optString("llm") == Models.BACKUP_LLM) settings.put("llm", Models.DEFAULT_LLM)
+                settings.put("schema", 6)
+                changed = true
+            }
             // v5.2.7: always Auto detect; the Hindi switch alone picks Devanagari or Hinglish.
             val old = settings.optString("lang")
             if (old == "hi" || old == "hinglish") {
                 settings.put("deva", old == "hi").put("lang", "auto")
+                changed = true
+            }
+            // The keyboard's Hindi switch became a list of languages.
+            if (settings.has("kbHindi")) {
+                if (settings.optBoolean("kbHindi")) settings.put("kbLang", "hi_abc")
+                settings.remove("kbHindi")
+                changed = true
+            }
+            if (settings.optInt("schema", 0) < 7) {
+                // Owner's pick: Hindi is typed as "abc → हिन्दी"; the full Hindi keys stay in Languages.
+                if (settings.has("kbLangs")) settings.put("kbLangs", settings.optString("kbLangs").split(',').map { if (it == "hi") "hi_abc" else it }.distinct().joinToString(","))
+                if (settings.optString("kbLang") == "hi") settings.put("kbLang", "hi_abc")
+                settings.put("schema", 7)
+                changed = true
+            }
+            if (settings.optInt("schema", 0) < 8) {
+                // GPT-OSS 120B now answers AI chat too: move those still on the old default.
+                if (settings.optString("chatModel") == Models.BACKUP_LLM) settings.put("chatModel", Models.DEFAULT_LLM)
+                settings.put("schema", 8)
+                changed = true
+            }
+            if (settings.optInt("schema", 0) < 9) {
+                // Owner's pick: Write is the default mode.
+                settings.put("mode", "write").put("schema", 9)
+                changed = true
+            }
+            if (settings.optInt("schema", 0) < 10) {
+                // Owner's pick: Write makes no extra AI call to "fix" words.
+                settings.put("fixWrite", false).put("schema", 10)
                 changed = true
             }
             // The "Custom API URL" box is gone: a stray keystroke in it broke every dictation.
@@ -120,6 +155,34 @@ class Store private constructor(private val app: Context) {
         get() = str("key")
         set(v) = put("key", v)
 
+    /** "day,voice,text;…": AI requests answered in the last 7 days, today first, from this device only. */
+    fun countUse(voice: Boolean) = synchronized(lock) {
+        val day = java.time.LocalDate.now().toString()
+        val days = str("usage").split(";").map { it.split(",") }
+            .filter { it.size == 3 && it[0] > java.time.LocalDate.now().minusDays(7).toString() }
+        val old = days.firstOrNull { it[0] == day }
+        val v = (old?.get(1)?.toIntOrNull() ?: 0) + if (voice) 1 else 0
+        val t = (old?.get(2)?.toIntOrNull() ?: 0) + if (voice) 0 else 1
+        put("usage", (listOf("$day,$v,$t") + days.filter { it[0] != day }.map { it.joinToString(",") }).joinToString(";"))
+    }
+
+    /** What is used and what is left, as the providers last reported it. */
+    fun quotaText(): String {
+        val today = java.time.LocalDate.now()
+        val days = str("usage").split(";").map { it.split(",") }.filter { it.size == 3 && it[0] > today.minusDays(7).toString() }
+        fun sum(list: List<List<String>>, i: Int) = list.sumOf { it[i].toIntOrNull() ?: 0 }
+        val now = days.filter { it[0] == today.toString() }
+        fun left(k: String, name: String) = str(k).split("/").takeIf { it.size == 2 }
+            ?.let { "Groq $name: ${it[0]} of ${it[1]} requests left today" } ?: "Groq $name: not checked yet"
+        return listOf("This device today: ${sum(now, 1)} voice, ${sum(now, 2)} text requests",
+            "Last 7 days: ${sum(days, 1)} voice, ${sum(days, 2)} text",
+            left("qVoice", "voice"), left("qText", "text"),
+            "Google and ChatGPT don't report what is left.").joinToString("\n")
+    }
+
+    /** Speech goes to Gemini first when it is the default AI for everything. */
+    fun googleFirst() = bool("aiAll") && str("aiProvider") == "google" && str("gkey").isNotBlank()
+
     fun isDark(): Boolean = synchronized(lock) {
         if (settings.has("dark")) settings.optBoolean("dark")
         else (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
@@ -129,11 +192,14 @@ class Store private constructor(private val app: Context) {
     fun publicJson(): String {
         val o = JSONObject()
         synchronized(lock) {
-            for ((k, v) in DEF) if (k != "key") o.put(k, if (settings.has(k)) settings.get(k) else v)
+            for ((k, v) in DEF) if (k != "key" && k != "key2" && k != "gkey") o.put(k, if (settings.has(k)) settings.get(k) else v)
         }
         o.put("dark", isDark())
         val key = apiKey
         o.put("hasKey", key.isNotBlank())
+        o.put("hasBackup", str("key2").isNotBlank())
+        o.put("hasGoogle", str("gkey").isNotBlank())
+        o.put("asrOk", Asr.available)
         o.put("keyHint", if (key.length > 8) "gsk_…" + key.takeLast(4) else "")
         o.put("version", BuildConfig.VERSION_NAME)
         o.put("owner", Owner.NAME)
@@ -142,10 +208,10 @@ class Store private constructor(private val app: Context) {
 
     /** Whitelisted and type-checked. The UI can never write the key through this. */
     fun putFromUi(k: String, v: Any?): Boolean {
-        if (k == "key") return false
+        if (k == "key" || k == "key2" || k == "gkey" || k == "usage" || k == "qVoice" || k == "qText") return false
         val def = DEF[k] ?: return false
         return when {
-            def is Boolean && v is Boolean -> { put(k, v); true }
+            def is Boolean && v is Boolean -> { if (k == "kbDark") put("kbTheme", ""); put(k, v); true }
             def is String && v is String && v.length <= 20000 -> { put(k, v); true }
             else -> false
         }
@@ -250,18 +316,21 @@ class Store private constructor(private val app: Context) {
     companion object {
         const val MAX = 40
         val DEF: Map<String, Any> = linkedMapOf<String, Any>(
-            "key" to "", "kbDark" to true, "mode" to "polish", "lang" to "auto", "deva" to false, "target" to "en",
+            "key" to "", "key2" to "", "gkey" to "", "usage" to "", "kbDark" to true, "kbTheme" to "", "mode" to "write", "lang" to "auto", "speaks" to "", "askedSpeaks" to false, "deva" to false, "target" to "en",
             "stt" to Models.DEFAULT_STT, "llm" to Models.DEFAULT_LLM,
-            "chatModel" to Models.DEFAULT_LLM, 
-            "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to true,
-            "autoCopy" to true, "keepHist" to true, "sounds" to false, "spell" to "",
+            "chatModel" to Models.DEFAULT_LLM,
+            "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to false,
+            "asr" to false, "aiAll" to false, "googleModel" to "", "qVoice" to "", "qText" to "", "autoCopy" to true, "keepHist" to true, "sounds" to false, "spell" to "",
             "dark" to false, "bubble" to true, "payPause" to true,
-            "updates" to "auto"
+            "updates" to "auto",
+            // Advanced keyboard
+            "kbNumRow" to true, "kbGlide" to true, "kbCorrect" to true, "kbSound" to false, "kbVibrate" to true, "kbCaps" to true, "kbSuggest" to true, "kbShots" to true, "kbEmojiRow" to false, "aiProvider" to "gpt", "kbBorders" to true, "kbBright" to "60", "kbFont" to "", "kbBold" to false, "kbSize" to "100",
+            "kbLangs" to "en,hi_abc", "kbLang" to "en", "kbHeight" to "M-", "kbPill" to "S", "kbHand" to "Off"
         )
 
         @Volatile private var inst: Store? = null
         fun get(ctx: Context): Store = inst ?: synchronized(this) {
-            inst ?: Store(ctx.applicationContext).also { inst = it }
+            inst ?: Store(ctx.applicationContext).also { inst = it; Groq.onUse = it::countUse; Groq.onQuota = { voice, left -> it.put(if (voice) "qVoice" else "qText", left) } }
         }
     }
 }
