@@ -641,8 +641,10 @@ class WisprImeService : InputMethodService() {
         box.alpha = 0f
         box.visibility = View.VISIBLE
         // the keys stay until the page has drawn the wanted screen, so no other screen ever flashes
+        // a new page opens on its tab by itself; selecting it again would replace search results with Trending
+        val select = if (loaded) "window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})" else "0"
         pageShow = {
-            web.evaluateJavascript("window.WisprPanelTab&&WisprPanelTab(${JSONObject.quote(tab)})") {
+            web.evaluateJavascript(select) {
                 web.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
                     override fun onComplete(requestId: Long) {
                         if (!panelOpen) return
@@ -802,7 +804,14 @@ class WisprImeService : InputMethodService() {
 
         @JavascriptInterface fun clips(): String = JSONArray(ClipHistory.list(applicationContext)).toString()
         @JavascriptInterface fun clipTimes(): String = JSONArray(ClipHistory.listTimes(applicationContext)).toString()
-        @JavascriptInterface fun del(action: Int, x: Float) { h.post { board?.delete(action, x * resources.displayMetrics.density) } }
+        @JavascriptInterface fun del(action: Int, x: Float) { h.post {
+            val px = x * resources.displayMetrics.density
+            board?.delete(action, px) ?: deleteKey?.let { key -> // the voice keyboard has no board
+                val e = MotionEvent.obtain(0, SystemClock.uptimeMillis(), action, px, 0f, 0)
+                key.onTouch(View(this@WisprImeService), e)
+                e.recycle()
+            }
+        } }
         @JavascriptInterface fun takeAsk(): String = pendingAsk.also { pendingAsk = "" }
         @JavascriptInterface fun openAi() { h.post { closeMiniPanel(); openWispr("ai") } }
         @JavascriptInterface fun pins(): String = JSONArray(ClipHistory.pins(applicationContext)).toString()
