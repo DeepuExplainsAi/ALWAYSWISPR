@@ -76,7 +76,7 @@ Yes. As of January 2027, Wispr Flow transcribes [only in the cloud](https://wisp
 
 <details><summary><b>How is it different from OpenWhispr?</b></summary>
 
-[OpenWhispr](https://github.com/OpenWhispr/openwhispr) is also open source and works offline, mainly on computers. Always Wispr gives you a free Android voice keyboard, AI keyboard and floating orb as well as the PC app, made with Hindi and Hinglish in mind, and it works online and offline.
+[OpenWhispr](https://github.com/OpenWhispr/openwhispr) is also open source and works offline, mainly on computers. Always Wispr gives you a free Android voice keyboard, AI keyboard and floating orb as well as the PC app, made for Hindi, Hinglish, English and 70+ more languages, and it works online and offline.
 </details>
 
 <details><summary><b>Do I need an API key?</b></summary>
@@ -91,9 +91,11 @@ Not for dictation with ASR.
 Always Wispr takes no screenshots to read your screen. With ASR on, speech is recognised on your device. With a key, the text (and, on Android, up to 400 characters already in the box, never passwords) goes to your AI provider. With ASR off, or while a language is still downloading, the audio goes there too.
 </details>
 
-<details><summary><b>Does it understand Hindi and Hinglish?</b></summary>
+<details><summary><b>Which languages does it work in?</b></summary>
 
-Yes. Hinglish comes out in Roman letters; turn on Hindi for Devanagari. With a key, AI also fixes words that were misheard.
+**All ASR languages (75, counting Hinglish):** Hindi, Hinglish, English, Afrikaans, Albanian, Amharic, Arabic, Armenian, Assamese, Azerbaijani, Bashkir, Belarusian, Bengali, Bhojpuri, Bosnian, Bulgarian, Cantonese, Chinese, Croatian, Czech, Danish, Dutch, Estonian, Finnish, French, Georgian, German, Greek, Gujarati, Hebrew, Hungarian, Icelandic, Indonesian, Italian, Japanese, Kannada, Kazakh, Khmer, Korean, Kurdish, Kyrgyz, Lao, Latvian, Lithuanian, Macedonian, Malay, Malayalam, Marathi, Mongolian, Myanmar, Norwegian, Odia, Persian, Polish, Portuguese, Punjabi, Romanian, Russian, Serbian, Sinhala, Slovak, Slovenian, Spanish, Swedish, Tajik, Tamil, Tatar, Telugu, Thai, Turkish, Turkmen, Ukrainian, Urdu, Uzbek, Vietnamese.
+
+Hinglish comes out in Roman letters; turn on Hindi for Devanagari. With a key, AI also fixes words that were misheard.
 </details>
 
 <details><summary><b>Can it make bullet points and notes?</b></summary>
@@ -133,7 +135,7 @@ Allow Microphone and Accessibility (to paste into other apps) in System Settings
 
 <details><summary><b>Which is the best free AI dictation app?</b></summary>
 
-It depends on your needs. Pick Always Wispr if you want one free, open-source app for Android and computers, dictation that works online and offline, Hindi and Hinglish, and AI polish with your own key.
+It depends on your needs. Pick Always Wispr if you want one free, open-source app for Android and computers, dictation that works online and offline, Hindi, Hinglish, English and 70+ more languages, and AI polish with your own key.
 </details>
 
 <details><summary><b>Why not just use Windows voice typing?</b></summary>
@@ -143,7 +145,7 @@ Windows voice typing (`Win`+`H`) [needs an internet connection](https://support.
 
 <details><summary><b>How is it different from Gboard or my phone's voice typing?</b></summary>
 
-Always Wispr adds AI on top of speech-to-text: Polish, Translate, Hinglish in Roman letters, notes with bullets and AI chat. It is open source, and you choose the AI provider.
+Always Wispr adds AI on top of speech-to-text: Polish, Translate, Hindi, Hinglish, English and 70+ more languages, Hinglish in Roman letters, notes with bullets and AI chat. It is open source, and you choose the AI provider.
 </details>
 
 <details><summary><b>What about Superwhisper and other paid dictation apps?</b></summary>
@@ -178,7 +180,7 @@ Yes. Speak naturally; Polish adds punctuation, removes fillers and arranges long
 
 <details><summary><b>How accurate is it?</b></summary>
 
-It depends on your microphone, noise, accent and language. Hindi is the language tested most for ASR. For difficult audio, try ASR off (Whisper large-v3) with a key.
+It depends on your microphone, noise, accent and language. It works in Hindi, Hinglish, English and 70+ more languages; Hindi is the one tested most for ASR. For difficult audio, try ASR off (Whisper large-v3) with a key.
 </details>
 
 ## Download
@@ -288,11 +290,13 @@ The Advanced Whisper Keyboard is a full typing keyboard with voice typing, AI ch
 
 ## Hindi and Hinglish voice typing keyboard
 
+Voice typing in Hindi, Hinglish, English and 70+ more languages.
+
 Speak instead of typing WhatsApp messages, emails or notes. Wispr writes Hinglish in Roman letters, or Devanagari with the Hindi switch on. On PC, Hindi voice typing works in Word or the browser with one shortcut.
 
 ## Why Wispr
 
-Wispr is a free alternative to paid dictation apps. It is built for people who write in **Hinglish** and mix languages all day.
+Wispr is a free alternative to paid dictation apps. It is built for people who write in **Hinglish** and mix languages all day, and works in Hindi, Hinglish, English and 70+ more languages.
 
 - **Works in every app.** Press one shortcut, speak, press it again. The text appears where your cursor is: browser, Word, Slack, WhatsApp Web, VS Code, email. It only adds text and never deletes yours.
 - **Hinglish first.** Mixed Hindi and English stays in Roman letters. Turn on Hindi to get Devanagari. 70+ languages, plus translate while you speak.
