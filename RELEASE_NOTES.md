@@ -5,7 +5,7 @@
 - The update card is at the top of the main screen.
 - A link to the project on GitHub inside the app, and smoother open and close animations.
 - Windows, macOS, Linux: choose the pill size (50% to 300%) in Settings. Fixed: the pill could grow while being dragged.
-- ASR now covers 70+ languages, with a switch in Settings. No internet? Turn ASR on.
+- ASR covers 70+ languages and is on by default: without internet, dictation keeps working. You can switch it off in Settings.
 
 ### Android: install any ONE
 | APK | What you get |

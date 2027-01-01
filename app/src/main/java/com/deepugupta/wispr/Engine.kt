@@ -137,14 +137,13 @@ object Engine {
                 fun online(): String {
                     if (google) runCatching { Gemini.transcribe(st.str("gkey"), audio) }.getOrNull()?.takeIf { it.isNotBlank() }?.let { st.countUse(true); return it }
                     if (key.isBlank()) throw GroqError("Couldn't recognise this one. Add a Groq key for online backup.", false, auth = true)
+                    // with ASR to fall back on, one try: offline users should not sit through retries
+                    if (local) return transcribeAny(st, key, audio, lang, prompt, base)
                     return withRetry(app, onStatus) { transcribeAny(st, key, audio, lang, prompt, base) }
                 }
-                // the ASR switch: on the phone, online only if that fails. Off: online, the phone when that cannot be reached
-                raw = if (local) {
-                    Asr.transcribe(app, audio, lang)?.takeIf { it.isNotBlank() }
-                        ?: online().also { post { Toast.makeText(app, "ASR isn't ready for this one (language pack may be downloading): used online.", Toast.LENGTH_SHORT).show() } }
-                } else try { online() } catch (e: GroqError) {
-                    if (!e.retryable && e.code != 429 || !Asr.supports(lang)) throw e
+                // online first; the ASR switch lets the phone take over with no internet, no key or the limit used up
+                raw = try { online() } catch (e: GroqError) {
+                    if (!local || !(e.retryable || e.code == 429 || key.isBlank())) throw e
                     Asr.transcribe(app, audio, lang)?.takeIf { it.isNotBlank() } ?: throw e
                 }
                 if (raw.isBlank()) throw NoSpeech()

@@ -241,18 +241,15 @@ async function work(st, id, onStatus = noop) {
           if (t) { st.countUse(true); return t; }
         }
         if (!key) throw new GroqError("Couldn't recognise this one. Add a Groq key for online backup.", false, { auth: true });
-        return withRetry(onStatus, () => transcribeAny(st, key, audio, lang, prompt, item.mime));
+        // with ASR to fall back on, one try: offline users should not sit through retries
+        const once = () => transcribeAny(st, key, audio, lang, prompt, item.mime);
+        return local ? once() : withRetry(onStatus, once);
       };
-      // the ASR switch: on this computer, online only if that fails. Off: online, this computer when that cannot be reached
-      if (local) {
+      // online first; the ASR switch lets this computer take over with no internet, no key or the limit used up
+      try { raw = await online(); } catch (e) {
+        if (!local || !(e.retryable || e.code === 429 || !key)) throw e;
         raw = await Asr.transcribe(audio, lang);
-        if (!raw?.trim()) { onStatus("ASR isn't ready for this one: using online…"); raw = await online(); }
-      } else {
-        try { raw = await online(); } catch (e) {
-          if ((!e.retryable && e.code !== 429) || !Asr.supports(lang)) throw e;
-          raw = await Asr.transcribe(audio, lang);
-          if (!raw?.trim()) throw e;
-        }
+        if (!raw?.trim()) throw e;
       }
       if (!raw.trim()) throw new NoSpeech();
       st.patchItem(id, (o) => { o.raw = raw; });

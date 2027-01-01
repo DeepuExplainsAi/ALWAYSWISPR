@@ -475,7 +475,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
       <li>The update card is at the top of the main screen.</li>
       <li>A link to the project on GitHub, and smoother open and close animations.</li>
       <li>PC: choose the pill size in Settings. Dragging the pill no longer makes it grow.</li>
-      <li>ASR now covers 70+ languages, with a switch in Settings. No internet? Turn ASR on.</li>
+      <li>ASR covers 70+ languages and is on by default: no internet, dictation keeps working. Switch it off in Settings.</li>
     </ul>
     <div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
   </div>
@@ -538,7 +538,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
     <div class="group">
       <span class="eyebrow">Text</span>
       <div class="row" id="pillRow" hidden><label for="pillSize">Pill size<small id="pillNote"></small></label><input type="range" id="pillSize" min="50" max="300" step="10"></div>
-      <div class="row" id="asrRow"><label for="asrSw">ASR<small>No internet? Turn ASR on to keep dictating, right on your device. Good for Hindi and Indian languages; for English and other languages keep it on or off as you like. 70+ languages: pick yours in “I speak” (a new one downloads about 35 MB once, so do that while online).</small></label><input type="checkbox" class="switch" id="asrSw"></div>
+      <div class="row" id="asrRow"><label for="asrSw">ASR<small>On by default. With internet, online AI does the work; without internet, ASR keeps dictating right on your device. You can turn it off. 70+ languages (each one except Hindi downloads about 35 MB once).</small></label><input type="checkbox" class="switch" id="asrSw"></div>
       <div class="row"><label for="hindiSw">Hindi script (हिन्दी)<small>Off = Hinglish, always: “kal meeting hai”. On = Devanagari: “कल मीटिंग है”.</small></label><input type="checkbox" class="switch" id="hindiSw"></div>
       <div class="row"><label>Writes in<small id="writesIn">Hinglish</small></label></div>
       <div class="row"><label for="fixWrite">Fix misheard words<small>Write mode: repairs words the mic got wrong when you speak fast. Never rewords.</small></label><input type="checkbox" class="switch" id="fixWrite"></div>

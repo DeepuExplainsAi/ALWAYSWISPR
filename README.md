@@ -5,7 +5,7 @@ Speak in Hinglish, Hindi, English or 25+ languages. Wispr types it into any app,
 Free, private, no account. Bring your own free Groq key.</p>
 
 <p align="center"><b>Better than Wispr Flow, OpenWhispr and any voice dictation app.</b><br>
-AI keyboard · voice typing in 70+ languages · <b>No internet? Turn ASR on.</b></p>
+AI keyboard · voice typing in 70+ languages · <b>Works without internet.</b></p>
 
 <p align="center">
   <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Advanced-Whisper-Keyboard.apk"><img src="https://img.shields.io/badge/ANDROID%20APK%20(Recommended)-34A853?style=for-the-badge&logo=android&logoColor=white" alt="ANDROID APK (Recommended)"></a>
@@ -141,7 +141,7 @@ The Advanced Whisper Keyboard is a full typing keyboard with voice typing, AI ch
 
 ## ASR: dictation without internet
 
-**No internet? Turn ASR on** and keep dictating, right on your device. 70+ languages; Hindi is built in, each other language downloads about 35 MB once. Great for Hindi and Indian languages; for English and other languages keep it on or off as you like.
+**ASR is on by default.** With internet, online AI does the work; without internet, ASR keeps dictating right on your device. You can turn it off. Hindi, English and 70+ languages; Hindi is built in, each other language downloads about 35 MB once.
 
 ## Hindi and Hinglish voice typing keyboard
 
@@ -174,7 +174,7 @@ Yes. You use your own free Groq API key. There is no subscription and no Wispr a
 </details>
 
 <details><summary><b>Does it work offline?</b></summary>
-Dictation does, with ASR on. Polish, Translate and AI chat need internet.
+Dictation does: ASR is on by default. Polish, Translate and AI chat need internet.
 </details>
 
 <details><summary><b>Is my voice or screen sent anywhere?</b></summary>
