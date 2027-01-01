@@ -11,9 +11,15 @@
 ### Android: install any ONE
 | APK | What you get |
 | --- | --- |
-| **Always Wispr (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.10.2.apk` | Full keyboard with voice, AI, emoji and clipboard. |
-| **Voice keyboard**<br>`Keyboard-Wispr-v5.10.2.apk` | Voice only, WITHOUT Accessibility. |
+<<<<<<< HEAD
+| **Advanced Voice Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.10.2.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice Keyboard**<br>`Keyboard-Wispr-v5.10.2.apk` | Voice only, WITHOUT Accessibility. |
 | **Orb**<br>`Wispr-Orb-v5.10.2.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+=======
+| **Advanced Whisper Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.10.1.apk` | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice Keyboard**<br>`Keyboard-Wispr-v5.10.1.apk` | Voice only, WITHOUT Accessibility. |
+| **Orb**<br>`Wispr-Orb-v5.10.1.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+>>>>>>> origin/main
 
 Installing one replaces the other; your key and settings stay. If Play Protect warns: More details, then Install anyway.
 

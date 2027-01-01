@@ -8,14 +8,14 @@ Free, private, no account. Works online and offline, with built-in ASR; add a fr
 AI keyboard · voice typing in 70+ languages · <b>Works online and offline.</b></p>
 
 <p align="center">
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Advanced-Whisper-Keyboard.apk"><img src="https://img.shields.io/badge/ADVANCED%20KEYBOARD%20APK%20(Recommended)-34A853?style=for-the-badge&logo=android&logoColor=white" alt="Advanced Whisper Keyboard APK (Recommended)"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Advanced-Whisper-Keyboard.apk"><img src="https://img.shields.io/badge/ADVANCED%20VOICE%20KEYBOARD%20APK%20(Recommended)-34A853?style=for-the-badge&logo=android&logoColor=white" alt="Advanced Voice Keyboard APK (Recommended)"></a>
   <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Keyboard-Wispr.apk"><img src="https://img.shields.io/badge/VOICE%20KEYBOARD%20APK-2E7D32?style=for-the-badge&logo=android&logoColor=white" alt="Voice Keyboard APK"></a>
   <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Wispr-Orb.apk"><img src="https://img.shields.io/badge/FLOATING%20ORB%20APK-E95420?style=for-the-badge&logo=android&logoColor=white" alt="Floating Orb APK"></a>
 </p>
 
 <table align="center">
   <tr>
-    <td align="center"><b>Advanced Whisper Keyboard</b><br>⭐ Recommended<br>Full AI keyboard + voice<br><b>Without Accessibility</b></td>
+    <td align="center"><b>Advanced Voice Keyboard</b><br>⭐ Recommended<br>Full AI keyboard + voice<br><b>Without Accessibility</b></td>
     <td align="center"><b>Voice Keyboard</b><br>Voice typing only<br><b>Without Accessibility</b></td>
     <td align="center"><b>Floating Orb</b><br>Orange button over your own keyboard<br><b>With Accessibility</b></td>
   </tr>
@@ -105,7 +105,7 @@ Yes. In Polish mode, say several points and it arranges them as numbered steps, 
 
 <details><summary><b>Which Android APK should I install?</b></summary>
 
-**Advanced Whisper Keyboard** (recommended): full keyboard with voice and AI. **Keyboard**: voice only, no Accessibility. **Orb**: a floating button over your own keyboard.
+**Advanced Voice Keyboard** (recommended): full keyboard with voice and AI. **Voice Keyboard**: voice only, no Accessibility. **Orb**: a floating button over your own keyboard.
 </details>
 
 <details><summary><b>Is there an iPhone app?</b></summary>
@@ -194,8 +194,8 @@ All downloads are on one page: **[Latest release](https://github.com/DeepuExplai
 | **macOS, Intel** | `…-mac-x64.dmg` | |
 | **Linux (any distro)** | `…-linux-x86_64.AppImage` | `chmod +x` it and run. |
 | **Debian / Ubuntu / Mint** | `…-linux-amd64.deb` | `sudo apt install ./file.deb` |
-| **Android 8.0+, Advanced Whisper Keyboard** (Recommended) | `Advanced-Whisper-Keyboard-v<version>.apk` | Full AI keyboard with voice typing. |
-| **Android 8.0+, voice keyboard** | `Keyboard-Wispr-v<version>.apk` | Built-in keyboard. Switch to it any time: long-press the space bar. |
+| **Android 8.0+, Advanced Voice Keyboard** (Recommended) | `Advanced-Whisper-Keyboard-v<version>.apk` | Full AI keyboard with voice typing. |
+| **Android 8.0+, Voice Keyboard** | `Keyboard-Wispr-v<version>.apk` | Built-in keyboard. Switch to it any time: long-press the space bar. |
 | **Android 8.0+, floating orb** | `Wispr-Orb-v<version>.apk` | Turn on Accessibility; the orb appears when your keyboard opens. |
 
 First start: the builds are not code-signed yet. Windows SmartScreen: **More info → Run anyway**. macOS: right-click → **Open**. Then paste your free Groq key from [console.groq.com/keys](https://console.groq.com/keys) and you are ready.
@@ -265,7 +265,7 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 
 **Pick one APK.** Installing one replaces the other; your key and settings stay.
 
-| | Advanced Whisper Keyboard (Recommended) | Voice keyboard | Floating orb |
+| | Advanced Voice Keyboard (Recommended) | Voice Keyboard | Floating orb |
 | --- | --- | --- | --- |
 | File | `Advanced-Whisper-Keyboard-v….apk` | `Keyboard-Wispr-v….apk` | `Wispr-Orb-v….apk` |
 | Accessibility permission | Not needed | Not needed | Turn it on |
@@ -280,7 +280,7 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 
 ## AI keyboard
 
-The Advanced Whisper Keyboard is a full typing keyboard with voice typing, AI chat, Polish and Translate, glide typing, autocorrect, clipboard history, emoji, GIFs and themes.
+The Advanced Voice Keyboard is a full typing keyboard with voice typing, AI chat, Polish and Translate, glide typing, autocorrect, clipboard history, emoji, GIFs and themes.
 
 ## ASR: dictation online and offline
 

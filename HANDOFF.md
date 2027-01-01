@@ -3,12 +3,24 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
+<<<<<<< HEAD
 ## LATEST (19 Nov 2026), branch release/5.10.2
 Asked: finish everything, then STABLE 5.10.2. Also: voice keyboard gets emoji/GIF/sticker sections and KLIPY ads too.
 Changed: Always Wispr name; delete-swipe by character; search suggestions stay; KLIPY ads; keyboard freeze fix; GIF button on voice keyboard.
 Verified: desktop tests pass. NOT verified: Android (Device test + Keyboard screenshots running).
 Open: ShotTapTest 'Copied picture' step; AI complaint (no symptom given); iPhone app not started.
 Next: green tests -> PR to main -> tag v5.10.2.
+=======
+## LATEST (2 Jan 2027): keyboard freeze, status checked from public GitHub data
+Owner (with 2 recordings): finish everything left when the demo credit ran out; read and update this file; also an
+iPhone app if one can be made.
+- exp/shot-tap runs: f3963b0 53193818288 success; without fix (77a9114) failure; ef2b517 53194482706 and a7386d2
+  53194576604 (latest head) FAILED.
+- Do not trust "success" there: screens.yml joins commands with `;`, so a failing gradle test is masked. Read the logs.
+- Next: gh login (old token returned 401), read logs, make the test exit status real, prove the fix, merge fix + test
+  to main, release 5.10.2.
+- iPhone: not started. iOS keyboard extensions cannot use the mic, so this Android keyboard cannot be copied as is.
+>>>>>>> origin/main
 
 ## NOW: 5.10.1 released; fixing keyboard freeze for 5.10.2 (1 Jan 2027). Reply in Hinglish.
 Owner: keyboard freezes (no key or menu reacts, sometimes will not open) after switching apps, then paste or mic,
