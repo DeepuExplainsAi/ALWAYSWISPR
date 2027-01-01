@@ -160,11 +160,12 @@ class KeyboardShotsTest {
                 tap(By.text("Cancel"))
                 open(); menu("Theme"); shot("theme-list", 3000)
                 tap(By.desc("photo")); shot("theme-sheet")
-                // blur at its strongest, then kept
-                device.findObject(By.desc("Blur")).let { it.swipe(androidx.test.uiautomator.Direction.RIGHT, 1f) }
-                shot("theme-blur")
                 tap(By.desc("Edit")); shot("theme-brightness")
-                tap(By.text("Done")); tap(By.text("Apply"))
+                tap(By.text("Done"))
+                // blur at its strongest, then kept
+                device.findObject(By.desc("Blur")).swipe(androidx.test.uiautomator.Direction.RIGHT, 1f)
+                shot("theme-blur")
+                tap(By.text("Apply"))
                 open(); shot("theme-applied", 2000)
                 tap(By.desc("Keyboard menu")); shot("theme-menu")
                 Store.get(inst.targetContext).put("kbTheme", "")
