@@ -284,6 +284,8 @@ The Advanced Whisper Keyboard is a full typing keyboard with voice typing, AI ch
 
 **ASR is on by default.** Your voice is turned into text right on your device, even without internet. With a Groq key, AI then polishes it; without a key, ASR works on its own. Turn it off to use Whisper large-v3 online. For Hindi and Indian languages keep it on; for English and other languages keep it on or off, as you like. Hindi, English and 70+ languages; Hindi is built in; another language downloads by itself on first use.
 
+**All ASR languages (75, counting Hinglish):** Hindi, Hinglish, English, Afrikaans, Albanian, Amharic, Arabic, Armenian, Assamese, Azerbaijani, Bashkir, Belarusian, Bengali, Bhojpuri, Bosnian, Bulgarian, Cantonese, Chinese, Croatian, Czech, Danish, Dutch, Estonian, Finnish, French, Georgian, German, Greek, Gujarati, Hebrew, Hungarian, Icelandic, Indonesian, Italian, Japanese, Kannada, Kazakh, Khmer, Korean, Kurdish, Kyrgyz, Lao, Latvian, Lithuanian, Macedonian, Malay, Malayalam, Marathi, Mongolian, Myanmar, Norwegian, Odia, Persian, Polish, Portuguese, Punjabi, Romanian, Russian, Serbian, Sinhala, Slovak, Slovenian, Spanish, Swedish, Tajik, Tamil, Tatar, Telugu, Thai, Turkish, Turkmen, Ukrainian, Urdu, Uzbek, Vietnamese.
+
 ## Hindi and Hinglish voice typing keyboard
 
 Speak instead of typing WhatsApp messages, emails or notes. Wispr writes Hinglish in Roman letters, or Devanagari with the Hindi switch on. On PC, Hindi voice typing works in Word or the browser with one shortcut.
