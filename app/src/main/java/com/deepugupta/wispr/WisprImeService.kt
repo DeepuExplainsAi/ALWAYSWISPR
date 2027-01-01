@@ -216,6 +216,17 @@ class WisprImeService : InputMethodService() {
             setOnClickListener { if (!recording && !busy) openMiniPanel("emoji") }
             pressable()
         }, 0, LinearLayout.LayoutParams(dp(42), dp(32)))
+        if (BuildConfig.KLIPY_KEY.isNotEmpty()) status.addView(TextView(this).apply {
+            text = "GIF"
+            contentDescription = "GIFs and stickers"
+            gravity = Gravity.CENTER
+            setTextColor(c.ink)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = Typeface.DEFAULT_BOLD
+            background = round(c.key, 14)
+            setOnClickListener { if (!recording && !busy) openGifs() }
+            pressable()
+        }, 1, LinearLayout.LayoutParams(dp(42), dp(32)))
         box.addView(status, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(6) })
 
         // Edit | orb | delete. The orb and its recording pill are the same view the floating orb uses.
@@ -272,8 +283,7 @@ class WisprImeService : InputMethodService() {
         val b = Board(this, object : Board.Host {
             override fun panel(tab: String) {
                 if (recording || busy) return
-                if (tab == "gif" && BuildConfig.KLIPY_KEY.isNotEmpty()) pendingSearch = JSONObject().put("kind", "gifs").put("q", 0).toString()
-                openMiniPanel(if (tab == "gif") "emoji" else tab)
+                if (tab == "gif") openGifs() else openMiniPanel(tab)
             }
             override fun switchKeyboard() = this@WisprImeService.switchKeyboard()
             override fun openApp() = openWispr(null)
@@ -612,6 +622,11 @@ class WisprImeService : InputMethodService() {
         ad.destroy()
     }
 
+    private fun openGifs() {
+        if (BuildConfig.KLIPY_KEY.isNotEmpty()) pendingSearch = JSONObject().put("kind", "gifs").put("q", 0).toString()
+        openMiniPanel("emoji")
+    }
+
     private fun openMiniPanel(tab: String) {
         if (tab == "theme") { closeMiniPanel(); openThemes(); return }
         panelOpen = true
@@ -749,7 +764,7 @@ class WisprImeService : InputMethodService() {
         @JavascriptInterface fun klipyKey(): String = BuildConfig.KLIPY_KEY
         @JavascriptInterface fun openThemes() { h.post { closeMiniPanel(); this@WisprImeService.openThemes() } }
 
-        @JavascriptInterface fun adHeight(): Int = if (ADS && BuildConfig.ADVANCED) AD_DP else 0
+        @JavascriptInterface fun adHeight(): Int = if (ADS) AD_DP else 0
         @JavascriptInterface fun showAd(html: String) { h.post { if (panelOpen) this@WisprImeService.showAd(html) } }
         @JavascriptInterface fun moveAd(top: Int, listTop: Int, listHeight: Int) { h.post { this@WisprImeService.moveAd(top, listTop, listHeight) } }
         @JavascriptInterface fun hideAd() { h.post { this@WisprImeService.hideAd() } }
@@ -1133,7 +1148,7 @@ class WisprImeService : InputMethodService() {
     }
 
     companion object {
-        /** Off at the owner's wish (test ads); true brings the one GIF-tab ad back. */
+        /** KLIPY ads in their own places among GIF and sticker results. */
         const val ADS = true
         private const val AD_DP = 50
         private const val KEEP_LISTENING_MS = 8000L

@@ -19,9 +19,9 @@ fun wordsBack(before: String, n: Int): Int {
 
 /** Length of the last [n] characters of [before]; an emoji or a Hindi syllable is never split. */
 fun charsBack(before: String, n: Int): Int {
-    val it = BreakIterator.getCharacterInstance().apply { setText(before) }
-    var i = it.last()
-    repeat(n) { if (i > 0) i = it.previous() }
+    val br = BreakIterator.getCharacterInstance().apply { setText(before) }
+    var i = br.last()
+    repeat(n) { if (i > 0) i = br.previous() }
     return before.length - i
 }
 
