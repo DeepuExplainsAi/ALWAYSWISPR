@@ -580,7 +580,7 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
             ":vibrate" -> flip("kbVibrate")
             ":caps" -> flip("kbCaps")
             ":suggest" -> flip("kbSuggest")
-            ":asr" -> flip("asr")
+            ":asr" -> { flip("asr"); if (store.bool("asr")) Asr.warm(ime) }
             ":emojirow" -> { flip("kbEmojiRow"); fillEmojiRow() }
             ":shots" -> if (Screenshots.allowed(ime)) flip("kbShots") else host.askPhotos()
             ":height" -> cycle("kbHeight", listOf("XS", "S", "M-", "M", "L", "L+", "XL"))

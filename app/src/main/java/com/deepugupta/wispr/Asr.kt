@@ -11,6 +11,21 @@ object Asr {
 
     private external fun run(asr: String, vad: String, pcm: FloatArray): ByteArray?
 
+    @Volatile private var warmed = false
+
+    /** Loads the models ahead of time, so the first words after switching on do not wait for them. */
+    fun warm(ctx: Context) {
+        if (warmed || !available) return
+        warmed = true
+        val app = ctx.applicationContext
+        Thread { runCatching { load(app) }.onFailure { warmed = false } }.start()
+    }
+
+    @Synchronized
+    private fun load(ctx: Context) {
+        run(model(ctx, "hi.tzf"), model(ctx, "vad.onnx"), FloatArray(16000))
+    }
+
     /** The words in a recording, or null if the phone could not do it. */
     @Synchronized
     fun transcribe(ctx: Context, audio: ByteArray): String? {

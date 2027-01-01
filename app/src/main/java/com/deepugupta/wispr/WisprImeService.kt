@@ -201,7 +201,7 @@ class WisprImeService : InputMethodService() {
                 setTextColor(if (isSelected) c.onStrong else c.ink)
             }
             paint()
-            setOnClickListener { store.put("asr", !store.bool("asr")); paint() }
+            setOnClickListener { store.put("asr", !store.bool("asr")); paint(); if (store.bool("asr")) Asr.warm(context) }
             pressable()
         }, LinearLayout.LayoutParams(dp(46), dp(32)))
         status.addView(iconKey(R.drawable.kb_clipboard, "Clipboard", c.key, c.ink) { if (!recording && !busy) openMiniPanel("clip") }.apply {
@@ -439,6 +439,7 @@ class WisprImeService : InputMethodService() {
             board?.buzz()
         }
         board?.start(info, restarting)
+        if (store.bool("asr")) Asr.warm(this)
         if (recording) {
             // Another app (even the home screen, for a moment) gets the same short wait; ✓ there only copies.
             val back = info?.packageName == spokeIn

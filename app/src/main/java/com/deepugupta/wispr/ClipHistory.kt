@@ -15,6 +15,7 @@ import java.security.MessageDigest
 
 /** The last things copied, newest first. Kept encrypted on the phone; secrets marked by apps are skipped. */
 object ClipHistory {
+    private val disk = java.util.concurrent.Executors.newSingleThreadExecutor()
     private const val MAX = 25
     private const val MAX_CHARS = 5000
 
@@ -113,7 +114,7 @@ object ClipHistory {
             // when it was copied, not when it was read: reading it again must not move it up
             val at = cm.primaryClipDescription?.timestamp?.takeIf { it > 0 } ?: System.currentTimeMillis()
             val text = item.text
-            if (text != null) add(ctx, text.toString(), at)
+            if (text != null) disk.execute { add(ctx, text.toString(), at) } // the Keystore is slow: never on the keyboard's thread
             else item.uri?.let { uri -> Thread { runCatching { addImage(ctx, uri, at) } }.start() }
             Unit
         }
