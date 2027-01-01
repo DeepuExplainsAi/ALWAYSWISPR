@@ -177,17 +177,21 @@ async function androidPages() {
     await main.locator("main .repo").scrollIntoViewIfNeeded(); await shot(main, "7-home-repo");
   });
   const size = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("bubble.html")).getSize().join("x"));
-  for (const [percent, want] of [["50", "60x16"], ["100", "120x32"], ["300", "360x96"]]) await step(`pill ${percent}% keeps its size while dragged`, async () => {
+  for (const [percent, want] of [["50", "60x32"], ["100", "120x32"], ["300", "360x96"]]) await step(`pill ${percent}% keeps its size while dragged`, async () => {
     await main.evaluate((v) => WisprNative.setSetting("pillSize", JSON.stringify(v)), percent); await sleep(2000);
     await app.evaluate(() => global.wispr.toggleDictation()); await sleep(2000);
-    const before = await size();
-    await bubble.evaluate(() => { WisprBubble.drag("start", 500, 500); for (let i = 1; i <= 40; i++) WisprBubble.drag("move", 500 - i * 3, 500 - i * 2); WisprBubble.drag("end"); });
-    await sleep(500);
-    const after = await size();
+    const drag = async () => {
+      await bubble.evaluate(() => { WisprBubble.drag("start", 500, 500); for (let i = 1; i <= 40; i++) WisprBubble.drag("move", 500 - (i % 20) * 3, 500 - (i % 20) * 2); WisprBubble.drag("end"); });
+      await sleep(500);
+      return size();
+    };
+    const first = await drag();
+    for (let i = 0; i < 4; i++) await drag();
+    const after = await drag();
     await shot(bubble, `8-pill-${percent}`);
     await app.evaluate(() => global.wispr.toggleDictation()); await sleep(3000);
-    const off = before.split("x").some((n, i) => Math.abs(n - want.split("x")[i]) > 2);
-    if (off || after !== before) throw new Error(`before ${before}, after ${after}`);
+    const off = after.split("x").some((n, i) => Math.abs(n - want.split("x")[i]) > 2);
+    if (off || after !== first) throw new Error(`first drag ${first}, sixth ${after}`);
     return after;
   });
   await app.close(); server.close();

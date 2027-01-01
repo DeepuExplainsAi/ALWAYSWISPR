@@ -94,7 +94,7 @@ function toBubble(...args) {
 }
 
 // The orb can be dragged anywhere (up, down, sideways); the place is remembered. The tray menu puts it back.
-let programmatic = 0, moveTimer, dragFrom = null;
+let programmatic = 0, moveTimer, dragFrom = null, pillBox = { width: 120, height: 32 }; // the size last asked for
 const pillScale = () => Math.min(3, Math.max(0.5, (Number(st.str("pillSize")) || 100) / 100));
 const pillH = () => Math.round(32 * pillScale());
 
@@ -131,6 +131,7 @@ function bubble(state, msg) {
   programmatic = Date.now();
   const area = screen.getDisplayNearestPoint({ x: home.cx, y: home.y }).workArea; // a bigger pill must not hang off the screen
   const next = { x: Math.round(home.cx - w / 2), y: Math.min(home.y, area.y + area.height - pillH()), width: w, height: pillH() };
+  pillBox = { width: next.width, height: next.height };
   const cur = liveBubble().getBounds();
   if (cur.x !== next.x || cur.y !== next.y || cur.width !== next.width || cur.height !== next.height) bubbleWin.setBounds(next); // same size: no resize, no flicker
   toBubble("bubble", state, msg, pillScale());
@@ -571,7 +572,7 @@ ipcMain.on("bubble:drag", (_e, ph, x, y) => {
   if (ph === "start") dragFrom = { x, y, b: bubbleWin.getBounds() };
   else if (ph === "end") dragFrom = null;
   // setBounds with the starting size: setPosition alone grows the window on scaled Windows displays
-  else if (dragFrom) bubbleWin.setBounds({ ...dragFrom.b, x: Math.round(dragFrom.b.x + x - dragFrom.x), y: Math.round(dragFrom.b.y + y - dragFrom.y) });
+  else if (dragFrom) bubbleWin.setBounds({ ...pillBox, x: Math.round(dragFrom.b.x + x - dragFrom.x), y: Math.round(dragFrom.b.y + y - dragFrom.y) });
 });
 ipcMain.on("mic:error", (_e, name, detail) => {
   if (name === "NotAllowedError") return requestPerm("mic");
