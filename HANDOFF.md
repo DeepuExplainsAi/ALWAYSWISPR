@@ -3,6 +3,13 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
+## LATEST (19 Nov 2026), branch release/5.10.2
+Asked: finish everything, then STABLE 5.10.2. Also: voice keyboard gets emoji/GIF/sticker sections and KLIPY ads too.
+Changed: Always Wispr name; delete-swipe by character; search suggestions stay; KLIPY ads; keyboard freeze fix; GIF button on voice keyboard.
+Verified: desktop tests pass. NOT verified: Android (Device test + Keyboard screenshots running).
+Open: ShotTapTest 'Copied picture' step; AI complaint (no symptom given); iPhone app not started.
+Next: green tests -> PR to main -> tag v5.10.2.
+
 ## NOW: 5.10.1 released; fixing keyboard freeze for 5.10.2 (1 Jan 2027). Reply in Hinglish.
 Owner: keyboard freezes (no key or menu reacts, sometimes will not open) after switching apps, then paste or mic,
 or on tapping the offered screenshot; every app.
