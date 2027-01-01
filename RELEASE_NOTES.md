@@ -3,6 +3,7 @@
 ### New
 - Deleting by swipe selects letter by letter, and the selection also shows in GIF and sticker search.
 - Your own photo theme has a Blur slider.
+- Voice Keyboard now has a GIF button for GIFs and stickers.
 - The app is now called Always Wispr.
 
 ### Fixed

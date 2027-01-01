@@ -3,12 +3,17 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## LATEST (19 Nov 2026), branch release/5.10.2
-Asked: finish everything, then STABLE 5.10.2. Also: voice keyboard gets emoji/GIF/sticker sections and KLIPY ads too.
-Changed: Always Wispr name; delete-swipe by character; search suggestions stay; KLIPY ads; keyboard freeze fix; GIF button on voice keyboard.
-Verified: desktop tests pass. NOT verified: Android (Device test + Keyboard screenshots running). Update: Keyboard screenshots 53199618795 passed (freeze test green); Device test 53198731109 running.
-Open: ShotTapTest 'Copied picture' step; AI complaint (no symptom given); iPhone app not started.
-Next: green tests -> PR to main -> tag v5.10.2.
+## LATEST (2 Jan 2027): v5.10.2-beta.1 (PRE-RELEASE)
+Owner: do everything asked; PRE-RELEASE, not stable (KLIPY ads not enabled yet, only test ads show).
+Done: Always Wispr name; "Advanced Voice Keyboard" / "Voice Keyboard"; freeze fix; delete swipe by character; GIF search
+rows stay; GIF button + KLIPY ad slot on Voice Keyboard too; "Copy screenshot" menu label; photo theme Blur slider;
+first GIF search no longer replaced by Trending; Delete works on Voice Keyboard emoji page; README alternatives list;
+SECURITY.md.
+Verified: Device test (API 34, 36), ShotTapTest and screenshots (blur, GIF, ad slot, menu), desktop tests.
+NOT verified: delete-swipe selection on screen; GIF panel and Delete on Voice Keyboard; real phone.
+Open: AI "not working well" (unchanged, need the exact symptom); real KLIPY ads (enable at partner.klipy.com);
+iPhone app (not started: iOS keyboards cannot use the mic); desktop not released with the new name (tag desktop-v*).
+Next: owner tries the beta; then stable v5.10.2.
 
 ## NOW: 5.10.1 released; fixing keyboard freeze for 5.10.2 (1 Jan 2027). Reply in Hinglish.
 Owner: keyboard freezes (no key or menu reacts, sometimes will not open) after switching apps, then paste or mic,
