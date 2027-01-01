@@ -148,7 +148,7 @@ class KeyboardShotsTest {
             section("theme") {
                 // a stand-in photo, as the emulator has none to pick
                 val bmp = android.graphics.Bitmap.createBitmap(640, 480, android.graphics.Bitmap.Config.ARGB_8888)
-                android.graphics.Canvas(bmp).drawColor(android.graphics.Color.rgb(150, 120, 90))
+                android.graphics.Canvas(bmp).apply { drawColor(android.graphics.Color.rgb(150, 120, 90)); val p = android.graphics.Paint().apply { color = android.graphics.Color.WHITE }; for (x in 0 until 640 step 80) drawRect(x.toFloat(), 0f, x + 40f, 480f, p) }
                 com.deepugupta.wispr.kb.Themes.photo(inst.targetContext).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
                 val file = java.io.File(inst.targetContext.filesDir, "kbphoto.jpg")
                 inst.targetContext.startActivity(android.content.Intent(inst.targetContext, ThemeActivity::class.java)
