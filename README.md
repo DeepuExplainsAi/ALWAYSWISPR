@@ -61,7 +61,7 @@ https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 <details><summary><b>Does it work without internet?</b></summary>
 
-Yes. ASR is on by default and writes your words on your device. Hindi is built in; every other language needs one download of about 35 MB first. Polish, Translate and AI chat need internet.
+Yes. ASR is on by default and writes your words on your device. Hindi is built in. For another language, Wispr downloads it by itself the first time you use it (once). Polish, Translate and AI chat need internet.
 </details>
 
 <details><summary><b>Is it really free? Is there a word limit?</b></summary>
@@ -282,7 +282,7 @@ The Advanced Whisper Keyboard is a full typing keyboard with voice typing, AI ch
 
 ## ASR: dictation without internet
 
-**ASR is on by default.** Your voice is turned into text right on your device, even without internet. With a Groq key, AI then polishes it; without a key, ASR works on its own. Turn it off to use Whisper large-v3 online. For Hindi and Indian languages keep it on; for English and other languages keep it on or off, as you like. Hindi, English and 70+ languages; Hindi is built in, each other language downloads about 35 MB once.
+**ASR is on by default.** Your voice is turned into text right on your device, even without internet. With a Groq key, AI then polishes it; without a key, ASR works on its own. Turn it off to use Whisper large-v3 online. For Hindi and Indian languages keep it on; for English and other languages keep it on or off, as you like. Hindi, English and 70+ languages; Hindi is built in; another language downloads by itself on first use.
 
 ## Hindi and Hinglish voice typing keyboard
 
