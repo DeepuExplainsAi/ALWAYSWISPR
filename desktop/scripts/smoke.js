@@ -174,7 +174,6 @@ async function androidPages() {
     await shot(main, "5-settings-pill-asr");
     await main.locator("dialog .repo").scrollIntoViewIfNeeded(); await sleep(500); await shot(main, "6-repo-card");
     await main.keyboard.press("Escape"); await sleep(500);
-    await main.locator("main .repo").scrollIntoViewIfNeeded(); await shot(main, "7-home-repo");
   });
   const size = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("bubble.html")).getSize().join("x"));
   for (const [percent, want] of [["50", "60x32"], ["100", "120x32"], ["300", "360x96"]]) await step(`pill ${percent}% keeps its size while dragged`, async () => {

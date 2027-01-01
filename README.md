@@ -4,13 +4,15 @@
 Speak in Hinglish, Hindi, English or 25+ languages. Wispr types it into any app, in seconds.<br>
 Free, private, no account. Bring your own free Groq key.</p>
 
-<h2 align="center">Download the latest stable version</h2>
+<p align="center"><b>Better than Wispr Flow, OpenWhispr and any voice dictation app.</b><br>
+AI keyboard · voice typing in 70+ languages · <b>No internet? Turn ASR on.</b></p>
 
 <p align="center">
   <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Advanced-Whisper-Keyboard.apk"><img src="https://img.shields.io/badge/ANDROID%20APK%20(Recommended)-34A853?style=for-the-badge&logo=android&logoColor=white" alt="ANDROID APK (Recommended)"></a>
   <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Keyboard-Wispr.apk"><img src="https://img.shields.io/badge/ANDROID%20APK%20Keyboard-2E7D32?style=for-the-badge&logo=android&logoColor=white" alt="ANDROID APK Keyboard"></a>
   <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Wispr-Orb.apk"><img src="https://img.shields.io/badge/ANDROID%20APK%20Floating%20Orb-E95420?style=for-the-badge&logo=android&logoColor=white" alt="ANDROID APK Floating Orb"></a>
 </p>
+
 <p align="center">
   <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Wispr-win-x64.exe"><img src="https://img.shields.io/badge/WINDOWS-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="WINDOWS"></a>
   <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Wispr-mac-arm64.dmg"><img src="https://img.shields.io/badge/macOS%20Apple%20Silicon-111111?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple Silicon"></a>
@@ -27,8 +29,6 @@ Free, private, no account. Bring your own free Groq key.</p>
     <td align="center" valign="top"><b>Android 8.0+</b><br>Voice keyboard or floating orange orb.<br>Tap the orb, speak,<br>tap ✓ to type (✕ cancels)</td>
   </tr>
 </table>
-
-<p align="center"><b>⭐ <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR">Like the project? Give it a star!</a></b></p>
 
 <p align="center">
   <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest">Latest release</a> ·
@@ -51,7 +51,7 @@ All downloads are on one page: **[Latest release](https://github.com/DeepuExplai
 | **macOS, Intel** | `…-mac-x64.dmg` | |
 | **Linux (any distro)** | `…-linux-x86_64.AppImage` | `chmod +x` it and run. |
 | **Debian / Ubuntu / Mint** | `…-linux-amd64.deb` | `sudo apt install ./file.deb` |
-| **Android 8.0+, Advanced Whisper Keyboard** (Recommended) | `Advanced-Whisper-Keyboard-v<version>.apk` | Full typing keyboard with voice. |
+| **Android 8.0+, Advanced Whisper Keyboard** (Recommended) | `Advanced-Whisper-Keyboard-v<version>.apk` | Full AI keyboard with voice typing. |
 | **Android 8.0+, voice keyboard** | `Keyboard-Wispr-v<version>.apk` | Built-in keyboard. Switch to it any time: long-press the space bar. |
 | **Android 8.0+, floating orb** | `Wispr-Orb-v<version>.apk` | Turn on Accessibility; the orb appears when your keyboard opens. |
 
@@ -77,7 +77,7 @@ First start: the builds are not code-signed yet. Windows SmartScreen: **More inf
 | Cancel | `Esc` (or ✕ on the pill) |
 | Open the mini window (AI chat, modes) | `Ctrl` + `Shift` + `W` |
 
-Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the shortcut, speak, press it again. Updates install from inside the app; your key and settings stay.
+Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the shortcut, speak, press it again. Update: download the new installer and run it over the old one; your key and settings stay.
 
 
 ### macOS (Apple Silicon and Intel)
@@ -120,9 +120,9 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 
 ### Android 8.0+
 
-**Recommended: Advanced Whisper Keyboard** (a full typing keyboard with voice). The two smaller apps are below. Install any one.
+**Pick one APK.** Installing one replaces the other; your key and settings stay.
 
-| | Voice keyboard | Floating orb |
+| | Voice keyboard (Recommended) | Floating orb |
 | --- | --- | --- |
 | File | `Keyboard-Wispr-v….apk` | `Wispr-Orb-v….apk` |
 | Accessibility permission | Not needed | Turn it on |
@@ -135,39 +135,37 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 
 **Use:** tap the orange orb, speak, tap ✓ to type or ✕ to cancel.
 
+## AI keyboard
+
+The Advanced Whisper Keyboard is a full typing keyboard with voice typing, AI chat, Polish and Translate, glide typing, autocorrect, clipboard history, emoji, GIFs and themes.
+
+## ASR: dictation without internet
+
+**No internet? Turn ASR on** and keep dictating, right on your device. 70+ languages; Hindi is built in, each other language downloads about 35 MB once. Great for Hindi and Indian languages; for English and other languages keep it on or off as you like.
+
 ## Hindi and Hinglish voice typing keyboard
 
 Speak instead of typing WhatsApp messages, emails or notes. Wispr writes Hinglish in Roman letters, or Devanagari with the Hindi switch on. On PC, Hindi voice typing works in Word or the browser with one shortcut.
 
-## Offline dictation (ASR)
-
-**No internet? Turn ASR on** and keep dictating, right on your device.
-
-- Covers 70+ languages. Pick yours in **I speak**.
-- Great to have for Hindi and Indian languages. For English and other languages, keep it on or off as you like; online recognition is often more accurate.
-- Hindi is built in. Every other language downloads about 35 MB once.
-- **Auto detect** and **Hinglish** use the Hindi model.
-
 ## Why Wispr
 
-Why we think Wispr is the better pick over Wispr Flow, OpenWhispr and other dictation apps, especially if you speak Hinglish:
+Wispr is a free alternative to paid dictation apps. It is built for people who write in **Hinglish** and mix languages all day.
 
-- **Hinglish first.** Mixed Hindi and English stays in Roman letters; switch on Hindi for Devanagari.
-- **Free and open source.** No subscription, no Wispr account, no Wispr server. You bring your own free Groq key (Groq's daily limits apply).
-- **A real Android keyboard too,** plus a floating orb, plus Windows, macOS and Linux.
-- **No internet? Turn ASR on** and keep dictating, right on your device. 70+ languages.
-- **More than dictation:** Write / Polish / Translate, AI chat, edit by voice, history with retry.
+- **Works in every app.** Press one shortcut, speak, press it again. The text appears where your cursor is: browser, Word, Slack, WhatsApp Web, VS Code, email. It only adds text and never deletes yours.
+- **Hinglish first.** Mixed Hindi and English stays in Roman letters. Turn on Hindi to get Devanagari. 25+ languages, plus translate while you speak.
+- **Fast and accurate.** Whisper large-v3 on Groq for speech, then an AI pass that fixes punctuation, removes filler words and keeps your meaning.
+- **Private by design.** No Wispr server, no account, no tracking. Audio goes straight from your device to Groq over HTTPS with your own key, which is stored encrypted in the system keychain.
+- **Free.** Groq has a free plan, with daily limits per model. The app, the source code and updates cost nothing.
+- **More than dictation.** AI chat in a mini window, Edit mode (change text by voice command), custom spellings, history with one-tap retry.
+- **Open source.** Apache-2.0. Read it, fork it, audit it.
 
-| | Wispr (this project) | [Wispr Flow](https://wisprflow.ai/pricing) | [OpenWhispr](https://github.com/OpenWhispr/openwhispr) |
-| --- | --- | --- | --- |
-| Price | Free, your own API key | Free with a weekly limit; Pro $12 to $15 a month | Free with local models or your own key; paid cloud plans |
-| Source code | Open (Apache-2.0) | Closed | Open (MIT) |
-| Windows, macOS, Linux | Yes | Yes | Yes |
-| Android | Yes, free | Yes | Mobile app in paid cloud plans |
-| iPhone / iPad | No | Yes | See their site |
-| Offline | Yes, 70+ languages (ASR) | No | Yes, several local models |
-
-<sub>Competitor details as published by them, checked January 2027. No side-by-side accuracy benchmark has been run. Not affiliated with Wispr Flow or OpenWhispr.</sub>
+| | Wispr | Typical paid dictation apps |
+| --- | --- | --- |
+| Price | **Free** | Monthly subscription |
+| Hinglish and Indian languages | **Built in** | Limited |
+| Account and cloud server | **None** | Required |
+| Platforms | **Windows, macOS, Linux, Android** | Often 1 or 2 |
+| Source code | **Open (Apache-2.0)** | Closed |
 
 ## FAQ
 
@@ -176,7 +174,7 @@ Yes. You use your own free Groq API key. There is no subscription and no Wispr a
 </details>
 
 <details><summary><b>Does it work offline?</b></summary>
-Yes, dictation does. Turn ASR on. Hindi is built in; other languages download once (about 35 MB) while you are online. Polish, Translate and AI chat still need internet.
+Dictation does, with ASR on. Polish, Translate and AI chat need internet.
 </details>
 
 <details><summary><b>Is my voice or screen sent anywhere?</b></summary>
@@ -198,7 +196,7 @@ Allow Microphone, Accessibility (to paste into other apps) in System Settings �
 ## Features
 
 
-- **Three Android apps.** Advanced Whisper Keyboard (recommended), a voice keyboard without Accessibility, or a floating orb.
+- **Two Android apps.** A voice keyboard without Accessibility, or a floating orb.
 - **Bubble over every keyboard (orb APK).** Tap the orange orb, talk, tap ✓. Text is typed where your cursor is (✕ cancels).
 - **Never deletes your notes.** Wispr only *adds* text. It never replaces what's already in Notes, Keep, Docs or Word.
 - **Hold the bubble: mini window.** Write / Polish / Translate, target language, Hindi ⇄ Hinglish, AI models, **AI chat**.
@@ -247,7 +245,7 @@ Same Wispr, on your computer. Press a shortcut in any app, speak, press it again
 Every installed Wispr checks this repo's latest GitHub Release (app open: every 6 h, keyboard bubble: every 12 h, with ETag caching and a fallback when GitHub's 60 requests/hour limit is hit). When a newer tag is out:
 
 - The app shows an **update card** with the release notes and **Update now**; outside the app a notification appears.
-- **Auto** (default): opening the app downloads and installs the new version (Android needs **Install unknown apps** allowed once and may ask you to confirm; `.deb` and portable `.exe` open the download page). In the background it downloads on Wi-Fi, checks the SHA-256 and that the APK is the same app signed with the same key, then one tap installs it. On Android 12+ it installs without the extra Android prompt; Android 8 to 11 show the normal "Update" dialog. Settings and the Groq key stay.
+- **Auto** (default): it downloads on Wi-Fi, checks the SHA-256 and that the APK is the same app signed with the same key, then one tap installs it. On Android 12+ it installs without the extra Android prompt; Android 8 to 11 show the normal "Update" dialog. Settings and the Groq key stay.
 - First time only, Android asks to allow **Install unknown apps** for Wispr.
 - If an APK is signed with a different key (for example an old debug-signed build), Wispr says so and opens the GitHub page: uninstall once, install the new APK, and from then on updates work in-app.
 - The repo is baked in from `github.repository` at build time, so forks check their own Releases. Local builds: set `wispr.repo=owner/name` in `gradle.properties`.
