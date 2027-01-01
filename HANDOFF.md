@@ -4,7 +4,7 @@
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
 ## NOW: v5.10.0-beta.2 (branch fix/keyboard-stuck): keyboard-stuck fixes + ASR switch
-Owner on beta: keyboard froze on fast typing -> remember()/keep() did Keystore crypto on the main thread, now background, as is clipboard capture; ASR preloads (unverified on phone). Asked which version he has installed. ASR moved from the Advanced top bar into its menu, as he asked.
+beta.2 released: off-main-thread clipboard/word saving, ASR preload + menu tile, auto caps without app flag, punctuation eats suggestion space. Screenshots + device test 34+36 green (53144516193; 34 crashed once in survivesAppSwitching, passed on rerun, cause unknown). Not verified on a phone: freeze fixes. Wants Gboard parity; autocorrect is the main gap.
 ASR = on-phone tinyasr (Hindi only, off by default, also offline/429 backup); keyboard + advanced flavors. Device test 34+36 green (53140164758, realGroq skipped).
 Not verified: real phone; keyboard not opening on box tap (not reproduced). Not done: PC app has neither; no extra Groq post-processing change.
 Default stays Whisper: FLEURS hi 60 clips tiny WER 11.6; Gemini transcribe 0.9 vs tiny 8.0 on 5. Whisper comparison needs a Groq key. Stable only on owner's OK.
