@@ -173,7 +173,7 @@ object Layouts {
             listOf(k(":height", "Height $height"), k(":pill", "Pill $pill"), k(":hand", "Hand $hand"), k(":app", "Settings")),
             listOf(k(":caps", "Auto caps"), k(":suggest", "Suggestions"), k(":shots", "Screenshots"), k(":emojirow", "Emoji row")).let { row ->
                 // a fifth entry narrows its row instead of the whole menu
-                if (asr) (row + k(":asr", "ASR")).map { it.copy(w = 0.8f) } else row
+                if (asr) (row + k(":asr", "ASR")).map { Key(it.id, it.label, 0.8f, on = it.on) } else row
             },
             listOf(Key(":abc", "ABC"), Key(":switch", "Other keyboard")),
         )
