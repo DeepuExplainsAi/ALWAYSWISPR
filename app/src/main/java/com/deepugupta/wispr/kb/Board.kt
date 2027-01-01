@@ -216,6 +216,18 @@ class Board(private val ime: InputMethodService, private val host: Host) : KeysV
                 addView(status, FrameLayout.LayoutParams(-1, -1))
             }, LinearLayout.LayoutParams(0, -1, 1f))
             addView(retry, LinearLayout.LayoutParams(-2, dp(30)))
+            if (Asr.available) addView(text(12f).apply {
+                this.text = "ASR"
+                contentDescription = "On-phone speech recognition"
+                setPadding(dp(8), 0, dp(8), 0)
+                fun paint() {
+                    isSelected = store.bool("asr")
+                    background = if (isSelected) pill(colors.accent) else pill(colors.key)
+                    setTextColor(if (isSelected) colors.onAccent else colors.ink)
+                }
+                paint()
+                setOnClickListener { store.put("asr", !store.bool("asr")); paint() }
+            }, LinearLayout.LayoutParams(-2, dp(30)))
             addView(modeKey, LinearLayout.LayoutParams(-2, -1))
         }
         row = LinearLayout(ime).apply {

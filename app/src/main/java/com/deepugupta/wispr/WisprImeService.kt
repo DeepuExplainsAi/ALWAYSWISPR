@@ -190,6 +190,20 @@ class WisprImeService : InputMethodService() {
         val status = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         status.addView(statusView, LinearLayout.LayoutParams(0, -1, 1f))
         status.addView(retryKey, LinearLayout.LayoutParams(-2, dp(30)))
+        if (Asr.available) status.addView(TextView(this).apply {
+            text = "ASR"
+            contentDescription = "On-phone speech recognition"
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            fun paint() {
+                isSelected = store.bool("asr")
+                background = round(if (isSelected) c.strong else c.key, 14)
+                setTextColor(if (isSelected) c.onStrong else c.ink)
+            }
+            paint()
+            setOnClickListener { store.put("asr", !store.bool("asr")); paint() }
+            pressable()
+        }, LinearLayout.LayoutParams(dp(46), dp(32)))
         status.addView(iconKey(R.drawable.kb_clipboard, "Clipboard", c.key, c.ink) { if (!recording && !busy) openMiniPanel("clip") }.apply {
             setPadding(dp(11), dp(6), dp(11), dp(6))
         }, 0, LinearLayout.LayoutParams(dp(42), dp(32)))

@@ -132,7 +132,13 @@ object Engine {
                 val audio = Crypto.decrypt(f.readBytes())
                 val lang = st.str("lang")
                 val prompt = whisperPrompt(st, lang)
-                raw = withRetry(app, onStatus) { transcribeAny(st, key, audio, lang, prompt, base) }
+                // the ASR switch: on the phone. Off: online, with the phone as the backup when that cannot be reached
+                raw = (if (st.bool("asr")) Asr.transcribe(app, audio) else null) ?: try {
+                    withRetry(app, onStatus) { transcribeAny(st, key, audio, lang, prompt, base) }
+                } catch (e: GroqError) {
+                    if (!e.retryable && e.code != 429) throw e
+                    Asr.transcribe(app, audio)?.takeIf { it.isNotBlank() } ?: throw e
+                }
                 if (raw.isBlank()) throw NoSpeech()
                 val r = raw
                 st.patchItem(id) { it.put("raw", r) }

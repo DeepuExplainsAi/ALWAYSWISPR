@@ -133,7 +133,7 @@ object Louder {
         }
     }
 
-    private fun decode(src: File): Pair<ShortArray, Int>? {
+    internal fun decode(src: File): Pair<ShortArray, Int>? {
         val ex = MediaExtractor()
         var codec: MediaCodec? = null
         try {

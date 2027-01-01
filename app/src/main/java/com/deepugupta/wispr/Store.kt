@@ -300,7 +300,7 @@ class Store private constructor(private val app: Context) {
             "stt" to Models.DEFAULT_STT, "llm" to Models.DEFAULT_LLM,
             "chatModel" to Models.DEFAULT_LLM,
             "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to false,
-            "autoCopy" to true, "keepHist" to true, "sounds" to false, "spell" to "",
+            "asr" to false, "autoCopy" to true, "keepHist" to true, "sounds" to false, "spell" to "",
             "dark" to false, "bubble" to true, "payPause" to true,
             "updates" to "auto",
             // Advanced keyboard

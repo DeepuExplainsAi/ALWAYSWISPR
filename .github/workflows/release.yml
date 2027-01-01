@@ -63,6 +63,9 @@ jobs:
             echo "::warning::No signing secrets: this test APK uses a temporary debug key (fine for testing, not for releases)."
           fi
 
+      - name: On-phone speech engine
+        run: scripts/build-asr.sh
+        env: { TINYASR_REV: 82df8aaa266baacd80f54f80459028dd24e55b31 }
       - name: Draw test for the recording pill
         run: gradle :app:testFullDebugUnitTest :app:testAdvancedDebugUnitTest --no-daemon
       - uses: actions/upload-artifact@v6

@@ -18,3 +18,6 @@ LatinIME en_US word list, Copyright (c) The Android Open Source Project, Apache 
 
 Keyboard layouts and accents for extra languages (kb/MoreLangs.kt) come from FlorisBoard,
 Copyright the FlorisBoard contributors, Apache License 2.0.
+
+On-phone speech recognition: tinyasr (https://github.com/dkaraush/tinyasr), Apache-2.0, models included.
+Voice activity detection: Silero VAD, MIT. Test clip: Google FLEURS, CC BY 4.0.
