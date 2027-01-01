@@ -36,6 +36,61 @@ Unverified: real phone/PC/mic, AI with a real Groq key, non-Hindi ASR, old-build
 Open: "Didn't catch that" cause unknown (owner asked to check Recent > Listen). Owner rules: add to his text, never replace; never name the ASR engine
 in UI/README; Groq = post-processing/Polish, ChatGPT/OpenRouter/custom API = AI features.
 
+## 5.10.0 released; owner then asked for the code on main (fast-forwarded). Push main only when he asks.
+
+## NOW: 5.10.0 STABLE (owner approved) from fix/keyboard-stuck
+Asked (1 Jan 2027), checklist:
+- [x] ASR on PC (WASM, desktop/main/asr.js, switch in mini window). Tested on Gemini TTS Hindi WAV under Node, not in a packaged app.
+- [x] ASR first sentence was dropped when speech started at once: 1 s silence padded in front (Asr.kt, asr.js).
+- [x] Offline: ASR needs no Groq key; Translit.java/translit.js keep common English words (Prompts.LOANWORDS); Points makes spoken points a list.
+- [x] ASR on = on device, online only if it fails (a toast/status says so). Off = online, device if unreachable or 429.
+- [x] Polish layout (bullets / numbered / *highlight*) in Prompts.CLEAN. Modes are locked per recording.
+- [x] Gemini in Ask AI + "Use for Polish & Translate too" (off by default; Groq backup), live model list.
+- [x] Quota text + refresh (Groq headers, OpenRouter /key; Google/ChatGPT report nothing).
+- [x] CI green (device 34+36, screenshots, Windows smoke + packaged ASR). Tags v5.10.0 and desktop-v5.10.0.
+Live Gemini Write/Polish/Translate checked through the PC engine on one Hindi clip. Not verified: real phone, real mic, mixed-language speech with ASR (Hindi model only).
+
+## NOW: v5.10.0-beta.2 (branch fix/keyboard-stuck): keyboard-stuck fixes + ASR switch
+beta.2 released: off-main-thread clipboard/word saving, ASR preload + menu tile, auto caps without app flag, punctuation eats suggestion space. Screenshots + device test 34+36 green (53144516193; 34 crashed once in survivesAppSwitching, passed on rerun, cause unknown). Not verified on a phone: freeze fixes. Wants Gboard parity; autocorrect is the main gap.
+ASR = on-phone tinyasr (Hindi only, off by default, also offline/429 backup); keyboard + advanced flavors. Device test 34+36 green (53140164758, realGroq skipped).
+Not verified: real phone; keyboard not opening on box tap (not reproduced). Not done: PC app has neither; no extra Groq post-processing change.
+Default stays Whisper: FLEURS hi 60 clips tiny WER 11.6; Gemini transcribe 0.9 vs tiny 8.0 on 5. Whisper comparison needs a Groq key. Stable only on owner's OK.
+
+## NOW: v5.9.14 stable released (backup key Save/Test/Remove, optional Google voice backup). Not tried with a real Google or second Groq key; owner to test on his phone.
+## Earlier: v5.9.10 stable tagged (5.9.9 content + in-app What's new fixed). Verify assets of release v5.9.10.
+Rule: update the newsDlg list in web/index.html on every release, not only RELEASE_NOTES.md.
+Not verified: owner's "closes after update" (not reproduced); English+Hindi -> all English (no Groq key in vault, not fixed);
+glide and backup key on a real phone. Groq's AUP forbids extra accounts to get round limits: don't advise it.
+Possibly open: Gravity.BOTTOM in the sizePreset path (WisprImeService).
+
+## Before: owner wants problems + plan BEFORE coding (2026-12-30), then all parts and a stable release. Reply in Hinglish.
+Reported: app glitches and closes on opening after updating to 5.9.8. Probe (5.9.7 -> 5.9.8 APK, Android 34+36
+emulator): not reproduced, no crash log. Asked owner where it closes; waiting for answer. No app code changed.
+Plan: 1 crash; 2 fewer Groq calls (blank result -> extra model, verify cached tokens, usage count);
+3 glide: port FlorisBoard shape+location+frequency (Apache-2.0; disabled in their main; HeliBoard is GPL, not usable);
+4 animations for keyboard pages/menu; 5 English+Hindi (needs owner audio); 6 test, combined notes, stable.
+Ideas offered: usage meter, offline fallback when limit ends, backup key/provider.
+
+## Before: owner asked (2026-12-30) to finish and release 5.9.8 STABLE; why do limits run out? Reply in Hinglish.
+Changed: Undo/Redo no longer covered by suggestions; keyboard AI panel crossfade; daily-limit message gives retry time;
+device.yml uses GROQ_TEST_KEY only with the manual `groq` input (pushes never spend it). Stable notes written.
+Device test 34+36 green (run 52745290388, realGroq skipped); tags v5.9.8 + desktop-v5.9.8 pushed. Released: v5.9.8 is Latest, APKs + PC files + SHA256SUMS verified present. Ask owner: is GROQ_TEST_KEY from the same Groq account as the phone key?
+Limits: per dictation 1 speech call (+1 if language is re-asked) and 0-2 text calls; CI/compare-llm spend GROQ_TEST_KEY (account unknown).
+Not done: English+Hindi -> all English (needs owner's real audio); glide typing accuracy (needs example words);
+fewer Groq calls in the app (unchanged); smooth animation for other sections; nothing checked on owner's phone.
+
+## Before: owner feedback on 5.9.7 (2026-12-30), then a new release page entry. Reply in Hinglish.
+Priority order:
+1. 30s dictation takes 2-3 min, sometimes half text / "Didn't catch that, Retry" (good network). Polish mode.
+2. English then Hindi came out all English (probe: large-v3 auto keeps both on a clean synthetic clip, so check the text stage).
+3. Use fewer Groq calls (limits run out).
+4. Backspace swipe deletes all text at once: must delete in steps by swipe distance.
+5. Glide typing wrong words: take ideas/code from a licence-compatible open-source keyboard.
+6. Undo/redo glitch.  7. M- as default height.
+8. AI: thinking indicator while working; smooth transition after voice AI question; every section opens/closes with smooth animation.
+9. Best OpenRouter free models (long limits) for chat/search.
+10. Confirm the three modes are separated (he asks if applied).
+
 ### Done for v5.9.8-beta.1 (pre-release; device test 34+36 passed with realGroq skipped, PC 30/30)
 - Still all-English with "I speak: Hinglish" on his phone. Synthetic English+Hindi clip stays mixed on large-v3 and turbo
   (auto and hi). Next: need his real audio of that sentence.
