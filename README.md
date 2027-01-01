@@ -121,6 +121,56 @@ Auto-paste works on X11. On Wayland the text is copied and you press `Ctrl+V`.
 Allow Microphone and Accessibility (to paste into other apps) in System Settings → Privacy & Security.
 </details>
 
+<details><summary><b>Which is the best free AI dictation app?</b></summary>
+
+It depends on your needs. Pick Wispr if you want one free, open-source app for Android and computers, dictation that works offline, Hindi and Hinglish, and AI polish with your own key.
+</details>
+
+<details><summary><b>Why not just use Windows voice typing?</b></summary>
+
+Windows voice typing (`Win`+`H`) [needs an internet connection](https://support.microsoft.com/en-us/windows/use-voice-typing-to-talk-instead-of-type-on-your-pc-fec94565-c4bd-329d-e59a-af033fa5689f). Wispr's ASR works offline, and with a key AI cleans up your sentences and arranges notes.
+</details>
+
+<details><summary><b>How is it different from Gboard or my phone's voice typing?</b></summary>
+
+Wispr adds AI on top of speech-to-text: Polish, Translate, Hinglish in Roman letters, notes with bullets and AI chat. It is open source, and you choose the AI provider.
+</details>
+
+<details><summary><b>What about Superwhisper and other paid dictation apps?</b></summary>
+
+Several are good. Wispr's difference: the whole app is free and open source, with no paid plan.
+</details>
+
+<details><summary><b>Does Wispr use Whisper? What is the difference between Whisper and ASR?</b></summary>
+
+[Whisper](https://github.com/openai/whisper) is OpenAI's open speech-to-text model. Wispr uses Whisper large-v3 online (through Groq) when ASR is off, and its built-in ASR on your device when ASR is on. Wispr is not made by OpenAI or Wispr Flow.
+</details>
+
+<details><summary><b>Which AI models can I use?</b></summary>
+
+Groq by default with your free key. You can also make Gemini the default, or connect ChatGPT, OpenRouter or your own OpenAI-compatible server for AI chat.
+</details>
+
+<details><summary><b>Is the AI keyboard safe? Does it record what I type?</b></summary>
+
+Typing, clipboard history and dictation history stay on your phone. Wispr has no server and no analytics. Text goes out only when you use an AI feature (or GIF and sticker search).
+</details>
+
+<details><summary><b>What can the AI keyboard do?</b></summary>
+
+Typing with glide and autocorrect, voice typing, Polish, Translate, AI chat, clipboard history, emoji, GIFs and themes.
+</details>
+
+<details><summary><b>Can I dictate long messages, emails or notes?</b></summary>
+
+Yes. Speak naturally; Polish adds punctuation, removes fillers and arranges long talk as notes. A failed recording is saved, so you can tap Retry.
+</details>
+
+<details><summary><b>How accurate is it?</b></summary>
+
+It depends on your microphone, noise, accent and language. Hindi is the language tested most for ASR. For difficult audio, try ASR off (Whisper large-v3) with a key.
+</details>
+
 ## Download
 
 All downloads are on one page: **[Latest release](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest)**. Pick the file for your device.
