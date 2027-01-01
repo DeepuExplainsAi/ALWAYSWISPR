@@ -30,6 +30,8 @@ object Ai {
     private const val CLIENT = "app_EMoamEEZ73f0CkXaXp7hrann"
     private const val PORT = 1455 // the only return address OpenAI accepts for this client
     private const val OPENROUTER = "https://openrouter.ai/api/v1/"
+    private const val GOOGLE = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    const val GOOGLE_MODEL = "gemini-flash-lite-latest"
     const val ROUTER_MODEL = "openrouter/free"
 
     private val http = OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(120, TimeUnit.SECONDS).build()
@@ -51,17 +53,20 @@ object Ai {
             val online = search && model != ROUTER_MODEL && !model.endsWith(":free")
             ({ Groq.plain(key, if (online) "$model:online" else model, if (online) searching(msgs) else msgs, OPENROUTER, 4096) })
         }
+        "google" -> st.str("gkey").takeIf { it.isNotEmpty() }?.let { key ->
+            ({ Groq.plain(key, st.str("googleModel").ifBlank { GOOGLE_MODEL }, msgs, GOOGLE) })
+        }
         "cx" -> st.str("cxUrl").takeIf { it.isNotEmpty() }?.let { url -> { Groq.plain(st.str("cxKey"), st.str("cxModel"), msgs, url) } }
         else -> null
     }
 
     /** Is there anyone but Groq to ask? Picking Groq yourself counts. */
-    fun connected(st: Store) = st.str("aiProvider") == "groq" || listOf("gpt", "or", "cx").any { ask(st, it, JSONArray(), false) != null }
+    fun connected(st: Store) = st.str("aiProvider") == "groq" || listOf("gpt", "google", "or", "cx").any { ask(st, it, JSONArray(), false) != null }
 
     /** The chosen provider answers first, the other set-up ones are the fallback, Groq is last. */
     fun chat(st: Store, msgs: JSONArray, search: Boolean, groq: () -> String): String {
         val chosen = st.str("aiProvider")
-        val ids = if (chosen == "groq") emptyList() else (listOf(chosen, "gpt", "or", "cx")).distinct()
+        val ids = if (chosen == "groq") emptyList() else (listOf(chosen, "gpt", "google", "or", "cx")).distinct()
         var first: GroqError? = null
         for (id in ids) {
             val call = ask(st, id, msgs, search) ?: continue
@@ -69,9 +74,16 @@ object Ai {
                 if (first == null) first = e as? GroqError ?: GroqError("AI provider failed (${e.javaClass.simpleName}).", false)
             }
         }
-        val name = mapOf("gpt" to "ChatGPT", "or" to "OpenRouter", "cx" to "Your provider")[chosen]
+        val name = mapOf("gpt" to "ChatGPT", "google" to "Gemini", "or" to "OpenRouter", "cx" to "Your provider")[chosen]
         if (first == null && name != null && ask(st, chosen, msgs, false) == null) first = GroqError("$name is not connected. Tap ⚙ to connect it.", false)
         return try { groq() } catch (e: GroqError) { throw if (e.retryable) e else first ?: e }
+    }
+
+    /** Polish or Translate on the default AI; null when it is Groq, not set up or failing. */
+    fun cleanup(st: Store, system: String, text: String): String? {
+        val msgs = JSONArray().put(JSONObject().put("role", "system").put("content", system))
+            .put(JSONObject().put("role", "user").put("content", "<dictation>\n$text\n</dictation>"))
+        return runCatching { ask(st, st.str("aiProvider"), msgs, false)?.invoke() }.getOrNull()
     }
 
     /** "Test connection": asks only that provider, so the answer proves it works. */
@@ -97,11 +109,36 @@ object Ai {
                 // free ones first
                 .sortedWith(compareBy({ m -> m.optJSONObject("pricing")?.let { it.optString("prompt") != "0" || it.optString("completion") != "0" } ?: true }, { it.getString("id") }))
                 .map { it.getString("id") }
+            id == "google" && st.str("gkey").isNotEmpty() -> ids(get(GOOGLE + "models", st.str("gkey"))).map { it.removePrefix("models/") }
+                .filter { m -> m.startsWith("gemini") && listOf("tts", "image", "transcribe", "omni", "embedding", "live", "computer", "robotics").none { it in m } }
             id == "cx" && st.str("cxUrl").isNotEmpty() -> ids(get(st.str("cxUrl").trimEnd('/') + "/models", st.str("cxKey"))).sortedBy { !it.endsWith(":free") }
             id == "groq" && st.apiKey.isNotBlank() -> ids(get(Groq.DEFAULT_BASE.trimEnd('/') + "/models", st.apiKey)).filter { "whisper" !in it && "tts" !in it && "guard" !in it }
             else -> emptyList()
         }
     }
+
+    /** Asks Groq (one tiny request each) and OpenRouter what is left, then reports. */
+    fun quota(st: Store, live: Boolean): String {
+        var router = ""
+        if (live) {
+            if (st.apiKey.isNotBlank()) {
+                val ping = JSONArray().put(JSONObject().put("role", "user").put("content", "OK"))
+                runCatching { Groq.complete(st.apiKey, st.str("llm"), ping, 0.0, 1) }
+                runCatching { Groq.transcribe(st.apiKey, silence(), st.str("stt"), "en", null, Groq.DEFAULT_BASE) }
+            }
+            if (st.str("orKey").isNotEmpty()) runCatching {
+                val d = JSONObject(send(Request.Builder().url(OPENROUTER + "key").header("Authorization", "Bearer ${st.str("orKey")}").build())).getJSONObject("data")
+                router = "\nOpenRouter: $${d.optDouble("usage_daily", 0.0)} today, $${d.optDouble("usage_weekly", 0.0)} this week, " +
+                    (if (d.isNull("limit_remaining")) "no credit limit set" else "$${d.optDouble("limit_remaining")} left")
+            }
+        }
+        return st.quotaText() + router
+    }
+
+    /** One second of nothing as a WAV file. */
+    private fun silence(): ByteArray = java.nio.ByteBuffer.allocate(32044).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .put("RIFF".toByteArray()).putInt(32036).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1)
+        .putInt(16000).putInt(32000).putShort(2).putShort(16).put("data".toByteArray()).putInt(32000).array()
 
     private fun random() = b64(ByteArray(32).also { SecureRandom().nextBytes(it) })
     private fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)

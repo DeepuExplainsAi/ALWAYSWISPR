@@ -78,6 +78,9 @@ object Groq {
         var isDaily = false
         val (code, body) = try {
             http.newCall(req).apply { if (seconds > 0) timeout().timeout(seconds, TimeUnit.SECONDS) }.execute().use { r ->
+                val left = r.header("x-ratelimit-remaining-requests")
+                val limit = r.header("x-ratelimit-limit-requests")
+                if (left != null && limit != null) onQuota(req.url.encodedPath.endsWith("/transcriptions"), "$left/$limit")
                 if (r.code == 429) {
                     val rl = CooldownManager.parseRateLimit(
                         r.header("x-ratelimit-remaining-requests"),
@@ -130,6 +133,8 @@ object Groq {
 
     /** Told about every answered request (true: voice), for the usage count. */
     var onUse: (Boolean) -> Unit = {}
+    /** Told what the provider says is left today, as "left/limit". */
+    var onQuota: (Boolean, String) -> Unit = { _, _ -> }
 
     fun verify(key: String, baseUrl: String = DEFAULT_BASE) { get(key, "models", baseUrl) }
 

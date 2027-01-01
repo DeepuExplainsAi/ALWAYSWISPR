@@ -31,12 +31,14 @@
       "main/**",
       "preload/**",
       "renderer/**",
+      "asr/**",
       "build/icon.png",
       "build/tray.png",
       "!**/*.test.js"
     ],
     "asarUnpack": [
-      "**/node_modules/uiohook-napi/**"
+      "**/node_modules/uiohook-napi/**",
+      "asr/**"
     ],
     "publish": [
       {

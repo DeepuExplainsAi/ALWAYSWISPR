@@ -108,9 +108,13 @@ function deva(w) {
   return b;
 }
 
+// Spelling differences that don't change the word: nukta, the English "o" and the nasal dot.
+const plain = (w) => w.replace(/\u093C/g, "").replace(/\u0949/g, "\u094B").replace(/\u0901/g, "\u0902");
+const LOAN = new Map(require("./prompts.generated").LOANWORDS.split(" ").map((p) => p.split(":")).map(([h, e]) => [plain(h), e]));
+
 function convertWord(w, mode) {
   if (mode === 2) return [...w].map((c) => URDU.get(c) ?? "").join("");
-  return deva(w);
+  return LOAN.get(plain(w)) || deva(w);
 }
 
 function capitalizeSentences(s) {

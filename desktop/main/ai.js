@@ -11,7 +11,7 @@ const CODEX = "https://chatgpt.com/backend-api/codex/";
 const CLIENT = "app_EMoamEEZ73f0CkXaXp7hrann";
 const OPENROUTER = "https://openrouter.ai/api/v1/";
 const RETURN = "http://localhost:1455/auth/callback";
-const NAMES = { gpt: "ChatGPT", or: "OpenRouter", cx: "Your provider" };
+const NAMES = { gpt: "ChatGPT", or: "OpenRouter", cx: "Your provider", google: "Gemini" };
 
 async function send(url, init) {
   let r;
@@ -23,7 +23,7 @@ async function send(url, init) {
 }
 
 const signedIn = (st) => !!st.str("gpt");
-const ready = (st, id) => (id === "gpt" ? signedIn(st) : id === "or" ? !!st.str("orKey") : id === "cx" && !!st.str("cxUrl"));
+const ready = (st, id) => (id === "gpt" ? signedIn(st) : id === "or" ? !!st.str("orKey") : id === "google" ? !!st.str("gkey") : id === "cx" && !!st.str("cxUrl"));
 
 const token = async (form) => JSON.parse(await send(AUTH + "token", { method: "POST", body: new URLSearchParams(form) }));
 const save = (st, t, account, refresh) => st.put("gpt", JSON.stringify({
@@ -48,10 +48,14 @@ async function codex(st, path, init = {}) {
   } });
 }
 
+const ids = (body) => JSON.parse(body).data.map((m) => m.id.replace(/^models\//, ""))
+  .filter((m) => m.startsWith("gemini") && !/tts|image|transcribe|omni|embedding|live|computer|robotics/.test(m));
+
 async function models(st, id) {
   if (id === "groq" ? !st.apiKey : !ready(st, id) && id !== "or") return [];
   if (id === "gpt") return JSON.parse(await codex(st, "models?client_version=0.180.0")).models.filter((m) => m.visibility === "list").map((m) => m.slug);
   if (id === "groq") return [...await Groq.listModels(st.apiKey, st.str("baseUrl"))].filter((m) => !/whisper|tts|guard/.test(m)).sort();
+  if (id === "google") return ids(await send(GOOGLE + "models", { headers: { Authorization: `Bearer ${st.str("gkey")}` } }));
   const url = id === "or" ? OPENROUTER + "models" : st.str("cxUrl").replace(/\/+$/, "") + "/models";
   const key = id === "cx" ? st.str("cxKey") : "";
   const all = JSON.parse(await send(url, { headers: key ? { Authorization: `Bearer ${key}` } : {} })).data;
@@ -77,6 +81,9 @@ function read(stream) {
 /** The same messages, told to search: only for calls that really can. */
 const searching = (msgs) => msgs.map((m) => (m.role === "system" ? { ...m, content: m.content + SEARCH_NOTE } : m));
 
+const GOOGLE = "https://generativelanguage.googleapis.com/v1beta/openai/";
+const GOOGLE_MODEL = "gemini-flash-lite-latest";
+
 async function ask(st, id, msgs, search) {
   if (id === "gpt") {
     if (search) msgs = searching(msgs);
@@ -89,6 +96,7 @@ async function ask(st, id, msgs, search) {
       ...(search ? { tools: [{ type: "web_search" }] } : {}),
     }) }));
   }
+  if (id === "google") return Groq.complete(st.str("gkey"), st.str("googleModel") || GOOGLE_MODEL, msgs, 0, 4096, GOOGLE);
   const url = id === "or" ? OPENROUTER : st.str("cxUrl").replace(/\/*$/, "/");
   const key = st.str(id === "or" ? "orKey" : "cxKey");
   const picked = st.str("orModel") || "openrouter/free";
@@ -104,7 +112,7 @@ async function ask(st, id, msgs, search) {
 /** The chosen provider answers first, the other set-up ones are the fallback, Groq is last. */
 async function chat(st, msgs, search, groq) {
   const chosen = st.str("aiProvider");
-  const ids = chosen === "groq" ? [] : [...new Set([chosen, "gpt", "or", "cx"])];
+  const ids = chosen === "groq" ? [] : [...new Set([chosen, "gpt", "google", "or", "cx"])];
   let first = null;
   for (const id of ids) {
     if (!ready(st, id)) continue;
@@ -120,6 +128,38 @@ async function test(st, id) {
   if (id === "groq") return Groq.complete(st.apiKey, st.str("chatModel"), msgs, 0, 16, st.str("baseUrl"));
   if (!ready(st, id)) throw new GroqError("Not connected yet.", false);
   return ask(st, id, msgs, false);
+}
+
+/** Polish or Translate on the default AI; null when it is Groq, not set up or failing. */
+async function cleanup(st, system, text) {
+  const id = st.str("aiProvider");
+  if (!ready(st, id)) return null;
+  try { return await ask(st, id, [{ role: "system", content: system }, { role: "user", content: `<dictation>\n${text}\n</dictation>` }], false); }
+  catch { return null; }
+}
+
+/** Asks Groq (one tiny request each) and OpenRouter what is left, then reports. */
+async function quota(st, live) {
+  let router = "";
+  if (live) {
+    if (st.apiKey) {
+      await Groq.complete(st.apiKey, st.str("llm"), [{ role: "user", content: "OK" }], 0, 1).catch(() => {});
+      await Groq.transcribe(st.apiKey, silence(), st.str("stt"), "en", null, "audio/wav").catch(() => {});
+    }
+    if (st.str("orKey")) try {
+      const d = JSON.parse(await send(OPENROUTER + "key", { headers: { Authorization: `Bearer ${st.str("orKey")}` } })).data;
+      router = `\nOpenRouter: $${d.usage_daily || 0} today, $${d.usage_weekly || 0} this week, ${d.limit_remaining == null ? "no credit limit set" : `$${d.limit_remaining} left`}`;
+    } catch {}
+  }
+  return st.quotaText() + router;
+}
+
+/** One second of nothing as a WAV file. */
+function silence() {
+  const w = Buffer.alloc(32044);
+  w.write("RIFF"); w.writeUInt32LE(32036, 4); w.write("WAVEfmt ", 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22);
+  w.writeUInt32LE(16000, 24); w.writeUInt32LE(32000, 28); w.writeUInt16LE(2, 32); w.writeUInt16LE(16, 34); w.write("data", 36); w.writeUInt32LE(32000, 40);
+  return w;
 }
 
 /** Opens the sign-in page and waits up to 5 minutes for the browser to come back to this computer. */
@@ -154,4 +194,4 @@ function signIn(st, id, open) {
   });
 }
 
-module.exports = { searching, signedIn, models, read, chat, test, signIn };
+module.exports = { searching, signedIn, models, read, chat, cleanup, quota, test, signIn };

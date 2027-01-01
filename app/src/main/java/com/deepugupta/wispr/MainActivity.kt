@@ -176,6 +176,7 @@ class MainActivity : Activity() {
         .put("provider", store.str("aiProvider")).put("gpt", Ai.signedIn(store))
         .put("or", store.str("orKey").isNotEmpty()).put("cx", store.str("cxUrl").isNotEmpty())
         .put("groq", store.apiKey.isNotEmpty())
+        .put("google", store.str("gkey").isNotEmpty()).put("googleModel", store.str("googleModel")).put("aiAll", store.bool("aiAll"))
         .put("groqModel", store.str("chatModel")).put("gptModel", store.str("gptModel")).put("orModel", store.str("orModel"))
         .put("cxUrl", store.str("cxUrl")).put("cxModel", store.str("cxModel"))
         .apply { if (note != null) put("note", note).put("ok", ok) }.toString()
@@ -416,14 +417,16 @@ class MainActivity : Activity() {
                 "groq" -> if (v.isNotEmpty()) store.apiKey = v
                 "groq2" -> store.put("key2", v)
                 "google" -> store.put("gkey", v)
+                "aiAll" -> store.put("aiAll", v == "1")
                 "orKey", "cxKey" -> if (v.isNotEmpty()) store.put(key, v)
                 "groqModel" -> if (v.isNotEmpty()) store.put("chatModel", v)
-                "aiProvider", "gptModel", "orModel", "cxUrl", "cxModel" -> store.put(key, v)
+                "aiProvider", "googleModel", "gptModel", "orModel", "cxUrl", "cxModel" -> store.put(key, v)
             }
         }
         @JavascriptInterface fun aiForget(id: String) {
             when (id) {
                 "gpt" -> Ai.signOut(store)
+                "google" -> store.put("gkey", "")
                 "or" -> store.put("orKey", "")
                 "cx" -> { store.put("cxUrl", ""); store.put("cxKey", ""); store.put("cxModel", "") }
             }
@@ -447,6 +450,7 @@ class MainActivity : Activity() {
                 js("window.WisprModelList&&WisprModelList(${JSONObject.quote(id)},${org.json.JSONArray(list)})")
             }.start()
         }
+        @JavascriptInterface fun quota(id: String, live: Boolean) { Engine.io { cb(id, true, Ai.quota(store, live)) } }
         @JavascriptInterface fun aiTest(id: String) { aiJob("Working ✓ the model replied") { Ai.test(store, id) } }
         @JavascriptInterface fun aiLink(url: String) { runOnUiThread { if (url.startsWith("https://")) safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
         @JavascriptInterface fun aiPaste(): String = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString().orEmpty()

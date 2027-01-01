@@ -202,7 +202,9 @@ class Panel(private val svc: BubbleService) {
         @JavascriptInterface
         fun setSetting(k: String, v: String): Boolean {
             val value = try { JSONTokener(v).nextValue() } catch (e: Exception) { return false }
-            return store.putFromUi(k, value)
+            val ok = store.putFromUi(k, value)
+            if (ok && k == "asr" && value == true) Asr.warm(svc)
+            return ok
         }
 
         @JavascriptInterface fun models(): String = Models.json(live)

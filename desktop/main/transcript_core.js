@@ -270,9 +270,9 @@ function translated(raw, out) {
 // Cleanup may fix words and drop fillers or taken-back words, never write its own text: at least half
 // must survive, and new words stay a small part. Across scripts sounds can't be compared, so only length holds.
 function rewritten(raw, out) {
-  const said = sounds(stripFillers(raw)), written = sounds(out.replace(/^\s*\d+[.)] /gm, ""));
+  const said = sounds(stripFillers(raw)), written = sounds(out.replace(/^\s*(?:\d+[.)]|-) /gm, ""));
   // a list drops the counting words, and a correction drops what was taken back
-  const shorter = CORRECTION.test(raw) || /^\s*\d+[.)] /m.test(out);
+  const shorter = CORRECTION.test(raw) || /^\s*(?:\d+[.)]|-) /m.test(out);
   if (said.length >= 4 && written.length * (shorter ? 4 : 2) < said.length) return true;
   if (Translit.hasNonLatinIndic(raw)) return false;
   const left = new Map();

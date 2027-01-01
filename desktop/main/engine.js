@@ -13,6 +13,9 @@ const Translit = require("./translit");
 const TranscriptCore = require("./transcript_core");
 const Cooldown = require("./cooldown");
 const Parallel = require("./parallel");
+const Points = require("./points");
+const Asr = require("./asr");
+const Ai = require("./ai");
 
 const DELAYS = [1500, 3000, 6000, 10000, 15000];
 const HINDI_SCRIPT = /[\u0900-\u097F]/;
@@ -93,6 +96,13 @@ async function chatAnyGuarded(st, key, system, rawText, isTranslateMode = false)
   const vocab = st.vocabulary().slice(0, 40).join(", ");
   const enrichedSystem = vocab ? `${system}\nCustom vocabulary (preserve exact spelling when spoken): ${vocab}` : system;
 
+  // the user's default AI first, if they asked for it here too; Groq is the backup
+  if (st.bool("aiAll")) {
+    const out = await Ai.cleanup(st, enrichedSystem, rawText);
+    if (out) return TranscriptCore.applyPostProcessGuards(rawText, out, enrichedSystem, isTranslateMode);
+  }
+  if (!key) throw new GroqError("Add a Groq key, or make Gemini the default, for this mode.", false);
+
   for (const [id, m, k] of Cooldown.routes(st, key, Models.textChain(chosen))) {
     try {
       const llmOut = await Groq.chat(k, m, enrichedSystem, rawText, baseUrl);
@@ -151,7 +161,10 @@ async function shape(st, key, raw, mode, onStatus) {
       if (mode === "polish") first = await call(polish, raw);
       else if (needs) first = await call(P.ROMAN, raw);
       else if (fix) first = await call(P.FIX_ONLY, raw);
-    } catch { return Translit.toRoman(raw); }
+    } catch {
+      const t = Translit.toRoman(raw);
+      return mode === "polish" ? Points.layout(t) : t;
+    }
     if (!first) return "";
     if (auto && !hasHindiScript(first)) return first;
     return forceRoman(st, key, first, onStatus);
@@ -161,7 +174,7 @@ async function shape(st, key, raw, mode, onStatus) {
   try {
     if (mode !== "polish") t = fix ? await call(P.FIX_ONLY, raw) : raw;
     else t = await call(native ? P.POLISH_NATIVE : P.POLISH, raw);
-  } catch { t = raw; }
+  } catch { t = mode === "polish" ? Points.layout(raw) : raw; }
   if (!t) return "";
   if (native && Translit.hasArabic(t)) {
     const src = t;
@@ -208,7 +221,10 @@ async function work(st, id, onStatus = noop) {
   running.add(id);
   try {
     const key = st.apiKey;
-    if (!key) throw new GroqError("Add your Groq / API key in the Wispr app first.", false, { auth: true });
+    const lang = st.str("lang");
+    const local = st.bool("asr") && Asr.available() && Asr.LANGS.includes(lang);
+    const google = st.bool("aiAll") && st.str("aiProvider") === "google" && !!st.str("gkey");
+    if (!key && !local && !google) throw new GroqError("Add your Groq / API key in the Wispr app first.", false, { auth: true });
     const item = st.item(id);
     if (!item) throw new GroqError("That recording is gone.", false);
     st.patchItem(id, (o) => { o.status = "pending"; delete o.err; });
@@ -218,9 +234,26 @@ async function work(st, id, onStatus = noop) {
       const f = st.audioPath(id);
       if (!fs.existsSync(f)) throw new GroqError("Audio for this one is missing.", false);
       const audio = crypto.decrypt(fs.readFileSync(f));
-      const lang = st.str("lang");
       const prompt = whisperPrompt(st, lang);
-      raw = await withRetry(onStatus, () => transcribeAny(st, key, audio, lang, prompt, item.mime));
+      const online = async () => {
+        if (google) {
+          const t = await Gemini.transcribe(st.str("gkey"), audio, item.mime || "audio/webm").catch(() => "");
+          if (t) { st.countUse(true); return t; }
+        }
+        if (!key) throw new GroqError("Couldn't recognise this one. Add a Groq key for online backup.", false, { auth: true });
+        return withRetry(onStatus, () => transcribeAny(st, key, audio, lang, prompt, item.mime));
+      };
+      // the ASR switch: on this computer, online only if that fails. Off: online, this computer when that cannot be reached
+      if (local) {
+        raw = await Asr.transcribe(audio);
+        if (!raw?.trim()) { onStatus("ASR couldn't do this one: using online…"); raw = await online(); }
+      } else {
+        try { raw = await online(); } catch (e) {
+          if ((!e.retryable && e.code !== 429) || !Asr.LANGS.includes(lang)) throw e;
+          raw = await Asr.transcribe(audio);
+          if (!raw?.trim()) throw e;
+        }
+      }
       if (!raw.trim()) throw new NoSpeech();
       st.patchItem(id, (o) => { o.raw = raw; });
     }

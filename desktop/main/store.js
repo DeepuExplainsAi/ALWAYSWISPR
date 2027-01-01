@@ -10,7 +10,7 @@ const SECRET = ["key", "key2", "gkey", "gpt", "orKey", "cxKey"]; // never sent t
 const IS_MAC = process.platform === "darwin";
 
 const DEF = {
-  key2: "", gkey: "", usage: "",
+  key2: "", gkey: "", usage: "", asr: false, aiAll: false, googleModel: "", qVoice: "", qText: "",
   key: "", mode: "write", lang: "auto", speaks: "", askedSpeaks: false, deva: false, target: "en",
   stt: Models.DEFAULT_STT, llm: Models.DEFAULT_LLM, chatModel: Models.BACKUP_LLM, baseUrl: "",
   hold: "panel", explainIn: "hinglish", fixWrite: false,
@@ -91,11 +91,25 @@ class Store {
   set apiKey(v) { this.put("key", v); }
 
   /** "day,voice,text": AI requests answered today, from this device only. */
+  /** "day,voice,text;…": AI requests answered in the last 7 days, today first, from this device only. */
+  usageDays() {
+    const from = new Date(Date.now() - 7 * 86400_000).toLocaleDateString("en-CA");
+    return this.str("usage").split(";").map((d) => d.split(",")).filter((d) => d.length === 3 && d[0] > from);
+  }
+
   countUse(voice) {
-    const day = new Date().toLocaleDateString("en-CA");
-    let [d, v, t] = this.str("usage").split(",");
-    if (d !== day) v = t = 0;
-    this.put("usage", `${day},${+v + (voice ? 1 : 0)},${+t + (voice ? 0 : 1)}`);
+    const day = new Date().toLocaleDateString("en-CA"), days = this.usageDays();
+    const [, v, t] = days.find((d) => d[0] === day) || [day, 0, 0];
+    this.put("usage", [[day, +v + (voice ? 1 : 0), +t + (voice ? 0 : 1)], ...days.filter((d) => d[0] !== day)].join(";"));
+  }
+
+  /** What is used and what is left, as the providers last reported it. */
+  quotaText() {
+    const days = this.usageDays(), today = days.filter((d) => d[0] === new Date().toLocaleDateString("en-CA"));
+    const sum = (list, i) => list.reduce((n, d) => n + +d[i], 0);
+    const left = (k, name) => { const [a, b] = this.str(k).split("/"); return b ? `Groq ${name}: ${a} of ${b} requests left today` : `Groq ${name}: not checked yet`; };
+    return [`This device today: ${sum(today, 1)} voice, ${sum(today, 2)} text requests`, `Last 7 days: ${sum(days, 1)} voice, ${sum(days, 2)} text`,
+      left("qVoice", "voice"), left("qText", "text"), "Google and ChatGPT don't report what is left."].join("\n");
   }
 
   /** What the UI may see. The API key itself is never included. */
@@ -112,7 +126,7 @@ class Store {
 
   /** Whitelisted and type-checked. The UI can never write the key through this. */
   putFromUi(k, v) {
-    if (SECRET.includes(k) || k === "usage" || !(k in DEF)) return false;
+    if (SECRET.includes(k) || ["usage", "qVoice", "qText"].includes(k) || !(k in DEF)) return false;
     const def = DEF[k];
     if (typeof def === "boolean" && typeof v === "boolean") { this.put(k, v); return true; }
     if (typeof def === "string" && typeof v === "string" && v.length <= 20000) { this.put(k, v); return true; }

@@ -29,10 +29,11 @@ async function anyMic(md, first) {
 }
 
 /** Quiet speech (same rule as Android's Louder.kt): a 16 kHz WAV turned up, or null if it is loud enough. */
-function amplify(pcm) {
+function amplify(pcm, always) { // always: the on-computer recogniser reads only WAV
   const peak = Float32Array.from(pcm, Math.abs).sort()[Math.floor((pcm.length - 1) * 0.995)];
-  if (!(peak > 0 && peak <= 0.25)) return null;
-  const gain = Math.min(0.7 / peak, 10);
+  const quiet = peak > 0 && peak <= 0.25;
+  if (!quiet && !always) return null;
+  const gain = quiet ? Math.min(0.7 / peak, 10) : 1;
   const wav = new DataView(new ArrayBuffer(44 + pcm.length * 2));
   const tag = (at, s) => [...s].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
   tag(0, "RIFF"); tag(8, "WAVEfmt "); tag(36, "data");
@@ -96,10 +97,11 @@ function makeRecorder() {
     cleanup();
     if (ms < MIN_MS) return { err: "Too short. Speak a little longer." };
     const buf = await new Blob(chunks, { type }).arrayBuffer();
-    if (ms <= 5 * 60_000) {
+    const asr = ipcRenderer.sendSync("asr");
+    if (asr || ms <= 5 * 60_000) {
       try {
         // decoding into a 16 kHz context resamples; slice() because decoding empties the buffer it is given
-        const loud = amplify((await new OfflineAudioContext(1, 1, 16000).decodeAudioData(buf.slice(0))).getChannelData(0));
+        const loud = amplify((await new OfflineAudioContext(1, 1, 16000).decodeAudioData(buf.slice(0))).getChannelData(0), asr);
         if (loud) return { buf: loud, mime: "audio/wav" };
       } catch {} // keep the original
     }
@@ -144,7 +146,7 @@ if (kind === "bubble") {
     panel: ["getSettings", "setSetting", "models", "hasTarget", "close", "keyboard", "dictate", "insert", "copy",
       "chatHistory", "chatReset", "openApp", "clips", "removeClip", "clearClips"],
   }[kind];
-  const ASYNC = { main: ["verifyKey", "testKey", "retry", "aiConnect", "aiTest", "aiModels"], panel: ["refreshModels", "chat", "searchChat", "understand", "editText"] }[kind];
+  const ASYNC = { main: ["verifyKey", "testKey", "retry", "aiConnect", "aiTest", "aiModels", "quota"], panel: ["refreshModels", "chat", "searchChat", "understand", "editText"] }[kind];
 
   const api = {};
   for (const n of SYNC) api[n] = (...a) => ipcRenderer.sendSync("sync", n, a);

@@ -420,11 +420,14 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   <div class="sheet-in">
     <div class="sheet-head"><h2 id="aiTitle">AI keyboard</h2><button class="link" id="aiClose">Done</button></div>
     <p class="aihelp">Pick who answers Ask AI. If it fails, the other connected ones take over.</p>
-    <div class="aitabs" id="aiTabs"><button data-ai="gpt">ChatGPT</button><button data-ai="or">OpenRouter</button><button data-ai="cx">Custom</button><button data-ai="groq">Groq</button></div>
+    <div class="aitabs" id="aiTabs"><button data-ai="gpt">ChatGPT</button><button data-ai="google">Gemini</button><button data-ai="or">OpenRouter</button><button data-ai="cx">Custom</button><button data-ai="groq">Groq</button></div>
     <p class="aistate" id="aiStatus" role="status"></p>
     <div data-pane="gpt">
       <button class="btn accent" data-connect="gpt">Continue with ChatGPT</button>
       <label>Model<input data-key="gptModel" placeholder="Automatic" autocomplete="off"></label>
+    </div>
+    <div data-pane="google">
+      <label>Google AI Studio key <button class="link" data-url="https://aistudio.google.com/apikey">Get free key ↗</button><span class="aifield"><input data-key="google" type="password" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
     </div>
     <div data-pane="or">
       <label>API key <button class="link" data-url="https://openrouter.ai/keys">Get key ↗</button><span class="aifield"><input data-key="orKey" type="password" placeholder="sk-or-…" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
@@ -440,6 +443,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       <label>Groq key (also used for voice) <button class="link" data-url="https://console.groq.com/keys">Get free key ↗</button><span class="aifield"><input data-key="groq" type="password" placeholder="gsk_…" autocomplete="off"><button class="btn sm" data-paste>Paste</button></span></label>
     </div>
     <label id="aiPickRow">Models available now<span class="aifield"><select id="aiPick"></select><button class="btn sm" type="button" id="aiRefresh">↻ Refresh</button></span></label>
+    <div class="row"><label for="aiAll">Use for Polish &amp; Translate too<small>Groq stays the backup. With Gemini, speech goes to it as well.</small></label><input type="checkbox" class="switch" id="aiAll"></div>
     <button class="btn" id="aiTest">Test connection</button>
     <button class="btn" id="aiForget">Disconnect</button>
   </div>
@@ -459,11 +463,14 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     <h2 id="newsTitle">What's new</h2>
     <h3>New</h3>
     <ul class="news">
-      <li data-phone>ASR switch (in the Advanced keyboard menu): speech is recognised on the phone (Hindi). It gets ready as soon as you switch it on. Off by default.</li>
-      <li data-phone>When online recognition cannot be reached or hits its limit, the phone recognises the speech.</li>
+      <li>ASR switch: speech is recognised on your own device (Hindi and Hinglish), also without internet. Off by default.</li>
+      <li>Gemini can be your default AI, also for Polish, Translate and speech.</li>
+      <li>Quota in Settings: requests used today and in 7 days, what Groq says is left, and a refresh button.</li>
+      <li>Polish writes bullet points, numbered points or highlights when you ask, or when what you say calls for it.</li>
     </ul>
     <h3>Improved</h3>
     <ul class="news">
+      <li>Without internet, common English words stay English in Hinglish, and spoken points become a numbered list in Polish.</li>
       <li data-phone>Typing and opening the keyboard: words and copied text are now saved in the background.</li>
       <li data-phone>A new sentence starts with a capital letter in more apps.</li>
       <li data-phone>After picking a suggestion, punctuation joins the word, without a space before it.</li>
@@ -502,7 +509,8 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       <div style="display:flex;gap:16px"><button class="link" id="gkeySave">Save</button><button class="link" id="gkeyTest">Test</button><button class="link" id="gkeyRemove" style="color:var(--err)">Remove</button></div>
       <p class="legal" style="margin-top:-8px">Used for voice when Groq's limit is reached. Free: 300 a day. Google may use free-tier audio to improve its products. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get key</a></p>
       <p class="status" id="gkeyStatus" style="margin:-8px 0 0"></p>
-      <p class="legal" id="usage" style="margin-top:-8px"></p>
+      <p class="legal" id="usage" style="margin-top:-8px;white-space:pre-line"></p>
+      <button class="link" id="quotaRefresh">↻ Refresh quota</button>
       <div class="row"><label for="sttModel">Speech engine<small>Large v3 is most accurate for fast speech</small></label>
         <select class="sel" id="sttModel"></select></div>
       <div class="row"><label for="llmModel">Polish &amp; translate<small>Groq text model</small></label>
@@ -953,9 +961,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
   // One box: the saved key sits in it (dots), pasting over it saves the new one.
   const showBackup = () => {
     S = JSON.parse(N.getSettings());
-    const [day, v, t] = (S.usage || "").split(",");
-    const today = day === new Date().toLocaleDateString("en-CA");
-    $("usage").textContent = `Used today on this device: ${today ? v : 0} voice and ${today ? t : 0} text requests.`;
+    showQuota(false);
     for (const b of backups) {
       $(b.id).value = "";
       $(b.id).placeholder = S[b.has] ? "Saved. Paste a new key to replace it" : b.hint;
@@ -1003,6 +1009,11 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     if (v && !(S.hasKey && v === N.revealKey())) return saveKey();
     $("keyEdit").value = ""; $("keyEdit").focus(); keyMsg("", "Paste the new key here. The old one stays until the new one is accepted.");
   };
+  const showQuota = async live => {
+    if (live) $("usage").textContent = "Checking…";
+    try { $("usage").textContent = await call(id => N.quota(id, live)); } catch (e) { $("usage").textContent = e.message; }
+  };
+  $("quotaRefresh").onclick = () => showQuota(true);
   const testSaved = async (which, msg) => {
     msg("wait", "Testing with Groq…");
     try {
@@ -1094,11 +1105,12 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
       document.querySelectorAll("[data-pane]").forEach(p => p.hidden = p.dataset.pane !== id);
       document.querySelectorAll("#aiDlg [data-key]").forEach(i => {
         if (i === document.activeElement) return;
-        if (i.type === "password") { i.value = ""; if (ai[i.dataset.key === "orKey" ? "or" : i.dataset.key === "cxKey" ? "cx" : "groq"]) i.placeholder = "Saved ✓"; }
+        if (i.type === "password") { i.value = ""; if (ai[i.dataset.key === "orKey" ? "or" : i.dataset.key === "cxKey" ? "cx" : i.dataset.key === "google" ? "google" : "groq"]) i.placeholder = "Saved ✓"; }
         else i.value = ai[i.dataset.key] || "";
       });
       el.textContent = note || (ai[id] ? names[id] + " is connected ✓" : names[id] + " is not connected");
       el.classList.toggle("bad", ok === false);
+      $("aiAll").checked = !!ai.aiAll;
       $("aiForget").hidden = !ai[id] || id === "groq";
     };
     const fill = list => {
@@ -1126,7 +1138,8 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
     $("aiSet").onclick = () => { $("settings").close(); open(); };
     $("aiClose").onclick = () => $("aiDlg").close();
     $("aiTabs").onclick = e => { const b = e.target.closest("button"); if (b) { N.aiSave("aiProvider", b.dataset.ai); show(); load(); } };
-    $("aiDlg").addEventListener("change", e => { const k = e.target.dataset.key; if (k) { N.aiSave(k, e.target.value); e.target.blur(); show("Saved ✓"); } });
+    $("aiDlg").addEventListener("change", e => { const k = e.target.dataset.key; if (k) { N.aiSave(k, e.target.value); e.target.blur(); show("Saved ✓"); load(); } });
+    $("aiAll").onchange = e => { N.aiSave("aiAll", e.target.checked ? "1" : ""); show("Saved ✓"); };
     $("aiDlg").addEventListener("click", e => {
       const d = e.target.dataset;
       if (d.url) { e.preventDefault(); N.aiLink(d.url); }
@@ -1136,7 +1149,7 @@ dialog.sheet.closing::backdrop{opacity:0;transition:opacity .24s}
         N.aiSave("aiProvider", d.save); show("Testing…"); N.aiTest(d.save);
       }
       else if (d.connect) { show("Finish signing in in the browser…"); N.aiConnect(d.connect); }
-      else if ("paste" in d) { e.preventDefault(); const i = e.target.parentNode.querySelector("input"); const t = N.aiPaste(); if (!t) return show("Copy it first", false); N.aiSave(i.dataset.key, t); show("Saved ✓"); }
+      else if ("paste" in d) { e.preventDefault(); const i = e.target.parentNode.querySelector("input"); const t = N.aiPaste(); if (!t) return show("Copy it first", false); N.aiSave(i.dataset.key, t); show("Saved ✓"); load(); }
     });
     $("aiTest").onclick = () => { show("Testing…"); N.aiTest(ai.provider); };
     $("aiForget").onclick = () => { N.aiForget(ai.provider); show(); };

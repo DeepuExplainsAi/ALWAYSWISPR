@@ -316,9 +316,9 @@ object TranscriptCore {
      */
     private fun rewritten(raw: String, out: String): Boolean {
         val said = sounds(stripFillers(raw))
-        val written = sounds(out.replace(Regex("(?m)^\\s*\\d+[.)] "), ""))
+        val written = sounds(out.replace(Regex("(?m)^\\s*(\\d+[.)]|-) "), ""))
         // a list drops the counting words, and a correction drops what was taken back
-        val shorter = CORRECTION.containsMatchIn(raw) || Regex("(?m)^\\s*\\d+[.)] ").containsMatchIn(out)
+        val shorter = CORRECTION.containsMatchIn(raw) || Regex("(?m)^\\s*(\\d+[.)]|-) ").containsMatchIn(out)
         if (said.size >= 4 && written.size * (if (shorter) 4 else 2) < said.size) return true
         if (Translit.hasNonLatinIndic(raw)) return false
         val left = said.groupingBy { it }.eachCount().toMutableMap()

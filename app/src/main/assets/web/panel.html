@@ -205,6 +205,10 @@ button:active{transform:scale(.95)}
         <div><b>Hindi script (हिन्दी)</b><small id="hindiNote">Off = Hinglish: “kal meeting hai”</small></div>
         <input type="checkbox" class="switch" id="hindiSw" aria-label="Hindi script">
       </div>
+      <div class="row hidden" id="asrRow">
+        <div><b>ASR: recognise on this device</b><small>Hindi and Hinglish, works offline</small></div>
+        <input type="checkbox" class="switch" id="asrSw" aria-label="ASR on this device">
+      </div>
       <button class="big go" id="dictate" style="margin-top:6px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg><span id="dictLbl">Speak into the text box</span></button>
       <div class="two">
         <button class="big soft" data-go="edit">Edit text</button>
@@ -217,7 +221,7 @@ button:active{transform:scale(.95)}
 
     <!-- CHAT -->
     <section id="t-chat" class="hidden">
-      <div class="airow hidden" id="airow"><button id="aiClose" aria-label="Back to keyboard">←</button><button data-ai="gpt">ChatGPT</button><button data-ai="or">OpenRouter</button><button data-ai="cx">Custom</button><button data-ai="groq">Groq</button><button id="aiAccounts" aria-label="Set up and test">⚙</button></div>
+      <div class="airow hidden" id="airow"><button id="aiClose" aria-label="Back to keyboard">←</button><button data-ai="gpt">ChatGPT</button><button data-ai="google">Gemini</button><button data-ai="or">OpenRouter</button><button data-ai="cx">Custom</button><button data-ai="groq">Groq</button><button id="aiAccounts" aria-label="Set up and test">⚙</button></div>
       <div class="chips hidden" id="aiModels" aria-label="Model"></div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <div class="vlive hidden" id="vlive" role="status"><i></i><span id="vliveT">Listening… 0:00</span></div>
@@ -379,6 +383,8 @@ button:active{transform:scale(.95)}
     chips($("langChips"), LANGS, S.lang, v => set("lang", v));
     chips($("targetChips"), TARGETS, S.target, v => set("target", v));
     renderHindi();
+    $("asrRow").classList.toggle("hidden", !S.asrOk);
+    $("asrSw").checked = !!S.asr;
     $("dictLbl").textContent = N.hasTarget() ? "Speak into the text box" : "Speak (tap a text box first)";
   }
   function renderHindi(){
@@ -391,6 +397,7 @@ button:active{transform:scale(.95)}
     const on = e.target.checked; set("deva", on);
     renderHome(); toast(on ? "Hindi in Devanagari" : "Hindi in Hinglish (Roman)");
   };
+  $("asrSw").onchange = e => { set("asr", e.target.checked); toast(e.target.checked ? "ASR on" : "ASR off"); };
   $("dictate").onclick = () => N.dictate();
 
   /* ---------- chat ---------- */

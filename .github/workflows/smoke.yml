@@ -18,6 +18,7 @@ jobs:
         with: { node-version: "24" }
       - run: npm ci
       - run: npm test
+      - run: node scripts/get-asr.js
       - run: npm run build:ui
       - run: npm i --no-save playwright-core
       - run: node node_modules/electron/install.js

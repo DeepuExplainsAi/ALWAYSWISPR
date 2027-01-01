@@ -155,14 +155,33 @@ class Store private constructor(private val app: Context) {
         get() = str("key")
         set(v) = put("key", v)
 
-    /** "day,voice,text": AI requests answered today, from this device only. */
+    /** "day,voice,text;…": AI requests answered in the last 7 days, today first, from this device only. */
     fun countUse(voice: Boolean) = synchronized(lock) {
         val day = java.time.LocalDate.now().toString()
-        val old = str("usage").split(",").takeIf { it.size == 3 && it[0] == day }
+        val days = str("usage").split(";").map { it.split(",") }
+            .filter { it.size == 3 && it[0] > java.time.LocalDate.now().minusDays(7).toString() }
+        val old = days.firstOrNull { it[0] == day }
         val v = (old?.get(1)?.toIntOrNull() ?: 0) + if (voice) 1 else 0
         val t = (old?.get(2)?.toIntOrNull() ?: 0) + if (voice) 0 else 1
-        put("usage", "$day,$v,$t")
+        put("usage", (listOf("$day,$v,$t") + days.filter { it[0] != day }.map { it.joinToString(",") }).joinToString(";"))
     }
+
+    /** What is used and what is left, as the providers last reported it. */
+    fun quotaText(): String {
+        val today = java.time.LocalDate.now()
+        val days = str("usage").split(";").map { it.split(",") }.filter { it.size == 3 && it[0] > today.minusDays(7).toString() }
+        fun sum(list: List<List<String>>, i: Int) = list.sumOf { it[i].toIntOrNull() ?: 0 }
+        val now = days.filter { it[0] == today.toString() }
+        fun left(k: String, name: String) = str(k).split("/").takeIf { it.size == 2 }
+            ?.let { "Groq $name: ${it[0]} of ${it[1]} requests left today" } ?: "Groq $name: not checked yet"
+        return listOf("This device today: ${sum(now, 1)} voice, ${sum(now, 2)} text requests",
+            "Last 7 days: ${sum(days, 1)} voice, ${sum(days, 2)} text",
+            left("qVoice", "voice"), left("qText", "text"),
+            "Google and ChatGPT don't report what is left.").joinToString("\n")
+    }
+
+    /** Speech goes to Gemini first when it is the default AI for everything. */
+    fun googleFirst() = bool("aiAll") && str("aiProvider") == "google" && str("gkey").isNotBlank()
 
     fun isDark(): Boolean = synchronized(lock) {
         if (settings.has("dark")) settings.optBoolean("dark")
@@ -180,6 +199,7 @@ class Store private constructor(private val app: Context) {
         o.put("hasKey", key.isNotBlank())
         o.put("hasBackup", str("key2").isNotBlank())
         o.put("hasGoogle", str("gkey").isNotBlank())
+        o.put("asrOk", Asr.available)
         o.put("keyHint", if (key.length > 8) "gsk_…" + key.takeLast(4) else "")
         o.put("version", BuildConfig.VERSION_NAME)
         o.put("owner", Owner.NAME)
@@ -188,7 +208,7 @@ class Store private constructor(private val app: Context) {
 
     /** Whitelisted and type-checked. The UI can never write the key through this. */
     fun putFromUi(k: String, v: Any?): Boolean {
-        if (k == "key" || k == "key2" || k == "gkey" || k == "usage") return false
+        if (k == "key" || k == "key2" || k == "gkey" || k == "usage" || k == "qVoice" || k == "qText") return false
         val def = DEF[k] ?: return false
         return when {
             def is Boolean && v is Boolean -> { if (k == "kbDark") put("kbTheme", ""); put(k, v); true }
@@ -300,7 +320,7 @@ class Store private constructor(private val app: Context) {
             "stt" to Models.DEFAULT_STT, "llm" to Models.DEFAULT_LLM,
             "chatModel" to Models.DEFAULT_LLM,
             "hold" to "panel", "explainIn" to "hinglish", "fixWrite" to false,
-            "asr" to false, "autoCopy" to true, "keepHist" to true, "sounds" to false, "spell" to "",
+            "asr" to false, "aiAll" to false, "googleModel" to "", "qVoice" to "", "qText" to "", "autoCopy" to true, "keepHist" to true, "sounds" to false, "spell" to "",
             "dark" to false, "bubble" to true, "payPause" to true,
             "updates" to "auto",
             // Advanced keyboard
@@ -310,7 +330,7 @@ class Store private constructor(private val app: Context) {
 
         @Volatile private var inst: Store? = null
         fun get(ctx: Context): Store = inst ?: synchronized(this) {
-            inst ?: Store(ctx.applicationContext).also { inst = it; Groq.onUse = it::countUse }
+            inst ?: Store(ctx.applicationContext).also { inst = it; Groq.onUse = it::countUse; Groq.onQuota = { voice, left -> it.put(if (voice) "qVoice" else "qText", left) } }
         }
     }
 }

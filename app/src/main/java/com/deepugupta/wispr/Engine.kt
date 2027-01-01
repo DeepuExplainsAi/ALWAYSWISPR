@@ -119,9 +119,12 @@ object Engine {
         val st = Store.get(app)
         try {
             val key = st.apiKey
-            if (key.isBlank()) throw GroqError("Add your Groq / API key in the Wispr app first.", false, auth = true)
+            val lang = st.str("lang")
+            val local = st.bool("asr") && Asr.available && lang in Asr.LANGS
+            val google = st.googleFirst()
+            if (key.isBlank() && !local && !google) throw GroqError("Add your Groq / API key in the Wispr app first.", false, auth = true)
             val base = st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
-            if (base == Groq.DEFAULT_BASE) pool.execute { syncModels(key) } // never hold up the words
+            if (base == Groq.DEFAULT_BASE && key.isNotBlank()) pool.execute { syncModels(key) } // never hold up the words
             val item = st.item(id) ?: throw GroqError("That recording is gone.", false)
             st.patchItem(id) { it.put("status", "pending"); it.remove("err") }
             val mode = item.optString("mode").ifEmpty { st.str("mode") }
@@ -130,13 +133,18 @@ object Engine {
                 val f = File(st.audioDir, "$id.enc")
                 if (!f.exists()) throw GroqError("Audio for this one is missing.", false)
                 val audio = Crypto.decrypt(f.readBytes())
-                val lang = st.str("lang")
                 val prompt = whisperPrompt(st, lang)
-                // the ASR switch: on the phone. Off: online, with the phone as the backup when that cannot be reached
-                raw = (if (st.bool("asr")) Asr.transcribe(app, audio) else null) ?: try {
-                    withRetry(app, onStatus) { transcribeAny(st, key, audio, lang, prompt, base) }
-                } catch (e: GroqError) {
-                    if (!e.retryable && e.code != 429) throw e
+                fun online(): String {
+                    if (google) runCatching { Gemini.transcribe(st.str("gkey"), audio) }.getOrNull()?.takeIf { it.isNotBlank() }?.let { st.countUse(true); return it }
+                    if (key.isBlank()) throw GroqError("Couldn't recognise this one. Add a Groq key for online backup.", false, auth = true)
+                    return withRetry(app, onStatus) { transcribeAny(st, key, audio, lang, prompt, base) }
+                }
+                // the ASR switch: on the phone, online only if that fails. Off: online, the phone when that cannot be reached
+                raw = if (local) {
+                    Asr.transcribe(app, audio)?.takeIf { it.isNotBlank() }
+                        ?: online().also { post { Toast.makeText(app, "ASR couldn't do this one: used online.", Toast.LENGTH_SHORT).show() } }
+                } else try { online() } catch (e: GroqError) {
+                    if (!e.retryable && e.code != 429 || lang !in Asr.LANGS) throw e
                     Asr.transcribe(app, audio)?.takeIf { it.isNotBlank() } ?: throw e
                 }
                 if (raw.isBlank()) throw NoSpeech()
@@ -238,6 +246,12 @@ object Engine {
         val vocabHint = st.vocabulary().take(40).joinToString(", ")
         var enrichedSystem = if (vocabHint.isNotBlank()) "$system\nCustom vocabulary (preserve exact spelling when spoken): $vocabHint" else system
 
+        // the user's default AI first, if they asked for it here too; Groq is the backup
+        if (st.bool("aiAll")) Ai.cleanup(st, enrichedSystem, rawText)?.let {
+            return TranscriptCore.applyPostProcessGuards(rawText, it, enrichedSystem, isTranslateMode)
+        }
+        if (key.isBlank()) throw GroqError("Add a Groq key, or make Gemini the default, for this mode.", false)
+
         for ((id, m, k) in routes(st, key, base, Models.textChain(chosen))) {
             try {
                 val llmOut = Groq.chat(k, m, enrichedSystem, rawText, base, quick = !isTranslateMode)
@@ -313,7 +327,7 @@ object Engine {
                     fix -> runGuarded(Prompts.FIX_ONLY, raw)
                     else -> raw
                 }
-            } catch (e: GroqError) { return Translit.toRoman(raw) } // same busy model: don't ask it again
+            } catch (e: GroqError) { return Translit.toRoman(raw).let { if (mode == "polish") Points.layout(it) else it } } // same busy model: don't ask it again
             if (first.isEmpty()) return ""
             if (auto && !hasHindiScript(first)) return first
             return forceRoman(app, st, key, first, base, onStatus)
@@ -326,7 +340,7 @@ object Engine {
                 native -> runGuarded(Prompts.POLISH_NATIVE, raw)
                 else -> runGuarded(Prompts.POLISH, raw)
             }
-        } catch (e: GroqError) { raw }
+        } catch (e: GroqError) { if (mode == "polish") Points.layout(raw) else raw }
         if (t.isEmpty()) return ""
         if (native && Translit.hasArabic(t)) {
             val src = t

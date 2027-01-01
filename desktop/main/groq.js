@@ -43,7 +43,7 @@ function parseWait(v) {
   return Cooldown.parseDurationMs(v) || 0;
 }
 
-const usage = { on: () => {} }; // the app counts answered requests
+const usage = { on: () => {}, left: () => {} }; // the app counts answered requests
 
 async function exec(path, init, customBase) {
   let res, body;
@@ -53,6 +53,8 @@ async function exec(path, init, customBase) {
   } catch {
     throw new GroqError("Couldn't reach AI provider. Check your internet.", true);
   }
+  const left = res.headers?.get("x-ratelimit-remaining-requests"), limit = res.headers?.get("x-ratelimit-limit-requests");
+  if (left && limit) usage.left(path.endsWith("transcriptions"), `${left}/${limit}`);
   if (res.ok) {
     if (path.endsWith("transcriptions")) usage.on(true); else if (path.endsWith("completions")) usage.on(false);
     return body;
