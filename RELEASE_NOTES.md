@@ -3,6 +3,8 @@
 ### New
 - Opening the app now installs a newer version by itself (Auto update mode). Android may ask you to confirm.
 - The update card is at the top of the main screen.
+- A link to the project on GitHub inside the app, and smoother open and close animations.
+- Windows, macOS, Linux: choose the pill size (50% to 300%) in Settings. Fixed: the pill could grow while being dragged.
 - ASR now covers 70+ languages, with a switch in Settings. No internet? Turn ASR on.
 
 ### Android: install any ONE

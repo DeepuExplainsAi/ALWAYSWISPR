@@ -34,7 +34,6 @@ if (isMainThread) {
       .finally(() => fetching.delete(p)));
     return "";
   }
-  const fetched = (lang) => fetching.get(pack(lang));
 
   let worker = null, seq = 0;
   const waiting = new Map();
@@ -68,7 +67,7 @@ if (isMainThread) {
     });
   }
 
-  module.exports = { available, warm, transcribe, supports, init, fetched };
+  module.exports = { available, warm, transcribe, supports, init };
 } else {
   const read = (f) => fs.readFileSync(path.join(workerData, f));
   const { exports: w } = new WebAssembly.Instance(new WebAssembly.Module(read("tinyasr.wasm")), { env: { now: () => performance.now() / 1000 } });

@@ -202,7 +202,7 @@ object Updater {
 
     /** The app was opened: install the newer release straight away. */
     private fun autoInstall(ctx: Context) {
-        if (!MainActivity.visible || busy.get()) return // busy: leave the attempt for the next open
+        if (!MainActivity.visible || busy.get() || metered(ctx)) return // busy: leave the attempt for the next open
         val rel = autoRelease(ctx) ?: return
         sp(ctx).edit().putString("autoTried", rel.version).apply()
         start(ctx)
@@ -387,6 +387,7 @@ object Updater {
             } catch (e: UpdateError) {
                 emit(app, JSONObject().put("state", "error").put("msg", e.message ?: "Update failed").put("keyMismatch", e.keyMismatch))
             } catch (e: Exception) {
+                if (!cancel) sp(app).edit().remove("autoTried").apply()
                 emit(app, JSONObject().put("state", "error").put("msg", if (cancel) "Download cancelled." else netMsg(e)))
             } finally {
                 cancel = false

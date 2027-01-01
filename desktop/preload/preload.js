@@ -130,7 +130,7 @@ if (kind === "bubble") {
     level: () => rec.level(),
     click: (name) => ipcRenderer.send("bubble:click", name),
     drag: (phase, x, y) => ipcRenderer.send("bubble:drag", phase, x, y),
-    on: (cb) => ipcRenderer.on("bubble", (_e, state, msg) => cb(state, msg)),
+    on: (cb) => ipcRenderer.on("bubble", (_e, state, msg, scale) => cb(state, msg, scale)),
   });
 } else {
   const rec = makeRecorder();

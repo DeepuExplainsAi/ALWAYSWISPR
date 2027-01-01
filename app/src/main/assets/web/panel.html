@@ -163,6 +163,8 @@ body.emo .card{border:0;border-radius:0}
 .m:last-child,.result{animation:rise .34s var(--ease) backwards}
 .chip[aria-pressed="true"],#webBtn[aria-pressed="true"]{animation:pop .3s var(--ease)}
 #thinking:not(.busy)::after{content:"…";display:inline-block;width:1.2em;overflow:hidden;vertical-align:bottom;animation:dots 1.2s steps(4) infinite}
+.card{animation:rise .24s var(--ease) backwards}
+.card.closing{opacity:0;transform:translateY(12px);transition:opacity .16s,transform .16s}
 @keyframes dots{from{width:0}to{width:1.6em}}
 @keyframes rise{from{opacity:0;transform:translateY(8px) scale(.97)}}
 @keyframes pop{50%{transform:scale(1.07)}}
@@ -369,7 +371,10 @@ button:active{transform:scale(.95)}
     const b = e.target.closest("[data-go]"); if (!b) return;
     go(b.dataset.go);
   });
-  $("close").onclick = () => { go("home"); N.close(); };
+  $("close").onclick = () => {
+    const c = document.querySelector(".card"); c.classList.add("closing");
+    setTimeout(() => { go("home"); N.close(); c.classList.remove("closing"); }, 160);
+  };
   if (!N.sizePreset) $("sizeBtn").hidden = true; // only the keyboard can resize
   $("sizeBtn").onclick = () => { if (!N.sizePreset) return; const n = N.sizePreset("cycle"); toast((n || "New") + " size · drag the corner to resize, the top bar to move"); };
   $("openApp").onclick = () => N.openApp();
