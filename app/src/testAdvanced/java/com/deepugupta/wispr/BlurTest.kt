@@ -20,7 +20,7 @@ class BlurTest {
         val src = Bitmap.createBitmap(IntArray(1080 * 64) { if (it % 1080 / 40 % 2 == 0) Color.BLACK else Color.WHITE }, 1080, 64, Bitmap.Config.ARGB_8888)
         val out = Themes.blurred(src, amount)
         fun at(x: Int) = Color.red(out.getPixel(x * out.width / 1080, out.height / 2))
-        return abs(at(540 + 20) - at(500 + 20))
+        return abs(at(540) - at(580))
     }
 
     @Test
