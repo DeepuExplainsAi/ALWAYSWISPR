@@ -8,9 +8,9 @@ Free, private, no account. Works online and offline, with built-in ASR; add a fr
 AI keyboard · voice typing in 70+ languages · <b>Works online and offline.</b></p>
 
 <p align="center">
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Advanced-Whisper-Keyboard.apk"><img src="https://img.shields.io/badge/ADVANCED%20VOICE%20KEYBOARD%20APK%20(Recommended)-34A853?style=for-the-badge&logo=android&logoColor=white" alt="Advanced Voice Keyboard APK (Recommended)"></a>
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Keyboard-Wispr.apk"><img src="https://img.shields.io/badge/VOICE%20KEYBOARD%20APK-2E7D32?style=for-the-badge&logo=android&logoColor=white" alt="Voice Keyboard APK"></a>
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Wispr-Orb.apk"><img src="https://img.shields.io/badge/FLOATING%20ORB%20APK-E95420?style=for-the-badge&logo=android&logoColor=white" alt="Floating Orb APK"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/ADVANCED%20VOICE%20KEYBOARD%20APK%20(Recommended)-34A853?style=for-the-badge&logo=android&logoColor=white" alt="Advanced Voice Keyboard APK (Recommended)"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/VOICE%20KEYBOARD%20APK-2E7D32?style=for-the-badge&logo=android&logoColor=white" alt="Voice Keyboard APK"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/FLOATING%20ORB%20APK-E95420?style=for-the-badge&logo=android&logoColor=white" alt="Floating Orb APK"></a>
 </p>
 
 <table align="center">
@@ -22,11 +22,11 @@ AI keyboard · voice typing in 70+ languages · <b>Works online and offline.</b>
 </table>
 
 <p align="center">
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Wispr-win-x64.exe"><img src="https://img.shields.io/badge/WINDOWS-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="WINDOWS"></a>
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Wispr-mac-arm64.dmg"><img src="https://img.shields.io/badge/macOS%20Apple%20Silicon-111111?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple Silicon"></a>
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Wispr-mac-x64.dmg"><img src="https://img.shields.io/badge/macOS%20Intel-555555?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Intel"></a>
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Wispr-linux-x86_64.AppImage"><img src="https://img.shields.io/badge/LINUX%20AppImage-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="LINUX AppImage"></a>
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest/download/Wispr-linux-amd64.deb"><img src="https://img.shields.io/badge/LINUX%20deb-A81D33?style=for-the-badge&logo=debian&logoColor=white" alt="LINUX deb"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/WINDOWS-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="WINDOWS"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/macOS%20Apple%20Silicon-111111?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple Silicon"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/macOS%20Intel-555555?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Intel"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/LINUX%20AppImage-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="LINUX AppImage"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/LINUX%20deb-A81D33?style=for-the-badge&logo=debian&logoColor=white" alt="LINUX deb"></a>
 </p>
 
 <table align="center">
@@ -60,7 +60,7 @@ Comparing Wispr Flow, Superwhisper, OpenWhispr, Handy, VoiceInk, FluidVoice, Fre
 
 ## Your data stays yours
 
-**Wispr takes nothing from you.** No Wispr server, no account, no tracking by us. GIF and sticker results may contain KLIPY ads.
+**Wispr takes nothing from you.** No Wispr server, no account, no tracking by us.
 - Your keys and history are **encrypted and saved on your own device**.
 - With **ASR** on (default), speech becomes text **on your device**. With no key added, your voice never leaves it.
 - If you add a key, your text goes straight from your device to the AI provider **you** chose (Groq by default). With ASR off, your voice goes there too.
@@ -198,8 +198,8 @@ All downloads are on one page: **[Latest release](https://github.com/DeepuExplai
 
 | Your device | File to download | Notes |
 | --- | --- | --- |
-| **Windows 10 / 11** | `Wispr-<version>-win-x64.exe` | Installer. `…-portable.exe` runs without installing. |
-| **macOS, Apple Silicon (M1 to M4)** | `…-mac-arm64.dmg` | Open the dmg, drag Wispr to Applications. |
+| **Windows 10 / 11** | `Always-Wispr-<version>-win-x64.exe` | Installer. `…-portable.exe` runs without installing. |
+| **macOS, Apple Silicon (M1 to M4)** | `…-mac-arm64.dmg` | Open the dmg, drag Always Wispr to Applications. |
 | **macOS, Intel** | `…-mac-x64.dmg` | |
 | **Linux (any distro)** | `…-linux-x86_64.AppImage` | `chmod +x` it and run. |
 | **Debian / Ubuntu / Mint** | `…-linux-amd64.deb` | `sudo apt install ./file.deb` |

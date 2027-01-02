@@ -67,7 +67,5 @@ jobs:
       - name: Upload to the v* release (created if the APK build has not made it yet)
         run: |
           tag="v${GITHUB_REF_NAME#desktop-v}"
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Wispr $tag" --generate-notes --latest=false
-          # Same installers without the version, for the README's releases/latest/download/<name> links
-          for f in files/Wispr-"${tag#v}"-*.{exe,dmg,AppImage,deb}; do cp "$f" "${f/-${tag#v}-/-}"; done
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Always Wispr $tag" --generate-notes --latest=false
           gh release upload "$tag" files/* --clobber
