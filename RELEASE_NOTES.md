@@ -1,15 +1,7 @@
-## Always Wispr v5.10.2
+## Always Wispr v5.10.3
 
 ### New
-- Deleting by swipe selects letter by letter, and the selection also shows in GIF and sticker search.
-- Your own photo theme has a Blur slider.
-- Voice Keyboard now has a GIF button for GIFs and stickers.
-- The app is now called Always Wispr, on phone and computer.
-
-### Fixed
-- The keyboard no longer freezes after switching between apps.
-- The Blur slider now starts very light.
-- The GIF and sticker search no longer jumps when you start typing.
+- A small Support button, if you want to help.
 
 ### Android: install any ONE
 | APK | What you get |

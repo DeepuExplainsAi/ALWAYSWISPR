@@ -144,7 +144,7 @@ if (kind === "bubble") {
       "removeKey", "revealKey", "updateState", "checkUpdate", "startUpdate", "cancelUpdate", "skipUpdate", "openReleasePage",
       "aiState", "aiWanted", "aiPaste", "aiLink", "aiSave", "aiForget"],
     panel: ["getSettings", "setSetting", "models", "hasTarget", "close", "keyboard", "dictate", "insert", "copy",
-      "chatHistory", "chatReset", "openApp", "clips", "removeClip", "clearClips"],
+      "chatHistory", "chatReset", "openApp", "openSupport", "clips", "removeClip", "clearClips"],
   }[kind];
   const ASYNC = { main: ["verifyKey", "testKey", "retry", "aiConnect", "aiTest", "aiModels", "quota"], panel: ["refreshModels", "chat", "searchChat", "understand", "editText"] }[kind];
 

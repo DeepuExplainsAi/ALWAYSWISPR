@@ -62,6 +62,7 @@ function build() {
   const read = (f) => fs.readFileSync(path.join(WEB, f), "utf8").replace(/\r\n/g, "\n");
   fs.writeFileSync(path.join(OUT, "index.html"), checked(patchIndex(read("index.html"))));
   fs.writeFileSync(path.join(OUT, "panel.html"), checked(patchPanel(read("panel.html").replace('<script src="emoji.js"></script>\n', "").replace('<link rel="stylesheet" href="theme.css">\n', ""))));
+  fs.copyFileSync(path.join(WEB, "support-qr.png"), path.join(OUT, "support-qr.png"));
   fs.copyFileSync(path.join(UI, "bubble.html"), path.join(OUT, "bubble.html"));
 }
 

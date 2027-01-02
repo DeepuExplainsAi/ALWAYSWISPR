@@ -51,6 +51,16 @@ AI keyboard · voice typing in 70+ languages · <b>Works online and offline.</b>
   <a href="LICENSE">Apache-2.0</a>
 </p>
 
+<p align="center">If you like the project, give it a ⭐ on GitHub.</p>
+
+<div align="center">
+<details><summary><b>♥ Support</b></summary>
+<p>I am a solo developer. If you appreciate the effort, your support for fixes and updates keeps me motivated.</p>
+<img src="app/src/main/assets/web/support-qr.png" alt="UPI QR code of Deepu Gupta" width="240">
+<p>Otherwise, it's totally fine.</p>
+</details>
+</div>
+
 https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
 ## Looking for a Wispr Flow alternative?
