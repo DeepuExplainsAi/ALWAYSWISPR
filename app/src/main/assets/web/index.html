@@ -309,9 +309,8 @@ dialog.sheet:not([open])::backdrop{opacity:0}
 .recent li audio{width:100%}
 .recent li.pend p{color:var(--ink-3)}
 .legal{font-size:.75rem;color:var(--ink-3);line-height:1.45}
-.repo{display:block;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);padding:var(--space-md);color:var(--ink);text-decoration:none;transition:transform .18s var(--ease-out),border-color .18s}
+.repo{display:block;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:6px var(--space-md);font-size:.75rem;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);text-decoration:none;transition:transform .18s var(--ease-out),border-color .18s}
 .repo:hover{border-color:var(--accent)}.repo:active{transform:scale(.98)}
-.repo b{display:block;font-size:1rem}.repo span{display:block;font-size:.8125rem;color:var(--ink-3);overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -479,6 +478,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
     </ul>
     <h3>Fixed</h3>
     <ul class="news">
+      <li>The Blur slider now starts very light.</li>
       <li>The keyboard no longer freezes after switching between apps.</li>
       <li>The GIF and sticker search no longer jumps when you start typing.</li>
     </ul>
@@ -501,7 +501,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
       <div style="display:flex;gap:16px"><button class="link" id="keyConnect">Connect new key</button><button class="link" id="keyTest">Test</button></div>
       <p class="status" id="keyEditStatus" style="margin:-8px 0 0"></p>
       <p class="legal" style="margin-top:-8px">Free key: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></p>
-      <p class="legal" style="margin-top:-8px">Saved only on this phone. Audio and text go to Groq with your key; if you add a Google key, audio also goes to Google when Groq's limit is reached. GIF and sticker searches, where offered, go to KLIPY, which may show ads there.</p>
+      <p class="legal" style="margin-top:-8px">Saved only on this phone. Audio and text go to Groq with your key; if you add a Google key, audio also goes to Google when Groq's limit is reached. GIF and sticker searches, where offered, go to KLIPY.</p>
       <button class="link" id="removeKey" style="justify-self:start;color:var(--err)">Remove key from this device</button>
       <span class="eyebrow">Backup Groq key (optional)</span>
       <input class="field" id="key2" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false" aria-label="Backup Groq API key">
@@ -543,7 +543,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
     <div class="group">
       <span class="eyebrow">Text</span>
       <div class="row" id="pillRow" hidden><label for="pillSize">Pill size<small id="pillNote"></small></label><input type="range" id="pillSize" min="50" max="300" step="10"></div>
-      <div class="row" id="asrRow"><label for="asrSw">ASR<small>On by default: your voice is turned into text right on your device, even without internet. With a Groq key, AI then polishes it. Without a key, ASR works on its own. Turn it off to use online Whisper large-v3. For Hindi and Indian languages keep it on; for English and other languages keep it on or off, as you like. 70+ languages (each one except Hindi downloads about 35 MB once).</small></label><input type="checkbox" class="switch" id="asrSw"></div>
+      <div class="row" id="asrRow"><label for="asrSw">ASR<small>On by default: your voice is turned into text right on your device, even without internet. With a Groq key, AI then polishes it. Without a key, ASR works on its own. Turn it off to use online Whisper large-v3. For Hindi and Indian languages keep it on; for English and other languages keep it on or off, as you like. 70+ languages.</small></label><input type="checkbox" class="switch" id="asrSw"></div>
       <div class="row"><label for="hindiSw">Hindi script (हिन्दी)<small>Off = Hinglish, always: “kal meeting hai”. On = Devanagari: “कल मीटिंग है”.</small></label><input type="checkbox" class="switch" id="hindiSw"></div>
       <div class="row"><label>Writes in<small id="writesIn">Hinglish</small></label></div>
       <div class="row"><label for="fixWrite">Fix misheard words<small>Write mode: repairs words the mic got wrong when you speak fast. Never rewords.</small></label><input type="checkbox" class="switch" id="fixWrite"></div>
@@ -574,7 +574,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
     <div class="group">
       <p class="about"><strong>Always Wispr</strong> · v<span id="ver"></span> · Uses your own Groq key; Groq's own limits apply.</p>
       <p class="legal" id="legal">Copyright &copy; 2026 Deepu Gupta · Licensed under the Apache License 2.0</p>
-      <a class="repo" href="https://github.com/DeepuExplainsAi/ALWAYSWISPR" target="_blank" rel="noopener"><b>DeepuExplainsAi / ALWAYSWISPR ↗</b><span>github.com/DeepuExplainsAi/ALWAYSWISPR</span><span>AI keyboard and voice typing. No internet? Keep ASR on.</span><span>⭐ Like the project? Give it a star.</span></a>
+      <a class="repo" href="https://github.com/DeepuExplainsAi/ALWAYSWISPR" target="_blank" rel="noopener">⭐ DeepuExplainsAi / ALWAYSWISPR ↗</a>
     </div>
   </div>
 </dialog>

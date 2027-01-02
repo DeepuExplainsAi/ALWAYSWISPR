@@ -1157,8 +1157,8 @@ class WisprImeService : InputMethodService() {
     }
 
     companion object {
-        /** KLIPY ads in their own places among GIF and sticker results. */
-        const val ADS = true
+        /** Off at the owner's wish; true shows KLIPY ads among GIF and sticker results. */
+        const val ADS = false
         private const val AD_DP = 50
         private const val KEEP_LISTENING_MS = 8000L
         private const val STOP_WAITING_MS = 5000L

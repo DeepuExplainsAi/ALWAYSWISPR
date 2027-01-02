@@ -4,18 +4,19 @@
 - Deleting by swipe selects letter by letter, and the selection also shows in GIF and sticker search.
 - Your own photo theme has a Blur slider.
 - Voice Keyboard now has a GIF button for GIFs and stickers.
-- The app is now called Always Wispr.
+- The app is now called Always Wispr, on phone and computer.
 
 ### Fixed
 - The keyboard no longer freezes after switching between apps.
+- The Blur slider now starts very light.
 - The GIF and sticker search no longer jumps when you start typing.
 
 ### Android: install any ONE
 | APK | What you get |
 | --- | --- |
-| **Advanced Voice Keyboard (Recommended)**<br>`Advanced-Whisper-Keyboard-v5.10.2-beta.1.apk` | Full keyboard with voice, AI, emoji and clipboard. |
-| **Voice Keyboard**<br>`Keyboard-Wispr-v5.10.2-beta.1.apk` | Voice only, WITHOUT Accessibility. |
-| **Orb**<br>`Wispr-Orb-v5.10.2-beta.1.apk` | WITH Accessibility: an orange orb over your own keyboard. |
+| **Advanced Voice Keyboard (Recommended)** | Full keyboard with voice, AI, emoji and clipboard. |
+| **Voice Keyboard** | Voice only, WITHOUT Accessibility. |
+| **Floating Orb** | WITH Accessibility: an orange orb over your own keyboard. |
 
 Installing one replaces the other; your key and settings stay. If Play Protect warns: More details, then Install anyway.
 

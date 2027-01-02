@@ -67,13 +67,20 @@ object Themes {
         else KeysView.Colors(mix(base, Color.WHITE, .8f), mix(base, Color.BLACK, .08f), c("#1F1F1F"), c("#4A4D52"), theme.accent, Color.WHITE, Color.WHITE)
     }
 
-    /** [amount] 0 (sharp) to 100: the picture is made small and box-blurred three times, which looks Gaussian. */
+    /** [amount] 0 (sharp) to 100: three box blurs, which look Gaussian. 1 is barely visible. */
     fun blurred(src: Bitmap, amount: Int): Bitmap {
         if (amount <= 0) return src
-        val w = minOf(src.width, 360)
-        val h = maxOf(1, src.height * w / src.width)
-        val r = (amount.coerceAtMost(100) * 12 + 99) / 100
-        var from = IntArray(w * h).also { Bitmap.createScaledBitmap(src, w, h, true).getPixels(it, 0, w, 0, 0, w, h) }
+        val sigma = src.width * amount.coerceAtMost(100) / 3000f
+        val shrink = maxOf(1f, sigma / 4, src.width / 1080f) // blur a smaller copy: strong or huge pictures
+        val w = maxOf(1, (src.width / shrink).toInt())
+        val h = maxOf(1, (src.height / shrink).toInt())
+        var small = src
+        while (small.width > 2 * w) small = Bitmap.createScaledBitmap(small, small.width / 2, maxOf(1, small.height / 2), true)
+        // a box of x pixels each side; the outermost pixel counts only by the fraction [f], so every step shows
+        val x = (kotlin.math.sqrt(1 + 4 * (sigma / shrink) * (sigma / shrink)) - 1) / 2
+        val r = x.toInt()
+        val f = x - r
+        var from = IntArray(w * h).also { Bitmap.createScaledBitmap(small, w, h, true).getPixels(it, 0, w, 0, 0, w, h) }
         var to = IntArray(w * h)
         repeat(6) { pass ->
             val across = pass % 2 == 0
@@ -84,10 +91,13 @@ object Themes {
                 fun at(i: Int) = from[start + i.coerceIn(0, length - 1) * step]
                 var red = 0; var green = 0; var blue = 0
                 for (i in -r..r) at(i).let { red += Color.red(it); green += Color.green(it); blue += Color.blue(it) }
+                val size = 2 * x + 1
                 for (i in 0 until length) {
-                    to[start + i * step] = Color.rgb(red / (2 * r + 1), green / (2 * r + 1), blue / (2 * r + 1))
-                    val new = at(i + r + 1); val old = at(i - r)
-                    red += Color.red(new) - Color.red(old); green += Color.green(new) - Color.green(old); blue += Color.blue(new) - Color.blue(old)
+                    val before = at(i - r - 1); val after = at(i + r + 1)
+                    fun mean(sum: Int, channel: (Int) -> Int) = ((sum + f * (channel(before) + channel(after))) / size + .5f).toInt()
+                    to[start + i * step] = Color.rgb(mean(red, Color::red), mean(green, Color::green), mean(blue, Color::blue))
+                    val old = at(i - r)
+                    red += Color.red(after) - Color.red(old); green += Color.green(after) - Color.green(old); blue += Color.blue(after) - Color.blue(old)
                 }
             }
             from = to.also { to = from }

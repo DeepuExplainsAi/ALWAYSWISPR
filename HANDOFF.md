@@ -3,17 +3,13 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
-## LATEST (2 Jan 2027): v5.10.2-beta.1 (PRE-RELEASE)
-Owner: do everything asked; PRE-RELEASE, not stable (KLIPY ads not enabled yet, only test ads show).
-Done: Always Wispr name; "Advanced Voice Keyboard" / "Voice Keyboard"; freeze fix; delete swipe by character; GIF search
-rows stay; GIF button + KLIPY ad slot on Voice Keyboard too; "Copy screenshot" menu label; photo theme Blur slider;
-first GIF search no longer replaced by Trending; Delete works on Voice Keyboard emoji page; README alternatives list;
-SECURITY.md.
-Verified: Device test (API 34, 36), ShotTapTest and screenshots (blur, GIF, ad slot, menu), desktop tests.
-NOT verified: delete-swipe selection on screen; GIF panel and Delete on Voice Keyboard; real phone.
-Open: AI "not working well" (unchanged, need the exact symptom); real KLIPY ads (enable at partner.klipy.com);
-iPhone app (not started: iOS keyboards cannot use the mic); desktop not released with the new name (tag desktop-v*).
-Next: owner tries the beta; then stable v5.10.2.
+## LATEST (2 Jan 2027): v5.10.2 STABLE (owner asked for stable, Latest, Android + desktop)
+Since beta.1: ads off (`ADS = false` until owner enables KLIPY); gentler blur; each download uploaded once; desktop shown as
+"Always Wispr" (`app.setName("Wispr")` keeps data + keychain); one-line repo card; 35 MB ASR note removed.
+Verified: release.yml and desktop.yml builds, emulator screenshots.
+NOT verified: desktop update from 5.10.1 on a real Windows/Mac/Linux; delete-swipe selection on screen; Voice Keyboard GIF
+page; real phone.
+Open: AI "not working well" (need the exact symptom); KLIPY ads; iPhone app (not started).
 
 ## NOW: 5.10.1 released; fixing keyboard freeze for 5.10.2 (1 Jan 2027). Reply in Hinglish.
 Owner: keyboard freezes (no key or menu reacts, sometimes will not open) after switching apps, then paste or mic,

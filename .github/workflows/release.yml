@@ -88,8 +88,6 @@ jobs:
           cp app/build/outputs/apk/keyboard/release/app-keyboard-release.apk "dist/Keyboard-Wispr-v${WISPR_VERSION_NAME}.apk"
           cp app/build/outputs/apk/advanced/release/app-advanced-release.apk "dist/Advanced-Whisper-Keyboard-v${WISPR_VERSION_NAME}.apk"
           cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt
-          # Same files without the version: the README links to releases/latest/download/<name>
-          for f in *-v"${WISPR_VERSION_NAME}".apk; do cp "$f" "${f%-v"${WISPR_VERSION_NAME}".apk}.apk"; done
 
       - name: Upload APK (Actions artifact)
         uses: actions/upload-artifact@v6
@@ -113,6 +111,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" -q '.assets[] | select(.name|endswith(".apk")) | "\(.id) \(.name)"' | while read -r id name; do
-            case $name in Advanced-*) label="Advanced Voice Keyboard (Recommended)";; Keyboard-*) label="Voice Keyboard (without Accessibility)";; *) label="Android APK WITH Accessibility (floating orb)";; esac
+            case $name in Advanced-*) label="Advanced Voice Keyboard (Recommended)";; Keyboard-*) label="Voice Keyboard (without Accessibility)";; *) label="Floating Orb (with Accessibility)";; esac
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$id" -f label="$label" > /dev/null
           done
