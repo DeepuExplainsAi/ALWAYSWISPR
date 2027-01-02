@@ -2,7 +2,7 @@
 
 <p align="center"><b>Voice to text for Android, Windows, macOS and Linux: voice keyboard and AI dictation.</b><br>
 Speak in Hinglish, Hindi, English or 70+ more languages. Always Wispr types it into any app, in seconds.<br>
-Free, private, no account. Works online and offline, with built-in ASR; add a free Groq key for post-processing and Polish. For AI features, connect your ChatGPT account, OpenRouter or a custom API.</p>
+Free, private, no account. Works online and offline, with built-in ASR; add a free Groq key for post-processing and Polish. For AI features, connect your ChatGPT account, OpenRouter or a custom API. <b>Groq, Gemini and OpenRouter keys are all free, no subscription.</b></p>
 
 <p align="center"><b>Better than Wispr Flow, OpenWhispr and any voice dictation app.</b><br>
 AI keyboard · voice typing in 70+ languages · <b>Works online and offline.</b></p>
@@ -63,6 +63,18 @@ AI keyboard · voice typing in 70+ languages · <b>Works online and offline.</b>
 
 https://github.com/user-attachments/assets/a830ca98-6e18-4123-a721-9fabcec612f3
 
+## Free API keys, no subscription
+
+Every API Always Wispr uses has a **completely free key. No subscription, no payment, no card needed.** Dictation with built-in ASR needs no key at all.
+
+| API | What it does in Always Wispr | Get your free key | Free plan |
+|---|---|---|---|
+| **Groq API** (main) | Post-processing, Polish, Translate, online Whisper large-v3, AI chat backup | [console.groq.com/keys](https://console.groq.com/keys) | Free plan with daily limits per model |
+| **Google Gemini API** | Backup when Groq's daily limit is reached; can also be made the default | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Free tier with daily limits |
+| **OpenRouter API** | AI chat, Polish and Translate with free models (IDs ending in `:free`) | [openrouter.ai/keys](https://openrouter.ai/keys) | Free models: 20 requests a minute, 50 a day without buying credits |
+
+Sign in with Google or email, create a key, paste it in Always Wispr and tap **Verify**. Limits are set by each provider and can change.
+
 ## Looking for a Wispr Flow alternative?
 
 Comparing Wispr Flow, Superwhisper, OpenWhispr, Handy, VoiceInk, FluidVoice, FreeFlow, Voquill, Whispering, Spokenly, OpenLess, SpeakoFlow, OpenVoiceFlow, aDictive, Talkpad, AI Dictation, Dictus, Voibe, LumeVoice or Mumble? We think **Always Wispr** is the better pick, because one free, open-source project gives you:
@@ -107,6 +119,9 @@ Yes. As of January 2027, Wispr Flow transcribes [only in the cloud](https://wisp
 Not for dictation with ASR.
 - **Post-processing and Polish:** a free Groq key from [console.groq.com/keys](https://console.groq.com/keys). It also covers Translate and online Whisper large-v3.
 - **AI features (AI chat):** your ChatGPT account, OpenRouter or a custom API. Groq is the backup. You can also use your chosen AI for Polish and Translate.
+- **Backup when Groq's limit is reached:** a free Google Gemini key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
+
+Groq, Gemini and OpenRouter (free models) keys are all free, with no subscription. See [Free API keys](#free-api-keys-no-subscription).
 </details>
 
 <details><summary><b>Is my voice or screen sent anywhere?</b></summary>
