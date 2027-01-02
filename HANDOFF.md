@@ -6,7 +6,12 @@ task, after each step, and before ending your turn (asked, changed, verified, no
 **README downloads are one-click (owner):** buttons and file names link straight to the files of the current stable.
 After each STABLE release (not betas), once the assets are up: `scripts/readme-links.sh 5.10.3`, then PR to main.
 
-## LATEST (2 Jan 2027): v5.10.2 STABLE (owner asked for stable, Latest, Android + desktop)
+## LATEST (2 Jan 2027): v5.10.3 stable
+Owner asked: "star on GitHub" line + collapsible "Support" (his UPI QR, `assets/web/support-qr.png`, his Hinglish lines verbatim)
+in app Settings (bottom) and README; new stable. CSP img-src now allows 'self'. Screenshot: local Chromium (add 1G swap first,
+the sandbox has 482 MB RAM). Not verified: on a real phone; scanning the QR with a UPI app (decoded by OpenCV only).
+
+## Earlier (2 Jan 2027): v5.10.2 STABLE (owner asked for stable, Latest, Android + desktop)
 Since beta.1: ads off (`ADS = false` until owner enables KLIPY); gentler blur; each download uploaded once; desktop shown as
 "Always Wispr" (`app.setName("Wispr")` keeps data + keychain); one-line repo card; 35 MB ASR note removed.
 Verified: release.yml and desktop.yml builds, emulator screenshots.

@@ -9,7 +9,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; media-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; object-src 'none'; media-src data:; base-uri 'none'; form-action 'none'">
 <meta name="author" content="Deepu Gupta">
 <meta name="copyright" content="Copyright 2026 Deepu Gupta. Apache-2.0">
 <title>Always Wispr</title>
@@ -310,6 +310,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
 .recent li.pend p{color:var(--ink-3)}
 .legal{font-size:.75rem;color:var(--ink-3);line-height:1.45}
 .repo{display:block;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:6px var(--space-md);font-size:.75rem;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);text-decoration:none;transition:transform .18s var(--ease-out),border-color .18s}
+.support{text-align:center;font-size:.8125rem}.support summary{cursor:pointer;font-weight:600;padding:6px}.support p{margin:6px 0}.support img{display:block;width:100%;max-width:240px;height:auto;margin:8px auto;border-radius:12px}
 .repo:hover{border-color:var(--accent)}.repo:active{transform:scale(.98)}
 </style>
 </head>
@@ -471,18 +472,8 @@ dialog.sheet:not([open])::backdrop{opacity:0}
     <h2 id="newsTitle">What's new</h2>
     <h3>New</h3>
     <ul class="news">
-      <li>Deleting by swipe selects letter by letter, and the selection also shows in GIF and sticker search.</li>
-      <li>Your own photo theme has a Blur slider.</li>
-      <li>Voice Keyboard now has a GIF button for GIFs and stickers.</li>
-      <li>The app is now called Always Wispr.</li>
-    </ul>
-    <h3>Fixed</h3>
-    <ul class="news">
-      <li>The Blur slider now starts very light.</li>
-      <li>The keyboard no longer freezes after switching between apps.</li>
-      <li>The GIF and sticker search no longer jumps when you start typing.</li>
-    </ul>
-    <div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
+      <li>Support: a new option at the bottom of Settings, if you want to help.</li>
+    </ul><div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
   </div>
 </dialog>
 
@@ -575,6 +566,13 @@ dialog.sheet:not([open])::backdrop{opacity:0}
       <p class="about"><strong>Always Wispr</strong> · v<span id="ver"></span> · Uses your own Groq key; Groq's own limits apply.</p>
       <p class="legal" id="legal">Copyright &copy; 2026 Deepu Gupta · Licensed under the Apache License 2.0</p>
       <a class="repo" href="https://github.com/DeepuExplainsAi/ALWAYSWISPR" target="_blank" rel="noopener">⭐ DeepuExplainsAi / ALWAYSWISPR ↗</a>
+      <p class="legal">If you like the project, give it a ⭐ on GitHub.</p>
+      <details class="support"><summary>♥ Support</summary>
+        <p><b>If you want to help</b></p>
+        <p>Mehnat lagti hai ek-ek update dene mein, as a solo creator, a solo developer.</p>
+        <p>Mujhe kuch dena chahte hain to yahan pe de sakte hain.</p>
+        <img src="support-qr.png" alt="UPI QR code of Deepu Gupta" width="600" height="735">
+      </details>
     </div>
   </div>
 </dialog>
