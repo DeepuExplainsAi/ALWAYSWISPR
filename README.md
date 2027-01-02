@@ -57,7 +57,7 @@ AI keyboard · voice typing in 70+ languages · <b>Works online and offline.</b>
 <details><summary><b>♥ Support</b></summary>
 <p>I am a solo developer. If you appreciate the effort, your support for fixes and updates keeps me motivated.</p>
 <img src="app/src/main/assets/web/support-qr.png" alt="UPI QR code of Deepu Gupta" width="240">
-<p>Otherwise, it's totally okay.</p>
+<p>Otherwise, it's totally fine.</p>
 </details>
 </div>
 
