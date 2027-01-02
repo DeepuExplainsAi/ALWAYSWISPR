@@ -71,7 +71,7 @@ object Themes {
     fun blurred(src: Bitmap, amount: Int): Bitmap {
         if (amount <= 0) return src
         val sigma = src.width * amount.coerceAtMost(100) / 3000f
-        val shrink = maxOf(1f, sigma / 4) // a strong blur can work on a smaller copy
+        val shrink = maxOf(1f, sigma / 4, src.width / 1080f) // blur a smaller copy: strong or huge pictures
         val w = maxOf(1, (src.width / shrink).toInt())
         val h = maxOf(1, (src.height / shrink).toInt())
         var small = src

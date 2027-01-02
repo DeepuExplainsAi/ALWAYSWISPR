@@ -1,6 +1,6 @@
 # Wispr privacy policy
 
-Updated 29 December 2026.
+Updated 2 January 2027.
 
 - **No Wispr server and no account.** We do not collect your data.
 - **Stays on your phone:** your Groq key (encrypted), dictation history, clipboard history and typing.

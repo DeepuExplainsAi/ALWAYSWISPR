@@ -29,8 +29,8 @@ const VERSION = require("../package.json").version;
 // Wayland has no global shortcuts unless they go through the desktop portal.
 if (process.platform === "linux") app.commandLine.appendSwitch("enable-features", "GlobalShortcutsPortal");
 
-// the folder from before the rename: keys, settings and history stay
-app.setPath("userData", path.join(app.getPath("appData"), "Wispr"));
+// the name from before the rename: same data folder and keychain entry, so keys, settings and history stay
+app.setName("Wispr");
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) app.quit();
 
