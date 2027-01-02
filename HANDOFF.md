@@ -3,12 +3,16 @@
 **RULE FOR EVERY AI (owner):** before any work, read this whole file in detail. Keep updating it: before starting a
 task, after each step, and before ending your turn (asked, changed, verified, not verified, next). Commit and push it.
 
+**README downloads are one-click (owner):** buttons and file names link straight to the files of the current stable.
+After each STABLE release (not betas), once the assets are up: `scripts/readme-links.sh 5.10.3`, then PR to main.
+
 ## LATEST (2 Jan 2027): v5.10.2 STABLE (owner asked for stable, Latest, Android + desktop)
 Since beta.1: ads off (`ADS = false` until owner enables KLIPY); gentler blur; each download uploaded once; desktop shown as
 "Always Wispr" (`app.setName("Wispr")` keeps data + keychain); one-line repo card; 35 MB ASR note removed.
 Verified: release.yml and desktop.yml builds, emulator screenshots.
 NOT verified: desktop update from 5.10.1 on a real Windows/Mac/Linux; delete-swipe selection on screen; Voice Keyboard GIF
 page; real phone.
+README: Android column names all three apps; downloads are one-click.
 Open: AI "not working well" (need the exact symptom); KLIPY ads; iPhone app (not started).
 
 ## NOW: 5.10.1 released; fixing keyboard freeze for 5.10.2 (1 Jan 2027). Reply in Hinglish.
