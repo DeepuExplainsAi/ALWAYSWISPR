@@ -8,9 +8,9 @@ Free, private, no account. Works online and offline, with built-in ASR; add a fr
 AI keyboard · voice typing in 70+ languages · <b>Works online and offline.</b></p>
 
 <p align="center">
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/ADVANCED%20VOICE%20KEYBOARD%20APK%20(Recommended)-34A853?style=for-the-badge&logo=android&logoColor=white" alt="Advanced Voice Keyboard APK (Recommended)"></a>
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/VOICE%20KEYBOARD%20APK-2E7D32?style=for-the-badge&logo=android&logoColor=white" alt="Voice Keyboard APK"></a>
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/FLOATING%20ORB%20APK-E95420?style=for-the-badge&logo=android&logoColor=white" alt="Floating Orb APK"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Advanced-Whisper-Keyboard-v5.10.2.apk"><img src="https://img.shields.io/badge/ADVANCED%20VOICE%20KEYBOARD%20APK%20(Recommended)-34A853?style=for-the-badge&logo=android&logoColor=white" alt="Advanced Voice Keyboard APK (Recommended)"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Keyboard-Wispr-v5.10.2.apk"><img src="https://img.shields.io/badge/VOICE%20KEYBOARD%20APK-2E7D32?style=for-the-badge&logo=android&logoColor=white" alt="Voice Keyboard APK"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Wispr-Orb-v5.10.2.apk"><img src="https://img.shields.io/badge/FLOATING%20ORB%20APK-E95420?style=for-the-badge&logo=android&logoColor=white" alt="Floating Orb APK"></a>
 </p>
 
 <table align="center">
@@ -22,11 +22,11 @@ AI keyboard · voice typing in 70+ languages · <b>Works online and offline.</b>
 </table>
 
 <p align="center">
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/WINDOWS-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="WINDOWS"></a>
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/macOS%20Apple%20Silicon-111111?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple Silicon"></a>
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/macOS%20Intel-555555?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Intel"></a>
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/LINUX%20AppImage-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="LINUX AppImage"></a>
-  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/latest"><img src="https://img.shields.io/badge/LINUX%20deb-A81D33?style=for-the-badge&logo=debian&logoColor=white" alt="LINUX deb"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-win-x64.exe"><img src="https://img.shields.io/badge/WINDOWS-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="WINDOWS"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-mac-arm64.dmg"><img src="https://img.shields.io/badge/macOS%20Apple%20Silicon-111111?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple Silicon"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-mac-x64.dmg"><img src="https://img.shields.io/badge/macOS%20Intel-555555?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Intel"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-linux-x86_64.AppImage"><img src="https://img.shields.io/badge/LINUX%20AppImage-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="LINUX AppImage"></a>
+  <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-linux-amd64.deb"><img src="https://img.shields.io/badge/LINUX%20deb-A81D33?style=for-the-badge&logo=debian&logoColor=white" alt="LINUX deb"></a>
 </p>
 
 <table align="center">
@@ -198,14 +198,14 @@ All downloads are on one page: **[Latest release](https://github.com/DeepuExplai
 
 | Your device | File to download | Notes |
 | --- | --- | --- |
-| **Windows 10 / 11** | `Always-Wispr-<version>-win-x64.exe` | Installer. `…-portable.exe` runs without installing. |
-| **macOS, Apple Silicon (M1 to M4)** | `…-mac-arm64.dmg` | Open the dmg, drag Always Wispr to Applications. |
-| **macOS, Intel** | `…-mac-x64.dmg` | |
-| **Linux (any distro)** | `…-linux-x86_64.AppImage` | `chmod +x` it and run. |
-| **Debian / Ubuntu / Mint** | `…-linux-amd64.deb` | `sudo apt install ./file.deb` |
-| **Android 8.0+, Advanced Voice Keyboard** (Recommended) | `Advanced-Whisper-Keyboard-v<version>.apk` | Full AI keyboard with voice typing. |
-| **Android 8.0+, Voice Keyboard** | `Keyboard-Wispr-v<version>.apk` | Built-in keyboard. Switch to it any time: long-press the space bar. |
-| **Android 8.0+, floating orb** | `Wispr-Orb-v<version>.apk` | Turn on Accessibility; the orb appears when your keyboard opens. |
+| **Windows 10 / 11** | [`Always-Wispr-5.10.2-win-x64.exe`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-win-x64.exe) | Installer. [`Always-Wispr-5.10.2-portable.exe`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-portable.exe) runs without installing. |
+| **macOS, Apple Silicon (M1 to M4)** | [`Always-Wispr-5.10.2-mac-arm64.dmg`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-mac-arm64.dmg) | Open the dmg, drag Always Wispr to Applications. |
+| **macOS, Intel** | [`Always-Wispr-5.10.2-mac-x64.dmg`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-mac-x64.dmg) | |
+| **Linux (any distro)** | [`Always-Wispr-5.10.2-linux-x86_64.AppImage`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-linux-x86_64.AppImage) | `chmod +x` it and run. |
+| **Debian / Ubuntu / Mint** | [`Always-Wispr-5.10.2-linux-amd64.deb`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-linux-amd64.deb) | `sudo apt install ./file.deb` |
+| **Android 8.0+, Advanced Voice Keyboard** (Recommended) | [`Advanced-Whisper-Keyboard-v5.10.2.apk`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Advanced-Whisper-Keyboard-v5.10.2.apk) | Full AI keyboard with voice typing. |
+| **Android 8.0+, Voice Keyboard** | [`Keyboard-Wispr-v5.10.2.apk`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Keyboard-Wispr-v5.10.2.apk) | Built-in keyboard. Switch to it any time: long-press the space bar. |
+| **Android 8.0+, floating orb** | [`Wispr-Orb-v5.10.2.apk`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Wispr-Orb-v5.10.2.apk) | Turn on Accessibility; the orb appears when your keyboard opens. |
 
 First start: the builds are not code-signed yet. Windows SmartScreen: **More info → Run anyway**. macOS: right-click → **Open**. Then paste your free Groq key from [console.groq.com/keys](https://console.groq.com/keys) and you are ready.
 
@@ -213,7 +213,7 @@ First start: the builds are not code-signed yet. Windows SmartScreen: **More inf
 
 ### Windows 10 / 11
 
-**Download:** `…-win-x64.exe` (installer) or `…-portable.exe` (no install)
+**Download:** [`Always-Wispr-5.10.2-win-x64.exe`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-win-x64.exe) (installer) or [`Always-Wispr-5.10.2-portable.exe`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-portable.exe) (no install)
 
 **Install**
 1. Run the file. If SmartScreen appears: **More info → Run anyway** (the app is not code-signed yet).
@@ -234,7 +234,7 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 
 ### macOS (Apple Silicon and Intel)
 
-**Download:** `…-mac-arm64.dmg` (M1 to M4) or `…-mac-x64.dmg` (Intel)
+**Download:** [`Always-Wispr-5.10.2-mac-arm64.dmg`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-mac-arm64.dmg) (M1 to M4) or [`Always-Wispr-5.10.2-mac-x64.dmg`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-mac-x64.dmg) (Intel)
 
 **Install**
 1. Open the dmg and drag **Wispr** to Applications. First start: right-click → **Open**.
@@ -253,7 +253,7 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 
 ### Linux
 
-**Download:** `…-linux-x86_64.AppImage` (any distro) or `…-linux-amd64.deb` (Debian, Ubuntu, Mint)
+**Download:** [`Always-Wispr-5.10.2-linux-x86_64.AppImage`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-linux-x86_64.AppImage) (any distro) or [`Always-Wispr-5.10.2-linux-amd64.deb`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-linux-amd64.deb) (Debian, Ubuntu, Mint)
 
 **Install**
 1. AppImage: `chmod +x Wispr-*.AppImage && ./Wispr-*.AppImage`. Deb: `sudo apt install ./Wispr-*.deb`.
