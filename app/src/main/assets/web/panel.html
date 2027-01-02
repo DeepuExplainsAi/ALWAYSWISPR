@@ -179,6 +179,7 @@ button:active{transform:scale(.95)}
 <div class="card" role="dialog" aria-label="Always Wispr mini window">
   <div class="top">
     <div class="brand">Always Wispr</div>
+    <button class="ibtn" id="supportBtn" aria-label="Support">♥</button>
     <button class="ibtn" id="sizeBtn" aria-label="Window size: small, medium, large"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></button>
     <button class="ibtn" id="openApp" aria-label="Open the full Always Wispr app"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
     <button class="ibtn" id="close" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
@@ -378,6 +379,7 @@ button:active{transform:scale(.95)}
   if (!N.sizePreset) $("sizeBtn").hidden = true; // only the keyboard can resize
   $("sizeBtn").onclick = () => { if (!N.sizePreset) return; const n = N.sizePreset("cycle"); toast((n || "New") + " size · drag the corner to resize, the top bar to move"); };
   $("openApp").onclick = () => N.openApp();
+  if (N.openSupport) $("supportBtn").onclick = () => N.openSupport(); else $("supportBtn").remove(); // PC window only
   window.WisprBack = () => { if (vOn) { stopVoice(true); return true; } if (tab !== "home") { go("home"); return true; } return false; };
   window.WisprPanelTab = (t) => { go(t); };
 

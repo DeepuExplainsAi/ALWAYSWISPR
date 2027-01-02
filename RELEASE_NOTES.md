@@ -1,7 +1,7 @@
 ## Always Wispr v5.10.3
 
 ### New
-- Support: a new option at the bottom of Settings, if you want to help.
+- A small Support button, if you want to help.
 
 ### Android: install any ONE
 | APK | What you get |

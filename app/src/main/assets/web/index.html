@@ -60,14 +60,14 @@ button{cursor:pointer;background:none;border:0}
 /* header */
 header{display:flex;align-items:center;justify-content:space-between;padding-block:var(--space-xs) var(--space-lg)}
 .brand{display:flex;align-items:baseline;gap:var(--space-xs)}
-.wordmark{font-size:1.75rem;font-weight:800;letter-spacing:-0.045em;line-height:1;display:flex;align-items:center;gap:6px}
+.wordmark{font-size:1.75rem;font-weight:800;letter-spacing:-0.045em;line-height:1;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .wordmark .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block;transform:translateY(-1px)}
 .icon-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);transition:background .2s var(--ease-out),color .2s}
 .icon-btn:hover{background:var(--sunk);color:var(--ink)}
 .icon-btn:active{transform:scale(.94)}
 
 /* controls */
-.controls{display:grid;gap:var(--space-sm);padding-bottom:var(--space-lg)}
+.controls{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-sm);padding-bottom:var(--space-lg)}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--sunk);border-radius:var(--r-md);padding:4px;position:relative}
 .seg button{position:relative;z-index:1;min-height:44px;border-radius:11px;font-weight:600;font-size:.9375rem;color:var(--ink-2);transition:color .25s var(--ease-out)}
 .seg button[aria-pressed="true"]{color:var(--ink)}
@@ -84,7 +84,7 @@ select option,select optgroup{background:var(--surface);color:var(--ink)}
 .pill::after{content:"";position:absolute;right:14px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--ink-2);border-bottom:1.5px solid var(--ink-2);transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .arrow{color:var(--ink-3);font-weight:600}
 .hidden,[hidden]{display:none!important}
-.pill{white-space:nowrap}
+.pill{white-space:nowrap;max-width:100%}.pill select{min-width:0;text-overflow:ellipsis}
 
 /* editor */
 main{display:flex;flex-direction:column;min-height:0}
@@ -311,6 +311,8 @@ dialog.sheet:not([open])::backdrop{opacity:0}
 .legal{font-size:.75rem;color:var(--ink-3);line-height:1.45}
 .repo{display:block;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:6px var(--space-md);font-size:.75rem;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);text-decoration:none;transition:transform .18s var(--ease-out),border-color .18s}
 .support{text-align:center;font-size:.8125rem}.support summary{cursor:pointer;font-weight:600;padding:6px}.support p{margin:6px 0}.support img{display:block;width:100%;max-width:240px;height:auto;margin:8px auto;border-radius:12px}
+.support-btn{align-self:center;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:.7rem;font-weight:600;padding:6px 9px;white-space:nowrap;margin-right:2px}
+@media (max-width:420px){.wordmark{font-size:1.4rem}.head-actions .icon-btn{width:40px}}
 .repo:hover{border-color:var(--accent)}.repo:active{transform:scale(.98)}
 </style>
 </head>
@@ -321,6 +323,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
       <div class="wordmark" aria-label="Always Wispr">always wispr<i class="dot"></i></div>
     </div>
     <div class="head-actions">
+    <button class="support-btn" id="supportBtn" aria-label="Support">♥ Support</button>
     <button class="icon-btn" id="themeBtn" aria-label="Dark mode" aria-pressed="false"><svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
     <button class="icon-btn" id="openSettings" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button>
     </div>
@@ -472,7 +475,7 @@ dialog.sheet:not([open])::backdrop{opacity:0}
     <h2 id="newsTitle">What's new</h2>
     <h3>New</h3>
     <ul class="news">
-      <li>Support: a new option at the bottom of Settings, if you want to help.</li>
+      <li>A small Support button, if you want to help.</li>
     </ul><div class="foot"><button class="btn accent" id="newsOk">Got it</button></div>
   </div>
 </dialog>
@@ -567,10 +570,8 @@ dialog.sheet:not([open])::backdrop{opacity:0}
       <p class="legal" id="legal">Copyright &copy; 2026 Deepu Gupta · Licensed under the Apache License 2.0</p>
       <a class="repo" href="https://github.com/DeepuExplainsAi/ALWAYSWISPR" target="_blank" rel="noopener">⭐ DeepuExplainsAi / ALWAYSWISPR ↗</a>
       <p class="legal">If you like the project, give it a ⭐ on GitHub.</p>
-      <details class="support"><summary>♥ Support</summary>
-        <p><b>If you want to help</b></p>
-        <p>Mehnat lagti hai ek-ek update dene mein, as a solo creator, a solo developer.</p>
-        <p>Mujhe kuch dena chahte hain to yahan pe de sakte hain.</p>
+      <details class="support" id="support"><summary>♥ Support</summary>
+        <p>I am a solo developer. If you appreciate the effort, your support for fixes and updates keeps me motivated.</p>
         <img src="support-qr.png" alt="UPI QR code of Deepu Gupta" width="600" height="735">
       </details>
     </div>
@@ -964,6 +965,9 @@ dialog.sheet:not([open])::backdrop{opacity:0}
     showBackup();
     dlg.showModal();
   };
+  // the front-page button and the desktop mini window come straight to the QR
+  window.WisprSupport = () => { if (!dlg.open) $("openSettings").click(); $("support").open = true; $("support").scrollIntoView(); };
+  $("supportBtn").onclick = () => window.WisprSupport();
   // One box: the saved key sits in it (dots), pasting over it saves the new one.
   const showBackup = () => {
     S = JSON.parse(N.getSettings());

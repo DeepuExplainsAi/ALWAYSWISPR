@@ -7,8 +7,9 @@ task, after each step, and before ending your turn (asked, changed, verified, no
 After each STABLE release (not betas), once the assets are up: `scripts/readme-links.sh 5.10.3`, then PR to main.
 
 ## LATEST (2 Jan 2027): v5.10.3 stable
-Owner asked: "star on GitHub" line + collapsible "Support" (his UPI QR, `assets/web/support-qr.png`, his Hinglish lines verbatim)
-in app Settings (bottom) and README; new stable. CSP img-src now allows 'self'. Screenshot: local Chromium (add 1G swap first,
+Owner asked: "star on GitHub" line + collapsible "Support" (his UPI QR, `assets/web/support-qr.png`)
+in app Settings (bottom) and README; new stable. Then: English only, short and professional; small "♥ Support" button
+on the front page (opens Settings with the QR); ♥ in the PC mini window (`openSupport`). Only the word "Support"; fixed a phone/PC overlap of the mode bar and "I speak" box. CSP img-src now allows 'self'. Screenshot: local Chromium (add 1G swap first,
 the sandbox has 482 MB RAM). Not verified: on a real phone; scanning the QR with a UPI app (decoded by OpenCV only).
 
 ## Earlier (2 Jan 2027): v5.10.2 STABLE (owner asked for stable, Latest, Android + desktop)

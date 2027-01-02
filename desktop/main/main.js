@@ -517,6 +517,11 @@ const bridge = {
     chatHistory: () => Assistant.historyJson(),
     chatReset: () => Assistant.reset(),
     openApp: () => { panelWin.hide(); showMain(); },
+    openSupport: () => {
+      panelWin.hide(); showMain();
+      const wc = mainWin.webContents, go = () => wc.send("js", "window.WisprSupport&&WisprSupport()");
+      wc.isLoading() ? wc.once("did-finish-load", go) : go();
+    },
     dictate() { panelWin.hide(); setTimeout(() => phase === "idle" && toggleDictation(), 250); },
     insert(text) { panelWin.hide(); setTimeout(() => paste(String(text), { keepClipboard: st.bool("autoCopy") }), 350); },
     async refreshModels(id, wc) {
