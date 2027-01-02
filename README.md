@@ -7,6 +7,8 @@ Free, private, no account. Works online and offline, with built-in ASR; add a fr
 <p align="center"><b>Better than Wispr Flow, OpenWhispr and any voice dictation app.</b><br>
 AI keyboard · voice typing in 70+ languages · <b>Works online and offline.</b></p>
 
+<p align="center"><b>👇 Click your device below to download the latest version. Pick the one you like, it starts right away.</b></p>
+
 <p align="center">
   <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Advanced-Whisper-Keyboard-v5.10.2.apk"><img src="https://img.shields.io/badge/ADVANCED%20VOICE%20KEYBOARD%20APK%20(Recommended)-34A853?style=for-the-badge&logo=android&logoColor=white" alt="Advanced Voice Keyboard APK (Recommended)"></a>
   <a href="https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Keyboard-Wispr-v5.10.2.apk"><img src="https://img.shields.io/badge/VOICE%20KEYBOARD%20APK-2E7D32?style=for-the-badge&logo=android&logoColor=white" alt="Voice Keyboard APK"></a>
@@ -31,10 +33,12 @@ AI keyboard · voice typing in 70+ languages · <b>Works online and offline.</b>
 
 <table align="center">
   <tr>
-    <td align="center" valign="top" width="25%"><b>Windows 10 / 11</b><br>Press <code>Ctrl+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>Ctrl+Shift+W</code> mini window</td>
-    <td align="center" valign="top" width="25%"><b>macOS</b><br>Press <code>⌘+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>⌘+Shift+W</code> mini window</td>
-    <td align="center" valign="top" width="25%"><b>Linux</b><br>Press <code>Ctrl+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>Ctrl+Shift+W</code> mini window</td>
-    <td align="center" valign="top" width="25%"><b>Android 8.0+</b><br>Advanced Voice Keyboard, Voice Keyboard or Floating Orb.<br>Tap the mic or orb, speak,<br>tap ✓ to type (✕ cancels)</td>
+    <td align="center" valign="top" width="50%"><b>Windows 10 / 11</b><br>Press <code>Ctrl+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>Ctrl+Shift+W</code> mini window</td>
+    <td align="center" valign="top" width="50%"><b>macOS</b><br>Press <code>⌘+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>⌘+Shift+W</code> mini window</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%"><b>Linux</b><br>Press <code>Ctrl+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>Ctrl+Shift+W</code> mini window</td>
+    <td align="center" valign="top" width="50%"><b>Android 8.0+</b><br>Advanced Voice Keyboard, Voice Keyboard or Floating Orb.<br>Tap the mic or orb, speak,<br>tap ✓ to type (✕ cancels)</td>
   </tr>
 </table>
 
