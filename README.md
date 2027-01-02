@@ -260,7 +260,7 @@ Click in any text box first (browser, Word, WhatsApp Web, Slack...), press the s
 **Download:** [`Always-Wispr-5.10.2-linux-x86_64.AppImage`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-linux-x86_64.AppImage) (any distro) or [`Always-Wispr-5.10.2-linux-amd64.deb`](https://github.com/DeepuExplainsAi/ALWAYSWISPR/releases/download/v5.10.2/Always-Wispr-5.10.2-linux-amd64.deb) (Debian, Ubuntu, Mint)
 
 **Install**
-1. AppImage: `chmod +x Wispr-*.AppImage && ./Wispr-*.AppImage`. Deb: `sudo apt install ./Wispr-*.deb`.
+1. AppImage: `chmod +x Always-Wispr-*.AppImage && ./Always-Wispr-*.AppImage`. Deb: `sudo apt install ./Always-Wispr-*.deb`.
 2. Paste your free Groq key and tap **Verify**. Allow the microphone.
 3. Auto-paste works on X11. On Wayland the text is copied and you press `Ctrl` + `V` yourself.
 
