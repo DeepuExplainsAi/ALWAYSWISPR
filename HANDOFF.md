@@ -12,7 +12,7 @@ Since beta.1: ads off (`ADS = false` until owner enables KLIPY); gentler blur; e
 Verified: release.yml and desktop.yml builds, emulator screenshots.
 NOT verified: desktop update from 5.10.1 on a real Windows/Mac/Linux; delete-swipe selection on screen; Voice Keyboard GIF
 page; real phone.
-README: Android column names all three apps; downloads are one-click.
+README: Android column names all three apps; downloads are one-click; "click your device to download" line above the buttons; shortcuts table is 2x2 (4 columns were cut off on phone).
 Open: AI "not working well" (need the exact symptom); KLIPY ads; iPhone app (not started).
 
 ## NOW: 5.10.1 released; fixing keyboard freeze for 5.10.2 (1 Jan 2027). Reply in Hinglish.
