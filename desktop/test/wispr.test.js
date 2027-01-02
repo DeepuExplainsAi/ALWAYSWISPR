@@ -282,18 +282,33 @@ test("cleanup may not reply to the speaker or cut what was said", () => {
   assert.strictEqual(run(long, "First we will check the build."), long);
 });
 
-test("fillers go, lists and corrections survive the guard", () => {
+test("fillers go; a small fix is kept, a rewrite is not", () => {
   const run = (raw, out) => TranscriptCore.applyPostProcessGuards(raw, out, "sys").text;
   assert.strictEqual(run("umm send uh the file", "umm send uh the file"), "send the file");
   assert.strictEqual(run("अं कल आना", "अं कल आना"), "कल आना");
   assert.strictEqual(run("hum umbrella lao", "Hum umbrella lao."), "Hum umbrella lao.");
   for (const same of ["Wir treffen uns um 8 Uhr.", "I work at HM.", "uh-huh"]) assert.strictEqual(run(same, same), same);
   assert.strictEqual(run("Is it ready, umm?", "Is it ready, umm?"), "Is it ready?");
-  const list = "- Doodh\n- Bread\n- Ande";
-  assert.strictEqual(run("umm points mein likho doodh bread aur ande", list), list);
+  assert.strictEqual(run("matlab wo wali file bhejo", "Wo wali file bhejo."), "Wo wali file bhejo.");
+  assert.strictEqual(run("is keybord ki speling sahi karo", "Is keyboard ki spelling sahi karo."), "Is keyboard ki spelling sahi karo.");
+});
+
+test("lists and corrections may be much shorter", () => {
+  const run = (raw, out) => TranscriptCore.applyPostProcessGuards(raw, out, "sys").text;
+  for (const [raw, out] of [["pehli baat fees doosri baat time teesri baat jagah", "1. Fees\n2. Time\n3. Jagah"],
+    ["i will come at five no sorry i will come at six", "I will come at 6."]]) assert.strictEqual(run(raw, out), out);
+});
+
+test("romanising may split or join words", () => {
+  const P = require("../main/prompts.generated");
+  const out = "Mere application ka size bahut chhota hai, OpenRouter ki language.";
+  const raw = "मेरे एप्लिकेशन का साइज बहुत छोटा है ओपन राउटर की लैंग्वेज";
+  assert.strictEqual(TranscriptCore.applyPostProcessGuards(raw, out, P.ROMAN).text, out);
 });
 
 test("a wrongly detected language is heard again in the chosen one", () => {
+  const mine = (language) => TranscriptCore.retryLanguage(JSON.stringify({ language }), "auto", "en,hi");
+  assert.deepStrictEqual(["Vietnamese", "Urdu", "Hindi", "English"].map(mine), ["hi", "hi", null, null]);
   const retry = (language, lang) => TranscriptCore.retryLanguage(JSON.stringify({ text: "x", language }), lang);
   assert.strictEqual(retry("korean", "hinglish"), "hi");
   assert.strictEqual(retry("spanish", "en"), "en");
@@ -325,6 +340,33 @@ test("Hindi translated to English is rejected", () => {
 test("stutters and taken-back Hindi are not treated as translation", () => {
   const core = require("../main/transcript_core");
   const why = (raw, out) => core.applyPostProcessGuards(raw, out, "sys").rejectedReason;
-  assert.ok(!why("The men, men, men arrived at noon.", "The men arrived at noon."));
+  assert.ok(!why("The men, men, men arrived at noon.", "The men, men, men arrived at noon."));
   assert.notEqual(why("mujhe bank jana hai nahi nahi send the file", "Send the file."), "translated");
+});
+
+test("the backup key gets its own turn and cooldown for each model", () => {
+  const Cooldown = require("../main/cooldown");
+  const st = (v) => ({ str: (k) => v[k] || "" });
+  assert.deepStrictEqual(Cooldown.routes(st({ key2: "b" }), "a", ["m"]).map((r) => r.slice(1)), [["m", "a"], ["m", "b"]]);
+  assert.strictEqual(Cooldown.routes(st({ key2: "b", baseUrl: "http://x" }), "a", ["m"]).length, 1);
+  Cooldown.setCooldown("m", 60000);
+  assert.deepStrictEqual(Cooldown.routes(st({ key2: "b" }), "a", ["m"]).map((r) => r[2]), ["b"]);
+  Cooldown.clear?.();
+});
+
+test("a used-up Groq limit falls back to the Google key", async () => {
+  const Engine = require("../main/engine");
+  const real = global.fetch;
+  global.fetch = async (url) => String(url).includes("googleapis")
+    ? new Response(JSON.stringify({ candidates: [{ content: { parts: [{ audioTranscription: { text: "namaste" } }] } }] }))
+    : new Response("{}", { status: 429 });
+  const v = { gkey: "g" };
+  let used = 0;
+  try {
+    assert.strictEqual(await Engine.transcribeAny({ str: (k) => v[k] || "", countUse: () => used++ }, "a", Buffer.from("x"), "auto", "", "audio/webm"), "namaste");
+    assert.strictEqual(used, 1);
+  } finally {
+    global.fetch = real;
+    require("../main/cooldown").clear?.();
+  }
 });

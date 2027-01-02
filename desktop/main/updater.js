@@ -5,10 +5,13 @@ const REPO = "DeepuExplainsAi/ALWAYSWISPR";
 const INSTALLER = /(win-x64\.exe|\.dmg|\.AppImage|\.deb)$/i;
 
 const parse = (v) => String(v).replace(/^\D+/, "").split("-")[0].split(".").map((n) => parseInt(n, 10) || 0);
+const pre = (v) => String(v).split("-").slice(1).join("-");
 function newer(a, b) {
   const x = parse(a), y = parse(b);
   for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
-  return false;
+  // same numbers: the final release beats its betas, and beta.10 beats beta.9
+  const p = pre(a), q = pre(b);
+  return p !== q && (!p || (!!q && p.localeCompare(q, "en", { numeric: true }) > 0));
 }
 
 /** Newest non-draft desktop release that is newer than `current`, or null. Throws on network trouble. */

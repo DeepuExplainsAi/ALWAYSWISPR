@@ -60,13 +60,40 @@ class DictationTest {
     }
 
     @Test
+    fun modeIsLockedAtStop() {
+        setUp()
+        val st = Store.get(app)
+        heard = "Kal meeting hai"
+        val done = CountDownLatch(1)
+        var saved = ""
+        st.put("mode", "polish")
+        Engine.submit(app, asset("loud.m4a"), "", {}) { _, _, id ->
+            saved = st.item(id)?.optString("mode").orEmpty(); done.countDown()
+        }
+        st.put("mode", "write") // switched right after the stop tap
+        done.await(200, TimeUnit.SECONDS)
+        assertEquals("polish", saved)
+    }
+
+    @Test
     fun aRealRecording() {
         setUp()
         heard = "Kal meeting hai"
-        val rec = Recorder(app)
-        check(rec.start())
-        repeat(30) { Thread.sleep(100); rec.level() }
-        assertEquals("ok", dictate(rec.stop()!!, ""))
+        Louder.checkVoice = false
+        try {
+            val rec = Recorder(app)
+            check(rec.start())
+            repeat(30) { Thread.sleep(100); rec.level() }
+            assertEquals("ok", dictate(rec.stop()!!, ""))
+        } finally { Louder.checkVoice = true }
+    }
+
+    @Test
+    fun quietAudioIsUploadedSmall() {
+        val wav = Louder.amplify(ShortArray(32000) { (3000 * kotlin.math.sin(it / 5.0)).toInt().toShort() }, 16000)!!
+        val out = java.io.File(app.cacheDir, "small.m4a")
+        Louder.encode(wav, out)
+        assertEquals(true, out.length() in 1000L..wav.size / 3L)
     }
 
     @Test

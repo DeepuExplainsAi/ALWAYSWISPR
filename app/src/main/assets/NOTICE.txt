@@ -12,3 +12,6 @@ Third-party components (bundled via Gradle, each under the Apache License 2.0):
   - OkHttp (Square, Inc.)
   - AndroidX WebKit (The Android Open Source Project)
 Speech and AI features call the Groq API (groq.com) with the user's own key.
+
+Keyboard layouts and accents for extra languages (kb/MoreLangs.kt) come from FlorisBoard,
+Copyright the FlorisBoard contributors, Apache License 2.0.

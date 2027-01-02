@@ -36,13 +36,19 @@ object Engine {
     fun io(block: () -> Unit) { pool.execute { block() } }
     internal fun post(r: () -> Unit) { main.post { r() } }
 
-    fun submit(ctx: Context, raw: File, typed: String, onStatus: (String) -> Unit, onDone: (Boolean, String, String) -> Unit) {
+    fun submit(ctx: Context, raw: File, typed: String, onStatus: (String) -> Unit, onDone: (Boolean, String, String) -> Unit) = submit(ctx, raw, typed, null, onStatus, onDone)
+
+    /** [asMode] overrides the chosen mode: a question for the AI is typed as said. */
+    fun submit(ctx: Context, raw: File, typed: String, asMode: String?, onStatus: (String) -> Unit, onDone: (Boolean, String, String) -> Unit) {
         val app = ctx.applicationContext
+        // Locked at the stop tap: switching modes while this one is processed must not change it.
+        val mode = asMode ?: Store.get(app).str("mode")
         pool.execute {
             val st = Store.get(app)
             val id = UUID.randomUUID().toString()
+            var noVoice = false
             val saved = try {
-                val voice = Louder.boost(raw)
+                val voice = Louder.boost(raw) { noVoice = true }
                 File(st.audioDir, "$id.enc").writeBytes(Crypto.encrypt(voice.readBytes()))
                 if (voice != raw) voice.delete()
                 true
@@ -54,8 +60,13 @@ object Engine {
             if (!saved) {
                 post { onDone(false, "Couldn't save the recording. Try again.", "") }
             } else {
-                st.addItem(JSONObject().put("id", id).put("t", System.currentTimeMillis()).put("status", "pending").put("mode", st.str("mode")))
-                work(app, id, onStatus, onDone, typed)
+                st.addItem(JSONObject().put("id", id).put("t", System.currentTimeMillis()).put("status", "pending").put("mode", mode))
+                if (noVoice) {
+                    // kept, not thrown away: if this was a very faint voice, Retry still sends it
+                    val msg = "Heard no voice. Audio saved, tap Retry."
+                    st.patchItem(id) { it.put("status", "failed"); it.put("err", msg) }
+                    post { onDone(false, msg, id) }
+                } else work(app, id, onStatus, onDone, typed)
             }
         }
     }
@@ -75,15 +86,14 @@ object Engine {
                 if (key.isBlank()) throw GroqError("Add your API key in the Wispr app first.", false, auth = true)
                 val base = st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
                 val out = withRetry(app, onStatus) {
-                    val chain = CooldownManager.preferHealthy(Models.textChain(st.str("llm")))
                     var last: GroqError? = null
-                    for (m in chain) {
+                    for ((id, m, k) in routes(st, key, base, Models.textChain(st.str("llm")))) {
                         try {
-                            val res = Groq.commandTransform(key, m, selectedText, voiceCommand, base)
+                            val res = Groq.commandTransform(k, m, selectedText, voiceCommand, base)
                             return@withRetry TranscriptCore.sanitizePostProcessed(res, selectedText)
                         } catch (e: GroqError) {
                             if (e.code == 429) {
-                                CooldownManager.setCooldown(m, e.retryAfterMs, e.isDailyLimit)
+                                CooldownManager.setCooldown(id, e.retryAfterMs, e.isDailyLimit)
                                 last = e
                                 continue
                             }
@@ -111,9 +121,10 @@ object Engine {
             val key = st.apiKey
             if (key.isBlank()) throw GroqError("Add your Groq / API key in the Wispr app first.", false, auth = true)
             val base = st.str("baseUrl").ifBlank { Groq.DEFAULT_BASE }
-            if (base == Groq.DEFAULT_BASE) syncModels(key)
+            if (base == Groq.DEFAULT_BASE) pool.execute { syncModels(key) } // never hold up the words
             val item = st.item(id) ?: throw GroqError("That recording is gone.", false)
             st.patchItem(id) { it.put("status", "pending"); it.remove("err") }
+            val mode = item.optString("mode").ifEmpty { st.str("mode") }
             var raw = item.optString("raw", "")
             if (raw.isEmpty()) {
                 val f = File(st.audioDir, "$id.enc")
@@ -126,8 +137,7 @@ object Engine {
                 val r = raw
                 st.patchItem(id) { it.put("raw", r) }
             }
-            var shaped = shape(app, st, key, raw, base, typed, onStatus)
-            if (st.str("mode") == "polish") shaped = Parallel.layout(shaped)
+            val shaped = shape(app, st, key, raw, mode, base, typed, onStatus)
             if (shaped.isBlank()) throw NoSpeech()
             val text = st.applySpell(shaped)
             st.patchItem(id) { it.put("status", "ok"); it.put("text", text); it.remove("raw") }
@@ -156,20 +166,28 @@ object Engine {
         try { Models.setLive(Groq.listModels(key)); syncedAt = System.currentTimeMillis() } catch (e: Exception) { }
     }
 
+    /** (cooldown id, model, key): each model on the main key, then on the backup one, which has its own limit if it is another account. */
+    internal fun routes(st: Store, key: String, base: String, models: List<String>): List<Triple<String, String, String>> {
+        val backup = st.str("key2").takeIf { it.isNotBlank() && it != key && base == Groq.DEFAULT_BASE }
+        val all = models.flatMap { m -> listOfNotNull(Triple(m, m, key), backup?.let { Triple("$m#backup", m, it) }) }.associateBy { it.first }
+        return CooldownManager.preferHealthy(all.keys.toList()).map { all.getValue(it) }
+    }
+
     /** Speech model with cooldown skipping and automatic fallback. */
     internal fun transcribeAny(st: Store, key: String, audio: ByteArray, lang: String, prompt: String?, base: String = Groq.DEFAULT_BASE): String {
         val chosen = st.str("stt")
         var last: GroqError? = null
-        var heardNothing = false
-        val chain = CooldownManager.preferHealthy(Models.sttChain(chosen))
-        for (m in chain) {
+        val blank = HashSet<String>()
+        for ((id, m, k) in routes(st, key, base, Models.sttChain(chosen))) {
+            if (m in blank) continue
+            if (blank.size == 2) break // silence: one second opinion, not the whole list
             try {
-                val t = Groq.transcribe(key, audio, m, lang, prompt, base)
+                val t = Groq.transcribe(k, audio, m, lang, prompt, base, speaks = st.str("speaks"))
                 if (t.isNotBlank()) return t
-                heardNothing = true // one model's blank is another's sentence
+                blank.add(m) // one model's blank is another's sentence
             } catch (e: GroqError) {
                 if (e.code == 429) {
-                    CooldownManager.setCooldown(m, e.retryAfterMs, e.isDailyLimit)
+                    CooldownManager.setCooldown(id, e.retryAfterMs, e.isDailyLimit)
                     last = e
                     continue
                 }
@@ -177,7 +195,12 @@ object Engine {
                 last = e
             }
         }
-        if (heardNothing) return ""
+        if (blank.isNotEmpty()) return ""
+        // Groq's limit is used up: the user's Google key, if there is one. If that fails too, report Groq's error.
+        val google = st.str("gkey")
+        if (last?.code == 429 && google.isNotBlank() && base == Groq.DEFAULT_BASE) {
+            runCatching { Gemini.transcribe(google, audio) }.getOrNull()?.takeIf { it.isNotBlank() }?.let { st.countUse(true); return it }
+        }
         throw last ?: GroqError("No speech model available.", false)
     }
 
@@ -186,11 +209,10 @@ object Engine {
         val style = when (lang) {
             "hinglish" -> Prompts.HINGLISH_HINT
             "hi" -> Prompts.HI_HINT
+            "bho" -> Prompts.BHOJPURI_HINT
             else -> null
         }
-        // Without these Whisper writes "Whisper Flow" and "English".
-        val own = if (lang in setOf("auto", "en", "hi", "hinglish")) listOf("Wispr Flow", "Hinglish") else emptyList()
-        val vocab = (st.vocabulary() + own).distinct().take(40).joinToString(", ")
+        val vocab = st.vocabulary().distinct().take(40).joinToString(", ")
         val p = listOfNotNull(style, vocab.takeIf { it.isNotBlank() }?.let { "Words: $it." }).joinToString(" ")
         return p.take(600).ifBlank { null }
     }
@@ -207,19 +229,17 @@ object Engine {
     ): TranscriptCore.GuardedOutcome {
         val chosen = st.str("llm")
         var last: GroqError? = null
-        val chain = CooldownManager.preferHealthy(Models.textChain(chosen))
         val vocabHint = st.vocabulary().take(40).joinToString(", ")
         var enrichedSystem = if (vocabHint.isNotBlank()) "$system\nCustom vocabulary (preserve exact spelling when spoken): $vocabHint" else system
-        if (typed.isNotBlank()) enrichedSystem += "\nAlready typed in this box, only for the topic and spellings; never repeat, answer or continue it: <typed>${typed.takeLast(400)}</typed>"
 
-        for (m in chain) {
+        for ((id, m, k) in routes(st, key, base, Models.textChain(chosen))) {
             try {
-                val llmOut = Groq.chat(key, m, enrichedSystem, rawText, base)
+                val llmOut = Groq.chat(k, m, enrichedSystem, rawText, base, quick = !isTranslateMode)
                 val guarded = TranscriptCore.applyPostProcessGuards(rawText, llmOut, enrichedSystem, isTranslateMode)
                 return guarded
             } catch (e: GroqError) {
                 if (e.code == 429) {
-                    CooldownManager.setCooldown(m, e.retryAfterMs, e.isDailyLimit)
+                    CooldownManager.setCooldown(id, e.retryAfterMs, e.isDailyLimit)
                     last = e
                     continue
                 }
@@ -232,15 +252,17 @@ object Engine {
 
     private fun hasHindiScript(t: String): Boolean = HINDI_SCRIPT.containsMatchIn(t) || Translit.hasArabic(t)
 
-    private fun shape(app: Context, st: Store, key: String, raw: String, base: String, typed: String, onStatus: (String) -> Unit): String {
-        val mode = st.str("mode")
+    private fun shape(app: Context, st: Store, key: String, raw: String, mode: String, base: String, typed: String, onStatus: (String) -> Unit): String {
         val lang = st.str("lang")
         val deva = st.bool("deva")
         val fix = st.bool("fixWrite")
 
         fun runGuarded(sys: String, input: String, translate: Boolean = false): String {
             val res = try {
-                withRetry(app, onStatus) { chatAnyGuarded(st, key, sys, input, base, translate, typed) }
+                if (translate) withRetry(app, onStatus) { chatAnyGuarded(st, key, sys, input, base, true, typed) }
+                else try { chatAnyGuarded(st, key, sys, input, base, false, typed) }
+                // a dropped first connection gets one more go instead of typing the raw words
+                catch (e: GroqError) { if (!e.retryable || e.code == 429) throw e; chatAnyGuarded(st, key, sys, input, base, false, typed) }
             } catch (e: GroqError) {
                 // The caller then types the words as heard: say why.
                 val why = if (e.code == 429) "Groq AI limit reached" else e.message.orEmpty().take(80).trimEnd('.')
@@ -257,6 +279,17 @@ object Engine {
             val t = runGuarded(Prompts.translate(target), raw, translate = true)
             if (t.isEmpty()) return ""
             return if (target == "hinglish") forceRoman(app, st, key, t, base, onStatus) else t
+        }
+        if (lang == "bho") {
+            val sys = (if (deva) Prompts.POLISH_NATIVE else Prompts.POLISH_HINGLISH) + Prompts.BHOJPURI
+            val t = try {
+                when {
+                    mode == "polish" -> runGuarded(sys, raw)
+                    fix -> runGuarded(Prompts.FIX_ONLY + Prompts.BHOJPURI, raw)
+                    else -> raw
+                }
+            } catch (e: GroqError) { raw }
+            return if (deva || t.isEmpty()) t else forceRoman(app, st, key, t, base, onStatus)
         }
         val roman = lang == "hinglish" || ((lang == "auto" || lang == "en") && !deva)
         if (roman) {
@@ -299,17 +332,19 @@ object Engine {
     internal fun forceRoman(app: Context, st: Store, key: String, text: String, base: String = Groq.DEFAULT_BASE, onStatus: (String) -> Unit): String {
         if (!Translit.hasNonLatinIndic(text)) return text
         val second = try {
-            withRetry(app, onStatus) { chatAnyGuarded(st, key, Prompts.ROMAN, text, base).text }
+            chatAnyGuarded(st, key, Prompts.ROMAN, text, base).text
         } catch (e: GroqError) { text }
         return if (Translit.hasNonLatinIndic(second)) Translit.toRoman(second) else second
     }
 
     internal fun <T> withRetry(app: Context, onStatus: (String) -> Unit, block: () -> T): T {
+        val start = SystemClock.elapsedRealtime()
         for (i in DELAYS.indices) {
             try {
                 return block()
             } catch (e: GroqError) {
-                if (!e.retryable) throw e
+                // past this the user has given up: keep the audio and offer Retry
+                if (!e.retryable || SystemClock.elapsedRealtime() - start > 45_000) throw e
                 val n = i + 1
                 val wait = maxOf(DELAYS[i], minOf(e.retryAfterMs, 20_000L))
                 val msg = if (e.code == 429) "Rate limit, waiting ${wait / 1000}s ($n/${DELAYS.size})…"

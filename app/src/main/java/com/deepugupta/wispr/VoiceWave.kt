@@ -20,6 +20,9 @@ import kotlin.math.sqrt
 
 /** Fine orange mesh wave driven by the voice: flat and still in silence. Same maths as desktop/ui/bubble.html. */
 class VoiceWave {
+    private var tint = 0
+    fun tint(color: Int) { tint = color }
+
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val path = Path()
     private var floorDb = -50f
@@ -55,6 +58,7 @@ class VoiceWave {
             }
             // deep to theme orange (#E85D04 to #FF8A1F): no backdrop, so it must read on white and black
             paint.color = Color.argb(120 + (125 * k).toInt(), 232 + (23 * k).toInt(), 93 + (45 * k).toInt(), 4 + (27 * k).toInt())
+            if (tint != 0) paint.color = tint and 0x00FFFFFF or ((120 + (125 * k).toInt()) shl 24)
             c.drawPath(path, paint)
         }
     }

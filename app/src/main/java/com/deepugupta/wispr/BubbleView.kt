@@ -18,7 +18,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.os.SystemClock
 import android.view.View
-import android.view.animation.OvershootInterpolator
+import android.view.animation.PathInterpolator
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
@@ -51,6 +51,17 @@ class BubbleView(ctx: Context) : View(ctx) {
     var orbDp = 56f
     var pillDp = 176f
     var pillHeightDp = 46f
+    /** When set, the resting orb keeps its waves but wears these colours. */
+    var restFill = 0
+    var restInk = 0
+    /** The recording pill's colours; the Advanced keyboard swaps Wispr orange for its own. */
+    var pillAccent = 0xFFF26A0A.toInt()
+    var pillOnAccent = Color.WHITE
+    var pillQuiet = 0x3CFF8A1F
+    var pillCross = 0xFFF26A0A.toInt()
+    /** 0 keeps the wave orange. */
+    var waveTint = 0
+        set(v) { field = v; wave.tint(v) }
     private val orbBox get() = d(orbDp)
     private val pillW get() = d(pillDp)
     private val pillH get() = d(pillHeightDp)
@@ -99,8 +110,8 @@ class BubbleView(ctx: Context) : View(ctx) {
             // the pill spreads out from the orb; the orb pops back when it closes
             reveal = 1f
             if (isAttachedToWindow) revealAnim = ValueAnimator.ofFloat(if (expanded) 0f else 0.5f, 1f).apply {
-                duration = 300
-                interpolator = OvershootInterpolator(1.3f)
+                duration = 350
+                interpolator = PathInterpolator(0.2f, 0f, 0f, 1f) // quick start, long soft landing
                 addUpdateListener { reveal = it.animatedValue as Float; invalidate() }
                 start()
             }
@@ -158,7 +169,10 @@ class BubbleView(ctx: Context) : View(ctx) {
         val r = min(width, height) * 0.38f * reveal
         ensureOrbShaders(cx, cy, r)
 
-        c.drawCircle(cx, cy, r, body)
+        val rest = (mode == Mode.IDLE || mode == Mode.WORK) && restFill != 0
+        if (rest) fill.color = restFill
+        c.drawCircle(cx, cy, r, if (rest) fill else body)
+        val ink = if (rest) restInk else Color.WHITE
 
         when (mode) {
             Mode.RETRY, Mode.PASTE -> {
@@ -174,7 +188,7 @@ class BubbleView(ctx: Context) : View(ctx) {
                 c.clipPath(path)
                 // Three waves: a bright front one and two soft echoes behind it
                 for (k in 2 downTo 0) {
-                    line.color = Color.argb(255 - k * 85, 255, 255, 255)
+                    line.color = ink and 0x00FFFFFF or ((255 - k * 85) shl 24)
                     line.strokeWidth = r * (0.09f - k * 0.025f)
                     path.reset()
                     for (i in 0..40) {
@@ -194,7 +208,7 @@ class BubbleView(ctx: Context) : View(ctx) {
         c.drawCircle(cx, cy, r - d(0.6f), rim)
 
         if (mode == Mode.WORK) {
-            arc.color = Color.parseColor("#FFF1DC")
+            arc.color = if (rest) restInk else Color.parseColor("#FFF1DC")
             arc.strokeWidth = d(2.2f)
             val deg = (phase * 57.3f * 1.4f) % 360f
             rect.set(cx - r, cy - r, cx + r, cy + r)
@@ -216,16 +230,16 @@ class BubbleView(ctx: Context) : View(ctx) {
         val half = (cx - pad - d(4f) - d(15f)) * open
         val lx = cx - half
         val rx = cx + half
-        fill.color = Color.argb(60, 255, 138, 31)
+        fill.color = pillQuiet
         c.drawCircle(lx, cy, br, fill)
-        fill.color = Color.parseColor("#F26A0A")
+        fill.color = pillAccent
         c.drawCircle(rx, cy, br, fill)
-        stroke.color = Color.parseColor("#F26A0A")
+        stroke.color = pillCross
         stroke.strokeWidth = d(2.2f)
         val xs = d(4.6f) * min(1f, open)
         c.drawLine(lx - xs, cy - xs, lx + xs, cy + xs, stroke)
         c.drawLine(lx + xs, cy - xs, lx - xs, cy + xs, stroke)
-        stroke.color = Color.WHITE
+        stroke.color = pillOnAccent
         path.reset()
         path.moveTo(rx - d(5.8f), cy + d(0.3f))
         path.lineTo(rx - d(1.7f), cy + d(4.3f))

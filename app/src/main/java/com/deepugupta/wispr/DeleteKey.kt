@@ -42,7 +42,7 @@ class DeleteKey(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouch(v: View, e: MotionEvent): Boolean {
-        val step = 24 * v.resources.displayMetrics.density
+        val step = 48 * v.resources.displayMetrics.density // per word: a short swipe must not take the whole message
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 stop()
@@ -53,9 +53,9 @@ class DeleteKey(
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = downX - e.rawX
-                if (!swiping && repeats == 0 && dx > step) { stop(); swiping = true; text = before() }
+                if (!swiping && repeats == 0 && dx > step / 2) { stop(); swiping = true; text = before() }
                 if (swiping) {
-                    length = wordsBack(text, (dx / step).toInt().coerceAtLeast(0))
+                    length = wordsBack(text, (dx / step + 0.5f).toInt().coerceAtLeast(0))
                     preview(length)
                 }
             }

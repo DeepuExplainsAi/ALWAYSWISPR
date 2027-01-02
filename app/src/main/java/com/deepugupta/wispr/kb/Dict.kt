@@ -15,6 +15,16 @@ class Dict {
     private var sorted = emptyArray<String>()
     private val mine = HashSet<String>()     // the user's own: never corrected
 
+    private val next = HashMap<String, HashMap<String, Int>>() // word -> what the user typed after it, how often
+
+    fun follow(before: String, word: String) {
+        next.getOrPut(before.lowercase()) { HashMap() }.merge(word, 1, Int::plus)
+    }
+
+    /** What usually comes after [before]: only pairs typed at least twice, most used first. */
+    fun after(before: String, n: Int = 3): List<String> =
+        next[before.lowercase()]?.entries?.filter { it.value >= 2 }?.sortedByDescending { it.value }?.take(n)?.map { it.key }.orEmpty()
+
     fun load(lines: Sequence<String>) {
         for (l in lines) {
             val i = l.lastIndexOf(' ')
@@ -70,20 +80,21 @@ class Dict {
      * The one word a mistyped word most likely was, or null. Deliberately careful: the owner types Hinglish,
      * so only a slip of one letter (swapped, missed, extra, or the key next door) towards a common word counts.
      */
-    fun correct(word: String): String? {
+    fun correct(word: String, evenMine: Boolean = false): String? {
+        SHORT[word.lowercase()]?.let { m -> return cased(m, word) }
         val w = word.lowercase()
-        if (w in mine) return null
+        if (w in mine && !evenMine) return null
         if (w == "i") return "I".takeIf { word == "i" }
         if (w.length < 2 || w.length > 24 || !w.all { it in 'a'..'z' || it == '\'' }) return null
         // "dont" is listed only as a rare word; the apostrophe form is what was meant
         CONTRACTIONS[w]?.let { return cased(it.lowercase(), word).let { c -> if (it.startsWith("I'")) it else c } }
-        if (w in freq) return shown[w]?.takeIf { word == w && it.drop(1) == w.drop(1) && it == "I" }
+        if (w in freq && w !in mine) return shown[w]?.takeIf { word == w && it.drop(1) == w.drop(1) && it == "I" }
         if (w.length < 3) return null
         var best: String? = null
         var score = 0f
         fun offer(c: String, weight: Float) {
             val f = freq[c] ?: return
-            if (f >= COMMON && f * weight > score) { score = f * weight; best = c }
+            if (c != w && f >= COMMON && f * weight > score) { score = f * weight; best = c }
         }
         for (i in w.indices) {
             val head = w.substring(0, i)
@@ -97,7 +108,23 @@ class Dict {
     }
 
     /**
-     * Glide typing: the words whose path over the keys is closest to the finger's.
+     * What a space may put in place of [word] without being asked, or null. A word missing from the lists is
+     * usually Hinglish ("kshe", "kro"), not a mistake, so only near-certain slips are changed on their own.
+     */
+    fun autocorrect(word: String): String? {
+        if (word.lowercase() in SHORT) return null
+        val best = correct(word) ?: return null
+        val w = word.lowercase()
+        if (w == "i" || w in CONTRACTIONS || w in SLIPS) return best
+        val b = best.lowercase()
+        val at = w.indices.filter { w.length == b.length && w[it] != b[it] }
+        val swapped = at.size == 2 && at[1] == at[0] + 1 && w[at[0]] == b[at[1]] && w[at[1]] == b[at[0]]
+        return best.takeIf { swapped && w.length >= 4 }
+    }
+
+    /**
+     * Glide typing, after the SHARK2 idea FlorisBoard (Apache-2.0) uses: a word is scored by how near the finger went to
+     * its keys (location), how alike the two drawings are wherever they sit (shape), and how common the word is.
      * [trace] is the finger path and [keys] the key centres, both in the same units; [keyWidth] scales the errors.
      */
     fun glide(trace: List<Pair<Float, Float>>, keys: Map<Char, Pair<Float, Float>>, keyWidth: Float, n: Int = 3): List<String> {
@@ -106,6 +133,7 @@ class Dict {
         val starts = near(trace.first())
         val ends = near(trace.last())
         val drawn = resample(trace)
+        val drawnShape = shape(drawn)
         val length = length(trace)
         val found = ArrayList<Pair<Float, String>>()
         for ((w, f) in freq) {
@@ -120,15 +148,42 @@ class Dict {
                 last = c
             }
             if (path.size < 2) continue
-            val ideal = length(path)
-            if (abs(ideal - length) > maxOf(length * 0.35f, keyWidth * 1.5f)) continue
-            val shape = resample(path)
+            if (abs(length(path) - length) > maxOf(length * 0.35f, keyWidth * 1.5f)) continue
+            val ideal = resample(path)
             var off = 0f
-            for (i in shape.indices) off += hypot(shape[i].first - drawn[i].first, shape[i].second - drawn[i].second)
-            off /= shape.size * keyWidth
-            if (off < 1.2f) found.add(off - ln(f + 1f) * 0.07f to w)
+            var weighted = 0f
+            var weights = 0f
+            for (i in ideal.indices) {
+                val d = distance(ideal[i], drawn[i])
+                val weight = if (i < ENDS || i >= ideal.size - ENDS) 3f else 1f // people aim at the first and last key
+                off += d
+                weighted += d * weight
+                weights += weight
+            }
+            if (off / ideal.size >= 1.2f * keyWidth) continue
+            val idealShape = shape(ideal)
+            var other = 0f
+            for (i in idealShape.indices) other += distance(idealShape[i], drawnShape[i])
+            val s = other / idealShape.size / SHAPE_STD
+            val l = weighted / weights / keyWidth / LOCATION_STD
+            found.add((s * s + l * l) / 2 - FREQUENCY * f / 255f to w)
         }
         return found.sortedBy { it.first }.take(n).map { cased(it.second, "") }
+    }
+
+    private fun distance(a: Pair<Float, Float>, b: Pair<Float, Float>) = hypot(a.first - b.first, a.second - b.second)
+
+    /** Centred on its own middle and scaled by its longer side, so only the drawing is left. */
+    private fun shape(p: List<Pair<Float, Float>>): List<Pair<Float, Float>> {
+        var x = 0f; var y = 0f
+        var left = p[0].first; var right = left; var top = p[0].second; var bottom = top
+        for ((px, py) in p) {
+            x += px; y += py
+            left = minOf(left, px); right = maxOf(right, px); top = minOf(top, py); bottom = maxOf(bottom, py)
+        }
+        x /= p.size; y /= p.size
+        val side = maxOf(right - left, bottom - top, 1f)
+        return p.map { (it.first - x) / side to (it.second - y) / side }
     }
 
     private fun length(p: List<Pair<Float, Float>>): Float {
@@ -163,9 +218,21 @@ class Dict {
     }
 
     private companion object {
-        const val SAMPLES = 32
+        const val SAMPLES = 64
+        /** Glide scoring, tuned on simulated swipes over these word lists. */
+        const val ENDS = 4
+        const val SHAPE_STD = 0.11f
+        const val LOCATION_STD = 0.35f
+        const val FREQUENCY = 6f
         const val COMMON = 90
         const val LEARNED = 140
+        /** Hinglish as it is typed in a hurry, and the word meant: offered as a suggestion, never forced. */
+        val SHORT = ("kshe:kaise kse:kaise kro:karo kr:kar krna:karna krne:karne krke:karke krdo:kardo krta:karta skta:sakta skte:sakte " +
+            "nhi:nahi nai:nahi bta:bata btao:batao rha:raha rhi:rahi rhe:rahe gya:gaya gyi:gayi pta:pata rkh:rakh rkho:rakho " +
+            "kyu:kyun mje:mujhe mjhe:mujhe mra:mera tmhe:tumhe phle:pehle phele:pehle bhot:bahut bht:bahut acha:accha " +
+            "thk:thik kch:kuch sth:saath sb:sab ab:ab hmara:hamara bnao:banao bna:bana dkh:dekh dkho:dekho lga:laga lgta:lagta " +
+            "seach:search serch:search").split(' ').associate { it.substringBefore(':') to it.substringAfter(':') }.filter { it.key != it.value }
+        val SLIPS = setOf("teh", "adn", "hte", "taht", "waht")
         val CONTRACTIONS = mapOf(
             "dont" to "don't", "doesnt" to "doesn't", "didnt" to "didn't", "isnt" to "isn't", "wasnt" to "wasn't",
             "cant" to "can't", "couldnt" to "couldn't", "wouldnt" to "wouldn't", "shouldnt" to "shouldn't",

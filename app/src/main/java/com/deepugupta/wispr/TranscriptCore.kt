@@ -123,10 +123,16 @@ object TranscriptCore {
         if (model.trim().lowercase() in MODELS_SUPPORTING_VERBOSE_JSON) "verbose_json" else "json"
 
     /** The language to force when the user picked English/Hindi/Hinglish but Whisper heard something else; else null. */
-    fun retryLanguage(body: String, lang: String): String? {
+    fun retryLanguage(body: String, lang: String, speaks: String = ""): String? {
         val heard = runCatching { JSONObject(body).optString("language") }.getOrDefault("").lowercase()
         // Auto: Whisper often takes Hindi for Punjabi, or writes it in Urdu script. Ask again as Hindi.
-        if (lang == "auto") return if (heard in setOf("punjabi", "pa", "urdu", "ur")) "hi" else null
+        // A language outside the ones the user speaks is a wrong guess too (Hindi once came out as Vietnamese).
+        if (lang == "auto") {
+            val mine = speaks.split(',').filter { it.isNotEmpty() }.map { if (it == "bho" || it == "hinglish") "hi" else it }
+            if (heard.isEmpty() || mine.any { heard == it || heard == Prompts.langName(it).lowercase() }) return null
+            if (mine.isNotEmpty()) return if ("hi" in mine) "hi" else mine.firstOrNull { it != "en" } ?: "en"
+            return if (heard in setOf("punjabi", "pa", "urdu", "ur")) "hi" else null
+        }
         if (lang !in setOf("en", "hi", "hinglish")) return null
         if (heard.isEmpty() || heard in setOf("english", "hindi", "urdu", "en", "hi", "ur")) return null
         return if (lang == "en") "en" else "hi"
@@ -151,7 +157,7 @@ object TranscriptCore {
 
     /** Whisper's own signs of a bad segment: unsure non-speech, or a repetition loop. */
     private fun isJunkSegment(s: JSONObject): Boolean =
-        (s.optDouble("no_speech_prob", 0.0) > 0.6 && s.optDouble("avg_logprob", 0.0) < -1) || s.optDouble("compression_ratio", 0.0) > 3
+        (s.optDouble("no_speech_prob", 0.0) > 0.6 && s.optDouble("avg_logprob", 0.0) < -1) || s.optDouble("compression_ratio", 0.0) > 2.4
 
     /** On unclear audio Whisper writes back the style hint it was given. */
     private fun isHintEcho(text: String, hint: String, segments: List<JSONObject>): Boolean {
@@ -290,13 +296,10 @@ object TranscriptCore {
     /** Rough sound of each word, so "मीटिंग" / "miting" / "meeting" compare equal. */
     private fun sounds(text: String): List<String> =
         Translit.toRoman(text).lowercase().replace("ph", "f").replace("w", "v")
-            .split(Regex("[^\\p{L}]+")).filter { it.isNotEmpty() }
+            .split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { it.isNotEmpty() }
             .map { it.take(1) + it.drop(1).replace(Regex("[aeiouy]"), "").replace(Regex("(.)\\1+"), "$1") }
 
-    private val CORRECTION = Regex("\\b(?:sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata)\\b|सॉरी|मतलब|नहीं नहीं|काट|हटा", RegexOption.IGNORE_CASE)
-
-    private val REPLY = Regex("^\\W*(thank|thanks|you're welcome|you are welcome|welcome|sure|no problem|my pleasure|happy to|glad)\\b", RegexOption.IGNORE_CASE)
-    private val SPOKEN_REPLY = Regex("थैंक|धन्यवाद|शुक्रिया|श्योर|वेलकम|شکریہ")
+    private val CORRECTION = Regex("\\b(?:sorry|no actually|i mean|wait|rather|scratch|never mind|cut|delete|nahi nahi|matlab|balki|jagah|kaat|hata|chhodo|chodo|rehne do|leave him)\\b|सॉरी|मतलब|नहीं नहीं|काट|हटा|छोड़ो|रहने दो", RegexOption.IGNORE_CASE)
 
     private val HINDI_WORDS = "hai hain nahi nahin mein hun vahan mujhe mera meri aur bhi kya lekin wahan yahan aap tum raha rahi tha thi hoga liye ka ki ke ko se karna jana jaana lana chalna".split(" ").toSet()
     private fun hindiWords(t: String) = Translit.toRoman(t).lowercase().split(Regex("[^a-z]+")).count { it in HINDI_WORDS }
@@ -304,22 +307,39 @@ object TranscriptCore {
     /** Spoken Hindi came back as English. */
     private fun translated(raw: String, out: String): Boolean {
         val said = hindiWords(raw.split(CORRECTION).last()) // taken-back words do not count
-        return said >= 3 && !Translit.hasNonLatinIndic(out) && hindiWords(out) < said * 0.4
+        return said >= 3 && !Translit.hasNonLatinIndic(out) && hindiWords(out) < said * 0.7
     }
 
-    /** The model replied to the speaker, or dropped a big part of what was said. */
-    private fun changedWhatWasSaid(raw: String, out: String): Boolean {
+    /**
+     * Cleanup may fix words and drop fillers or taken-back words, never write its own text: at least half
+     * must survive, and new words stay a small part. Across scripts sounds can't be compared, so only length holds.
+     */
+    private fun rewritten(raw: String, out: String): Boolean {
         val said = sounds(stripFillers(raw))
-        val written = sounds(out)
-        if (said.isEmpty() || written.isEmpty()) return false
-        val heard = said.toSet()
-        // spellings can't be compared across scripts ("क्वेश्चन" -> "question"), so there only look for a reply
-        if (Translit.hasNonLatinIndic(raw) && !Translit.hasNonLatinIndic(out)) {
-            if (REPLY.containsMatchIn(out) && !SPOKEN_REPLY.containsMatchIn(raw)) return true
-        } else if (written.count { it in heard } < written.size * 0.4) return true
-        if (Regex("[?？]\\s*$").containsMatchIn(raw) && out.none { it == '?' || it == '？' } &&
-            written.count { it in heard } < written.size * 0.7) return true
-        return said.size >= 20 && written.size < said.size * 0.35 && !CORRECTION.containsMatchIn(raw)
+        val written = sounds(out.replace(Regex("(?m)^\\s*\\d+[.)] "), ""))
+        // a list drops the counting words, and a correction drops what was taken back
+        val shorter = CORRECTION.containsMatchIn(raw) || Regex("(?m)^\\s*\\d+[.)] ").containsMatchIn(out)
+        if (said.size >= 4 && written.size * (if (shorter) 4 else 2) < said.size) return true
+        if (Translit.hasNonLatinIndic(raw)) return false
+        val left = said.groupingBy { it }.eachCount().toMutableMap()
+        val added = written.count { w -> (left[w] ?: 0).let { n -> if (n > 0) left[w] = n - 1; n == 0 } }
+        return added > maxOf(1, written.size / 3)
+    }
+
+    private val SPOKEN_MARK = Regex("\\b(?:comma|full stop|question mark|new line|next line|new paragraph)\\b")
+    private fun words(text: String) = stripFillers(text).lowercase().replace(SPOKEN_MARK, " ").replace(Regex("(?<=\\d),(?=\\d)|['’]"), "")
+        .split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { it.isNotEmpty() && it !in HUMS }
+    private val HUMS = setOf("um", "uh", "hmm")
+    private fun script(word: String) = Character.UnicodeScript.of(word.codePointAt(0))
+
+    /**
+     * Cleanup may only punctuate, capitalise and change script: every spoken word stays, in its place.
+     * A word in another script can't be compared, so only the count holds it.
+     */
+    private fun changedWhatWasSaid(raw: String, out: String): Boolean {
+        val said = words(raw)
+        val written = words(out)
+        return said.size != written.size || said.indices.any { said[it] != written[it] && script(said[it]) == script(written[it]) }
     }
 
     data class GuardedOutcome(
@@ -365,11 +385,16 @@ object TranscriptCore {
         if (appearsToHaveExecutedInstruction(rawTranscript, cleaned, isTranslateMode)) {
             return GuardedOutcome(rawTranscript, rejectedReason = "instruction_execution")
         }
-        if (!isTranslateMode && changedWhatWasSaid(rawTranscript, cleaned)) {
-            return GuardedOutcome(rawTranscript, rejectedReason = "changed_meaning")
-        }
         if (!isTranslateMode && translated(rawTranscript, cleaned)) {
             return GuardedOutcome(rawTranscript, rejectedReason = "translated")
+        }
+        // Romanising may split or join words, so a change of script is held by length only
+        val typing = !Translit.hasNonLatinIndic(rawTranscript) && listOf(Prompts.FIX_ONLY, Prompts.ROMAN, Prompts.TO_DEVANAGARI).any { systemPrompt.startsWith(it) }
+        if (typing && changedWhatWasSaid(rawTranscript, cleaned)) {
+            return GuardedOutcome(rawTranscript, rejectedReason = "changed_meaning")
+        }
+        if (!isTranslateMode && !typing && rewritten(rawTranscript, cleaned)) {
+            return GuardedOutcome(rawTranscript, rejectedReason = "rewritten")
         }
         return GuardedOutcome(cleaned)
     }

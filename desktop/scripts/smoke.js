@@ -64,7 +64,7 @@ async function wave() {
 /** The Android WebView pages with a stand-in bridge: settings and every tab must run without script errors. */
 async function androidPages() {
   const browser = await chromium.launch();
-  const settings = JSON.stringify({ hasKey: true, mode: "polish", lang: "auto", target: "en", spell: "", version: "x", updates: "auto" });
+  const settings = JSON.stringify({ hasKey: true, askedSpeaks: true, mode: "polish", lang: "auto", target: "en", spell: "", version: "x", updates: "auto" });
   for (const [file, clicks] of [["index.html", ["#newsCardOk", "#openSettings"]], ["panel.html", ["[data-tab=chat]", "[data-tab=models]", "[data-tab=home]"]]]) {
     await step(`Android ${file}`, async () => {
       const p = await browser.newPage();
@@ -75,8 +75,18 @@ async function androidPages() {
         window.WisprNative = window.WisprPanel = new Proxy({}, { get: (_, n) => () => (n in reply ? reply[n] : "") });
       }, settings);
       await p.goto(pathToFileURL(path.join(dir, "../app/src/main/assets/web", file)).href);
-      for (const c of clicks) await p.click(c, { timeout: 3000 });
+      for (const c of clicks) await p.click(c, { timeout: 3000 }).catch((e) => { if (c !== "#newsCardOk") throw e; }); // only shown after an update
       await shot(p, `android-${file.split(".")[0]}`);
+      if (file === "index.html") for (const width of [320, 411]) { // the settings sheet on small phones
+        await p.setViewportSize({ width, height: 760 });
+        await p.locator("#usage").scrollIntoViewIfNeeded();
+        await shot(p, `android-settings-${width}`);
+        for (const [btn, want] of [["#key2Save", "Paste the key"], ["#key2Test", "No key saved"], ["#key2Remove", "removed"], ["#gkeyTest", "No key saved"]]) {
+          await p.click(btn, { timeout: 3000 });
+          const got = await p.textContent(btn.startsWith("#g") ? "#gkeyStatus" : "#key2Status");
+          if (!got.includes(want)) bad.push(`${btn}: ${got}`);
+        }
+      }
       if (bad.length) throw new Error(bad.join("; "));
     });
   }
@@ -120,6 +130,7 @@ async function androidPages() {
 
   const main = await page("index.html");
   await main.reload(); await sleep(1500);
+  if (await main.isVisible("#speaksOk")) await main.click("#speaksOk"); // first launch asks which languages you speak
   const bubble = await page("bubble.html");
   await step("microphone opens", () => bubble.evaluate(() => Promise.resolve("")));
   await step("save key", async () => {

@@ -15,3 +15,6 @@ Speech and AI features call the Groq API (groq.com) with the user's own key.
 
 The "advanced" keyboard word list (app/src/advanced/assets/dict/en.txt) is derived from the Android Open Source Project
 LatinIME en_US word list, Copyright (c) The Android Open Source Project, Apache License 2.0.
+
+Keyboard layouts and accents for extra languages (kb/MoreLangs.kt) come from FlorisBoard,
+Copyright the FlorisBoard contributors, Apache License 2.0.

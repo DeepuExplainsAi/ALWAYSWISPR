@@ -4,6 +4,7 @@ package com.deepugupta.wispr.kb
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
@@ -16,6 +17,7 @@ import android.view.accessibility.AccessibilityNodeProvider
 import android.graphics.Typeface
 import android.view.MotionEvent
 import android.view.View
+import com.deepugupta.wispr.R
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
@@ -34,9 +36,22 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         fun spaceHeld()
     }
 
-    class Colors(val key: Int, val special: Int, val ink: Int, val hint: Int, val accent: Int, val onAccent: Int, val popup: Int)
+    class Colors(val key: Int, val special: Int, val ink: Int, val hint: Int, val accent: Int, val onAccent: Int, val popup: Int,
+        /** An Enter that always has its own colour, as Gboard's blue one. */
+        val enter: Int? = null, val onEnter: Int = 0)
 
     private val dp = resources.displayMetrics.density
+    /** Menu entries are drawn like Gboard's: an icon in a circle with its name under it. */
+    private val icons = mapOf(
+        ":emoji" to R.drawable.kb_m_emoji, ":clip" to R.drawable.kb_m_clip, ":aiedit" to R.drawable.kb_m_aiedit, ":ai" to R.drawable.kb_m_ai,
+        ":cursor" to R.drawable.kb_m_cursor, ":langs" to R.drawable.kb_m_langs, ":numrow" to R.drawable.kb_m_numrow, ":glide" to R.drawable.kb_m_glide,
+        ":correct" to R.drawable.kb_m_correct, ":sound" to R.drawable.kb_m_sound, ":vibrate" to R.drawable.kb_m_vibrate, ":theme" to R.drawable.kb_m_theme,
+        ":height" to R.drawable.kb_m_height, ":pill" to R.drawable.kb_m_pill, ":hand" to R.drawable.kb_m_hand, ":app" to R.drawable.kb_m_app,
+        ":caps" to R.drawable.kb_m_caps, ":emojirow" to R.drawable.kb_m_emoji, ":suggest" to R.drawable.kb_m_suggest, ":shots" to R.drawable.kb_m_shots,
+    ).mapValues { context.getDrawable(it.value)!!.mutate() }
+    private val shiftIcon = context.getDrawable(R.drawable.kb_shift)!!.mutate()
+    private val delIcon = context.getDrawable(R.drawable.kb_backspace)!!.mutate()
+    private val enterIcon = context.getDrawable(R.drawable.kb_enter)!!.mutate()
     var rows: List<List<Key>> = emptyList()
         set(v) { field = v; cancelTouch(); requestLayout(); invalidate() }
     var colors = Colors(0, 0, 0, 0, 0, 0, 0)
@@ -46,6 +61,23 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
     var shifted = false
         set(v) { field = v; invalidate(); relabelled() }
     var caps = false
+    /** Off: letters sit straight on the picture; only the space bar, ?123 and Enter keep a shape. */
+    var borders = true
+    /** On a photo: Gboard's pill space bar, quieter Shift and Delete. */
+    var photo = false
+    private var face = Typeface.DEFAULT
+    private var scale = 1f
+    /** The person's font, boldness and letter size (percent). */
+    fun look(font: String, bold: Boolean, size: Int) {
+        face = Typeface.create(font.ifEmpty { "sans-serif" }, if (bold) Typeface.BOLD else Typeface.NORMAL)
+        scale = size.coerceIn(70, 130) / 100f
+        invalidate()
+    }
+    /** The number pad: every key a pill, everything that is not a digit a shade lighter. */
+    var numpad = false
+    var searching = false
+        set(v) { field = v; invalidate() }
+    private val searchIcon = context.getDrawable(R.drawable.kb_search)!!.mutate()
     var glide = false
 
     private class Cell(val key: Key, val r: RectF)
@@ -71,6 +103,7 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         val c = cell ?: return@Runnable
         when {
             c.key.id == Layouts.SPACE -> { cell = null; on.spaceHeld() }
+            c.key.alt == Layouts.EMOJI -> { cell = null; on.tap(Key(Layouts.EMOJI)) }
             c.key.alt.isNotEmpty() -> {
                 alts = c.key.alt.map { it.toString() }
                 altAt = 0
@@ -102,10 +135,17 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
         // the widest row sets the key size; shorter rows are centred
         val units = rows.maxOf { r -> r.sumOf { it.w.toDouble() } }.toFloat()
         val unit = width / units
-        val h = height.toFloat() / rows.size
+        // measured on Gboard: the number row is a little shorter, the space bar row a little taller
+        val tall = rows.mapIndexed { y, r ->
+            if (y == 0 && r.all { it.id.length == 1 && it.id[0].isDigit() }) 0.94f else if (y == rows.lastIndex) 1.06f else 1f
+        }
+        val h = height / tall.sum()
+        var top = 0f
         cells = rows.flatMapIndexed { y, row ->
             var x = (width - row.sumOf { it.w.toDouble() }.toFloat() * unit) / 2
-            row.map { k -> Cell(k, RectF(x, y * h, x + k.w * unit, (y + 1) * h)).also { x += k.w * unit } }
+            val from = top
+            top += tall[y] * h
+            row.map { k -> Cell(k, RectF(x, from, x + k.w * unit, top)).also { x += k.w * unit } }
         }
         relabelled()
     }
@@ -119,25 +159,71 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
     private fun shownLabel(k: Key) = if (k.id.length == 1 && shifted) k.label.uppercase() else k.label
 
     override fun onDraw(c: Canvas) {
-        val gapX = 2.5f * dp
-        val gapY = 4f * dp
-        val round = 9f * dp
+        val gapX = 3f * dp
+        val gapY = 4.5f * dp
+        val round = 7f * dp
         paint.textAlign = Paint.Align.CENTER
         for (s in cells) {
             val k = s.key
-            val special = k.action && k.id != Layouts.SPACE
-            val accent = k.id == Layouts.ENTER || k.on || (k.id == Layouts.SHIFT && caps)
+            val special = numpad && k.id != Layouts.ENTER && !(k.id.length == 1 && k.id[0].isDigit()) || k.action && k.id != Layouts.SPACE || k.alt == Layouts.EMOJI || k.alt.startsWith(".,")
+            val accent = k.on || (k.id == Layouts.SHIFT && caps)
             val pressed = s === cell && !gliding
-            paint.color = when { accent -> colors.accent; special -> colors.special; else -> colors.key }
-            paint.alpha = if (pressed) 150 else 255
-            c.drawRoundRect(s.r.left + gapX, s.r.top + gapY, s.r.right - gapX, s.r.bottom - gapY, round, round, paint)
-            paint.color = if (accent) colors.onAccent else colors.ink
-            val label = if (k.id == Layouts.SHIFT && shifted) "⬆" else shownLabel(k)
-            paint.textSize = (if (label.length > 1) 14f else 21f) * dp
-            paint.typeface = if (special) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            if (k.id == Layouts.SPACE) paint.color = colors.hint
-            c.drawText(label, s.r.centerX(), s.r.centerY() - (paint.ascent() + paint.descent()) / 2, paint)
-            if (k.id.length == 1 && k.alt.isNotEmpty() && k.id[0].isLetter()) {
+            val icon = icons[k.id]
+            if (icon != null) {
+                val r = minOf(16f * dp, s.r.height() * 0.28f)
+                val name = minOf(11f * dp, s.r.height() * 0.24f)
+                val x = s.r.centerX()
+                val y = s.r.top + r + 2f * dp
+                paint.color = if (accent) colors.accent else colors.key
+                paint.alpha = Color.alpha(paint.color) * (if (pressed) 150 else 255) / 255
+                c.drawRoundRect(x - r * 1.5f, y - r, x + r * 1.5f, y + r, r, r, paint)
+                val half = (r * 0.7f).toInt()
+                icon.setTint(if (accent) colors.onAccent else colors.ink)
+                icon.setBounds(x.toInt() - half, y.toInt() - half, x.toInt() + half, y.toInt() + half)
+                icon.draw(c)
+                paint.color = colors.ink
+                paint.typeface = Typeface.DEFAULT
+                paint.textSize = name
+                fit(k.label, s.r.width())
+                c.drawText(k.label, x, y + r + name, paint)
+                continue
+            }
+            val blue = colors.enter.takeIf { k.id == Layouts.ENTER }
+            val solid = accent || blue != null || (k.id == Layouts.ENTER && Color.alpha(colors.key) < 255)
+            paint.color = when { blue != null -> blue; solid -> colors.accent; special -> colors.special; else -> colors.key }
+            val bare = !borders && !solid && !pressed && k.id != Layouts.SPACE && k.id != ":sym" && k.id != ":abc"
+            paint.alpha = if (bare) 0 else Color.alpha(paint.color) * (if (pressed) 150 else 255) / 255
+            val pill = numpad || k.id == Layouts.ENTER || (photo && k.id == Layouts.SPACE) || k.id == ":sym" || k.id == ":abc"
+            val corner = if (pill) s.r.height() / 2 else round
+            c.drawRoundRect(s.r.left + gapX, s.r.top + gapY, s.r.right - gapX, s.r.bottom - gapY, corner, corner, paint)
+            val ink = when { blue != null -> colors.onEnter; solid -> colors.onAccent; else -> colors.ink }
+            paint.color = ink
+            val label = shownLabel(k)
+            paint.textSize = if (k.action && label.length > 1) 15f * dp else rowHeight * 0.5f * dp * scale
+            paint.typeface = if (special && k.action) Typeface.DEFAULT_BOLD else face
+            if (k.id == Layouts.SPACE) {
+                paint.color = colors.hint
+                if (photo) { paint.textSize = rowHeight * 0.3f * dp }
+            }
+            fit(label, s.r.width() - 4 * gapX)
+            if (photo) paint.setShadowLayer(1.5f * dp, 0f, 0.7f * dp, 0xD0000000.toInt())
+            // drawn icons, not emoji, so they stay grey like Gboard's
+            val drawn = when (k.id) { Layouts.SHIFT -> shiftIcon; Layouts.DEL -> delIcon; Layouts.ENTER -> if (searching) searchIcon else enterIcon; else -> null }
+            if (drawn != null) {
+                // a filled arrow says Shift is on, an outline says it is off
+                drawn.setTint(ink)
+                val half = (if (k.id == Layouts.SHIFT && shifted) 14f else 12f) * dp
+                drawn.setBounds((s.r.centerX() - half).toInt(), (s.r.centerY() - half).toInt(), (s.r.centerX() + half).toInt(), (s.r.centerY() + half).toInt())
+                drawn.alpha = if (photo && !solid) 170 else 255
+                drawn.draw(c)
+            } else if (k.id == ":lang") grey(c, ":langs", s.r.centerX(), s.r.centerY(), 11f * dp)
+            else c.drawText(label, s.r.centerX(), s.r.centerY() - (paint.ascent() + paint.descent()) / 2, paint)
+            paint.clearShadowLayer()
+            if (k.alt == Layouts.EMOJI) {
+                grey(c, ":emoji", s.r.centerX(), s.r.top + s.r.height() * 0.28f, 7f * dp)
+            }
+            // with the number row up, the keys stay clean
+            if (slots == 4 && k.id.length == 1 && k.alt.isNotEmpty() && k.id[0].isLetter()) {
                 paint.color = colors.hint
                 paint.textSize = 9f * dp
                 c.drawText(k.alt.take(1), s.r.right - 9f * dp, s.r.top + 15f * dp, paint)
@@ -172,6 +258,19 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             paint.color = if (alts.isNotEmpty() && i == altAt) colors.onAccent else colors.ink
             c.drawText(if (shifted) a.uppercase() else a, x + altWidth / 2, top + 32f * dp, paint)
         }
+    }
+
+    /** A long name shrinks to its own box instead of running into the next one. */
+    private fun fit(text: String, width: Float) {
+        val wide = paint.measureText(text)
+        if (wide > width) paint.textSize *= width / wide
+    }
+
+    private fun grey(c: Canvas, name: String, x: Float, y: Float, half: Float) {
+        val icon = icons.getValue(name)
+        icon.setTint(colors.hint)
+        icon.setBounds((x - half).toInt(), (y - half).toInt(), (x + half).toInt(), (y + half).toInt())
+        icon.draw(c)
     }
 
     private fun press(i: Int, e: MotionEvent) {
@@ -255,6 +354,8 @@ class KeysView(ctx: Context, private val on: Listener) : View(ctx) {
             glide && c.key.id.length == 1 && c.key.id[0] in 'a'..'z' -> {
                 for (h in 0 until e.historySize) trace.add(e.getHistoricalX(i, h) to e.getHistoricalY(i, h))
                 trace.add(x to y)
+                // a slide that starts slowly is still a slide: no long-press popup under it
+                if (hypot(x - downX, y - downY) > c.r.width() * 0.3f) removeCallbacks(hold)
                 if (!gliding && hypot(x - downX, y - downY) > c.r.width() * 0.9f) { gliding = true; removeCallbacks(hold) }
             }
         }

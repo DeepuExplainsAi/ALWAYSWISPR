@@ -12,10 +12,10 @@ import android.view.animation.OvershootInterpolator
 
 private fun View.rise() = 28f * resources.displayMetrics.density
 
-fun View.popIn() {
+fun View.popIn(end: Runnable? = null) {
     animate().cancel()
     alpha = 0f; translationY = rise(); scaleX = 0.95f; scaleY = 0.95f
-    animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(DecelerateInterpolator(1.8f)).withEndAction(null)
+    animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(DecelerateInterpolator(1.8f)).withEndAction(end)
 }
 
 fun View.popOut(end: () -> Unit) {

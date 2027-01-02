@@ -15,7 +15,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 
 /**
- * Types text into another app's text box (Wispr Flow style) and NEVER deletes what is already there.
+ * Types text into another app's text box and NEVER deletes what is already there.
  *
  * The v3 bug ("Notes / Docs / Word lose old text after save"): when a paste could not be verified, v3 fell back
  * to ACTION_SET_TEXT, which REPLACES the whole field. Rich editors (Google Docs, Word, Samsung Notes, Keep after

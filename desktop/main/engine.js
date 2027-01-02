@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const { randomUUID } = require("node:crypto");
 const crypto = require("./crypto");
 const Groq = require("./groq");
+const Gemini = require("./gemini");
 const { GroqError } = Groq;
 const Models = require("./models");
 const P = require("./prompts");
@@ -48,15 +49,17 @@ async function transcribeAny(st, key, audio, lang, prompt, mime) {
   const chosen = st.str("stt");
   const baseUrl = st.str("baseUrl");
   let last = null;
-  let heardNothing = false;
-  for (const m of Cooldown.preferHealthy(Models.sttChain(chosen))) {
+  const blank = new Set();
+  for (const [id, m, k] of Cooldown.routes(st, key, Models.sttChain(chosen))) {
+    if (blank.has(m)) continue;
+    if (blank.size === 2) break; // silence: one second opinion, not the whole list
     try {
-      const t = await Groq.transcribe(key, audio, m, lang, prompt, mime, baseUrl);
+      const t = await Groq.transcribe(k, audio, m, lang, prompt, mime, baseUrl, null, st.str("speaks"));
       if (t.trim()) return t;
-      heardNothing = true; // one model's blank is another's sentence
+      blank.add(m); // one model's blank is another's sentence
     } catch (e) {
       if (e instanceof GroqError && e.code === 429) {
-        Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+        Cooldown.setCooldown(id, e.retryAfterMs, e.isDailyLimit);
         last = e;
         continue;
       }
@@ -64,16 +67,20 @@ async function transcribeAny(st, key, audio, lang, prompt, mime) {
       last = e;
     }
   }
-  if (heardNothing) return "";
+  if (blank.size) return "";
+  // Groq's limit is used up: the user's Google key, if there is one. If that fails too, report Groq's error.
+  const google = st.str("gkey");
+  if (last?.code === 429 && google && !baseUrl) {
+    const t = await Gemini.transcribe(google, audio, mime || "audio/webm").catch(() => "");
+    if (t) { st.countUse(true); return t; }
+  }
   throw last || new GroqError("No speech model available.", false);
 }
 
 function whisperPrompt(st, lang) {
   // Auto and English get no example sentence: Whisper copied it into the text and stuck to one language.
-  const style = { hinglish: P.HINGLISH_HINT, hi: P.HI_HINT }[lang];
-  // Without these Whisper writes "Whisper Flow" and "English".
-  const own = ["auto", "en", "hi", "hinglish"].includes(lang) ? ["Wispr Flow", "Hinglish"] : [];
-  const vocab = [...new Set([...st.vocabulary(), ...own])].slice(0, 40).join(", ");
+  const style = { hinglish: P.HINGLISH_HINT, hi: P.HI_HINT, bho: P.BHOJPURI_HINT }[lang];
+  const vocab = [...new Set([...st.vocabulary()])].slice(0, 40).join(", ");
   const p = [style, vocab && `Words: ${vocab}.`].filter(Boolean).join(" ");
   return p.slice(0, 600) || null;
 }
@@ -86,14 +93,14 @@ async function chatAnyGuarded(st, key, system, rawText, isTranslateMode = false)
   const vocab = st.vocabulary().slice(0, 40).join(", ");
   const enrichedSystem = vocab ? `${system}\nCustom vocabulary (preserve exact spelling when spoken): ${vocab}` : system;
 
-  for (const m of Cooldown.preferHealthy(Models.textChain(chosen))) {
+  for (const [id, m, k] of Cooldown.routes(st, key, Models.textChain(chosen))) {
     try {
-      const llmOut = await Groq.chat(key, m, enrichedSystem, rawText, baseUrl);
+      const llmOut = await Groq.chat(k, m, enrichedSystem, rawText, baseUrl);
       const guarded = TranscriptCore.applyPostProcessGuards(rawText, llmOut, enrichedSystem, isTranslateMode);
       return guarded;
     } catch (e) {
       if (e instanceof GroqError && e.code === 429) {
-        Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+        Cooldown.setCooldown(id, e.retryAfterMs, e.isDailyLimit);
         last = e;
         continue;
       }
@@ -111,8 +118,7 @@ async function forceRoman(st, key, text, onStatus) {
   return Translit.hasNonLatinIndic(second) ? Translit.toRoman(second) : second;
 }
 
-async function shape(st, key, raw, onStatus) {
-  const mode = st.str("mode");
+async function shape(st, key, raw, mode, onStatus) {
   const lang = st.str("lang");
   const deva = st.bool("deva");
   const fix = st.bool("fixWrite");
@@ -126,6 +132,14 @@ async function shape(st, key, raw, onStatus) {
     const t = await call(P.translate(target), raw, true);
     if (!t) return "";
     return target === "hinglish" ? forceRoman(st, key, t, onStatus) : t;
+  }
+  if (lang === "bho") {
+    let t = raw;
+    try {
+      if (mode === "polish") t = await call((deva ? P.POLISH_NATIVE : P.POLISH_HINGLISH) + P.BHOJPURI, raw);
+      else if (fix) t = await call(P.FIX_ONLY + P.BHOJPURI, raw);
+    } catch { /* typed as heard */ }
+    return deva || !t ? t : forceRoman(st, key, t, onStatus);
   }
   const roman = lang === "hinglish" || ((lang === "auto" || lang === "en") && !deva);
   if (roman) {
@@ -166,13 +180,13 @@ async function editText(st, selectedText, voiceCommand, onStatus = noop) {
     const baseUrl = st.str("baseUrl");
     const out = await withRetry(onStatus, async () => {
       let last = null;
-      for (const m of Cooldown.preferHealthy(Models.textChain(st.str("llm")))) {
+      for (const [id, m, k] of Cooldown.routes(st, key, Models.textChain(st.str("llm")))) {
         try {
-          const res = await Groq.commandTransform(key, m, selectedText, voiceCommand, P.COMMAND_MODE, baseUrl);
+          const res = await Groq.commandTransform(k, m, selectedText, voiceCommand, P.COMMAND_MODE, baseUrl);
           return TranscriptCore.sanitizePostProcessed(res, selectedText);
         } catch (e) {
           if (e instanceof GroqError && e.code === 429) {
-            Cooldown.setCooldown(m, e.retryAfterMs, e.isDailyLimit);
+            Cooldown.setCooldown(id, e.retryAfterMs, e.isDailyLimit);
             last = e;
             continue;
           }
@@ -198,6 +212,7 @@ async function work(st, id, onStatus = noop) {
     const item = st.item(id);
     if (!item) throw new GroqError("That recording is gone.", false);
     st.patchItem(id, (o) => { o.status = "pending"; delete o.err; });
+    const mode = item.mode || st.str("mode");
     let raw = item.raw || "";
     if (!raw) {
       const f = st.audioPath(id);
@@ -209,8 +224,8 @@ async function work(st, id, onStatus = noop) {
       if (!raw.trim()) throw new NoSpeech();
       st.patchItem(id, (o) => { o.raw = raw; });
     }
-    let shaped = await shape(st, key, raw, onStatus);
-    if (st.str("mode") === "polish") shaped = Parallel.layout(shaped);
+    let shaped = await shape(st, key, raw, mode, onStatus);
+    if (mode === "polish") shaped = Parallel.layout(shaped);
     if (!shaped.trim()) throw new NoSpeech();
     const text = st.applySpell(shaped);
     st.patchItem(id, (o) => { o.status = "ok"; o.text = text; delete o.raw; });

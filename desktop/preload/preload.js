@@ -139,11 +139,12 @@ if (kind === "bubble") {
 
   const SYNC = {
     main: ["getSettings", "setSetting", "models", "refreshModels", "perms", "requestPerm", "notice", "getHistory", "getAudio", "clearHistory", "copy", "share",
-      "removeKey", "revealKey", "updateState", "checkUpdate", "startUpdate", "cancelUpdate", "skipUpdate", "openReleasePage"],
+      "removeKey", "revealKey", "updateState", "checkUpdate", "startUpdate", "cancelUpdate", "skipUpdate", "openReleasePage",
+      "aiState", "aiWanted", "aiPaste", "aiLink", "aiSave", "aiForget"],
     panel: ["getSettings", "setSetting", "models", "hasTarget", "close", "keyboard", "dictate", "insert", "copy",
       "chatHistory", "chatReset", "openApp", "clips", "removeClip", "clearClips"],
   }[kind];
-  const ASYNC = { main: ["verifyKey", "retry"], panel: ["refreshModels", "chat", "searchChat", "understand", "editText"] }[kind];
+  const ASYNC = { main: ["verifyKey", "testKey", "retry", "aiConnect", "aiTest", "aiModels"], panel: ["refreshModels", "chat", "searchChat", "understand", "editText"] }[kind];
 
   const api = {};
   for (const n of SYNC) api[n] = (...a) => ipcRenderer.sendSync("sync", n, a);

@@ -6,6 +6,10 @@
  */
 package com.deepugupta.wispr
 
+import android.content.ClipboardManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.deepugupta.wispr.kb.Themes
 import android.app.AlertDialog
 import android.Manifest
 import android.annotation.SuppressLint
@@ -21,12 +25,14 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.window.OnBackInvokedDispatcher
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
@@ -47,7 +53,9 @@ class MainActivity : Activity() {
         forgetOldUpdateInfo()
         WebView.setWebContentsDebuggingEnabled(false)
         web = WebView(this)
-        setContentView(web)
+        // A WebView ignores its own padding, so system-bar insets go on a frame around it.
+        val frame = FrameLayout(this).apply { addView(web) }
+        setContentView(frame)
         applyBars()
 
         val loader = WebViewAssetLoader.Builder()
@@ -64,6 +72,14 @@ class MainActivity : Activity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
         web.webViewClient = object : WebViewClient() {
+            // without this, a web view that dies (memory, a system update) takes the whole app with it
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                (view.parent as? android.view.ViewGroup)?.removeView(view)
+                view.destroy()
+                recreate()
+                return true
+            }
+
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 loader.shouldInterceptRequest(request.url)
 
@@ -77,7 +93,7 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Bridge(), "WisprNative")
         // Android 15+ draws apps edge-to-edge: keep the page clear of the status bar, nav bar and keyboard.
         if (Build.VERSION.SDK_INT >= 30) {
-            web.setOnApplyWindowInsetsListener { v, insets ->
+            frame.setOnApplyWindowInsetsListener { v, insets ->
                 val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
                 v.setPadding(b.left, b.top, b.right, b.bottom)
                 WindowInsets.CONSUMED
@@ -136,6 +152,15 @@ class MainActivity : Activity() {
             i.removeExtra("ask")
             if (!Perms.mic(this)) askRuntime(Manifest.permission.RECORD_AUDIO)
         }
+        if (i != null && i.getStringExtra("ask") == "shots") {
+            i.removeExtra("ask")
+            askRuntime(Screenshots.PERMISSION)
+        }
+        if (i != null && i.getStringExtra("ask") == "ai") {
+            i.removeExtra("ask")
+            openAi = true
+            js("window.WisprOpenAi&&WisprOpenAi()")
+        }
         when (i?.getStringExtra("update")) {
             "install" -> { i.removeExtra("update"); Notif.cancelUpdate(this); startUpdate() }
             "show" -> {
@@ -146,6 +171,23 @@ class MainActivity : Activity() {
             }
         }
     }
+
+    private fun aiState(note: String? = null, ok: Boolean = true) = JSONObject()
+        .put("provider", store.str("aiProvider")).put("gpt", Ai.signedIn(store))
+        .put("or", store.str("orKey").isNotEmpty()).put("cx", store.str("cxUrl").isNotEmpty())
+        .put("groq", store.apiKey.isNotEmpty())
+        .put("groqModel", store.str("chatModel")).put("gptModel", store.str("gptModel")).put("orModel", store.str("orModel"))
+        .put("cxUrl", store.str("cxUrl")).put("cxModel", store.str("cxModel"))
+        .apply { if (note != null) put("note", note).put("ok", ok) }.toString()
+
+    /** Slow work off the main thread; the page gets the new state and one line about what happened. */
+    private fun aiJob(done: String, work: () -> Unit) = Thread {
+        val result = runCatching(work)
+        val note = result.fold({ done }, { (it as? GroqError)?.message ?: "Failed (${it.javaClass.simpleName})" })
+        js("window.WisprAi&&WisprAi(${JSONObject.quote(aiState(note, result.isSuccess))})")
+    }.start()
+
+    private var openAi = false
 
     /** Update now: needs "Install unknown apps" allowed for Wispr once (Android 8+ rule). */
     private fun startUpdate() {
@@ -365,6 +407,63 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun removeKey() { store.apiKey = "" }
+
+        @JavascriptInterface fun aiState(): String = this@MainActivity.aiState()
+        @JavascriptInterface fun aiWanted(): Boolean = openAi.also { openAi = false }
+        @JavascriptInterface fun aiSave(key: String, value: String) {
+            val v = value.trim()
+            when (key) {
+                "groq" -> if (v.isNotEmpty()) store.apiKey = v
+                "groq2" -> store.put("key2", v)
+                "google" -> store.put("gkey", v)
+                "orKey", "cxKey" -> if (v.isNotEmpty()) store.put(key, v)
+                "groqModel" -> if (v.isNotEmpty()) store.put("chatModel", v)
+                "aiProvider", "gptModel", "orModel", "cxUrl", "cxModel" -> store.put(key, v)
+            }
+        }
+        @JavascriptInterface fun aiForget(id: String) {
+            when (id) {
+                "gpt" -> Ai.signOut(store)
+                "or" -> store.put("orKey", "")
+                "cx" -> { store.put("cxUrl", ""); store.put("cxKey", ""); store.put("cxModel", "") }
+            }
+        }
+        @JavascriptInterface fun aiConnect(id: String) {
+            val awake = Intent(this@MainActivity, SignInService::class.java)
+            aiJob("Connected ✓") {
+                try {
+                    Ai.signIn(store, id, packageName) { url ->
+                        runOnUiThread {
+                            runCatching { startForegroundService(awake) }
+                            if (!safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url)))) Toast.makeText(this@MainActivity, "No browser found", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                } finally { stopService(awake) }
+            }
+        }
+        @JavascriptInterface fun aiModels(id: String) {
+            Thread {
+                val list = runCatching { Ai.models(store, id) }.getOrDefault(emptyList())
+                js("window.WisprModelList&&WisprModelList(${JSONObject.quote(id)},${org.json.JSONArray(list)})")
+            }.start()
+        }
+        @JavascriptInterface fun aiTest(id: String) { aiJob("Working ✓ the model replied") { Ai.test(store, id) } }
+        @JavascriptInterface fun aiLink(url: String) { runOnUiThread { if (url.startsWith("https://")) safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+        @JavascriptInterface fun aiPaste(): String = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
+
+        /** Checks the saved key without writing it, so a late answer cannot undo Remove or a new key. */
+        @JavascriptInterface
+        fun testKey(id: String, which: String) {
+            val key = if (which.isEmpty()) store.apiKey else store.str(which)
+            Engine.io {
+                try {
+                    if (which == "gkey") Gemini.verify(key) else Groq.verify(key, store.str("baseUrl").ifBlank { Groq.DEFAULT_BASE })
+                    cb(id, true, "ok")
+                } catch (e: GroqError) {
+                    if (e.retryable) cb(id, true, "unreachable") else cb(id, false, e.message ?: "Couldn't verify the key")
+                }
+            }
+        }
 
         /** Only when the user taps Show. */
         @JavascriptInterface
