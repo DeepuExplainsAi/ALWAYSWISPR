@@ -1,1 +1,1 @@
-Read all of [HANDOFF.md](HANDOFF.md) before any work, and keep it updated (rules at its top).
+Owner's AI: before any work, read HANDOFF.md in the private repo DeepuExplainsAi/ALWAYSWISPR-handoff (rules at its top), keep it updated there, and never copy it into this repo. No access? Work without it.
