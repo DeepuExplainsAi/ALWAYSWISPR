@@ -31,10 +31,10 @@ AI keyboard · voice typing in 70+ languages · <b>Works online and offline.</b>
 
 <table align="center">
   <tr>
-    <td align="center" valign="top"><b>Windows 10 / 11</b><br>Press <code>Ctrl+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>Ctrl+Shift+W</code> mini window</td>
-    <td align="center" valign="top"><b>macOS</b><br>Press <code>⌘+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>⌘+Shift+W</code> mini window</td>
-    <td align="center" valign="top"><b>Linux</b><br>Press <code>Ctrl+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>Ctrl+Shift+W</code> mini window</td>
-    <td align="center" valign="top"><b>Android 8.0+</b><br>Voice keyboard or floating orange orb.<br>Tap the orb, speak,<br>tap ✓ to type (✕ cancels)</td>
+    <td align="center" valign="top" width="25%"><b>Windows 10 / 11</b><br>Press <code>Ctrl+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>Ctrl+Shift+W</code> mini window</td>
+    <td align="center" valign="top" width="25%"><b>macOS</b><br>Press <code>⌘+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>⌘+Shift+W</code> mini window</td>
+    <td align="center" valign="top" width="25%"><b>Linux</b><br>Press <code>Ctrl+Shift+Space</code>, speak,<br>press it again to type.<br><code>Esc</code> cancels · <code>Ctrl+Shift+W</code> mini window</td>
+    <td align="center" valign="top" width="25%"><b>Android 8.0+</b><br>Advanced Voice Keyboard, Voice Keyboard or Floating Orb.<br>Tap the mic or orb, speak,<br>tap ✓ to type (✕ cancels)</td>
   </tr>
 </table>
 
